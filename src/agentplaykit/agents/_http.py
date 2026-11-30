@@ -73,7 +73,7 @@ def call_with_retries(
             history.append({"attempt": attempt, "message": failure.message})
             delay = failure.retry_after
             if delay is None:
-                delay = 0.5 * 2 ** (attempt - 1) + random.uniform(0, 0.5)
+                delay = 2.0 ** (attempt - 1) + random.uniform(0, 0.5)  # 1, 2, 4, 8, 16 s
             sleep(min(delay, 60.0))
 
 

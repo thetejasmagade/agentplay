@@ -2,18 +2,18 @@
 
 An MIT-licensed Python framework for putting AI agents into worlds, letting them act and talk, and scoring and logging what happens.
 
-**Status:** v0.1.0 release candidate. Docs: <https://agentplay.itejas.dev>. The specs in [`specs/`](specs/) are the source of truth; every requirement has a test.
+**Status:** released on PyPI as [`agentplaykit`](https://pypi.org/project/agentplaykit/). Docs: <https://agentplay.itejas.dev>. The specs in [`specs/`](specs/) are the source of truth; every requirement has a test.
 
 ## Install
 Python 3.8 or newer. Plain `pip` works:
 ```bash
-pip install agentplaykit            # once released
+pip install agentplaykit
 pip install -e ".[dev]"             # from a clone, for development
 ```
 
 ## Try it
 ```bash
-pip install -e .                                   # from a clone (PyPI release pending)
+pip install agentplaykit
 agentplaykit play                                  # built-in demo, no API key needed
 agentplaykit play examples/guess/scenario.yaml     # a custom world + agent from plain .py files
 agentplaykit play examples/ox-chat/scenario.yaml   # two agents play OX and chat between moves

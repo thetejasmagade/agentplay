@@ -6,6 +6,33 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-11-30
+
+Fixes from trying v0.1.0 with free hosted models and on Windows.
+
+### Changed
+- Model adapters retry rate limits and server errors 5 times by default (was 2), waiting 1, 2,
+  4, 8 and 16 seconds (or as long as the server's `Retry-After` asks). Free models on
+  OpenRouter often answer `429`; two quick retries aborted most runs. Set `retries` to change it.
+
+### Fixed
+- `play --runs N` now shows why runs failed: summary rows carry the run's `error`, the summary
+  file has an `errors` table, and the printed summary lists each error with its count
+  (EVL-015). Before, a failing provider showed only as "aborted".
+- Piping output into a program that stops reading early (`| head`) no longer prints a Python
+  traceback; the command exits quietly with code 1 (CLI-012).
+
+### Added
+- Automatic releases: merging a new `__version__` into `master` publishes it to PyPI and creates
+  the tag and GitHub release; merges that keep the version do nothing. Tags, the browser and
+  "Run workflow" still work as manual routes (see `docs/release-checklist.md`).
+
+### Docs
+- Quickstart: installing in a virtual environment on Windows and macOS/Linux, and what to do
+  when `agentplaykit` is "not recognized as a command" (`python -m agentplaykit`).
+- Real AI models: an OpenRouter section (chat vs embedding models, free-model rate limits).
+- README now installs from PyPI.
+
 ## [0.1.0] - 2026-11-30
 
 First release: the engine for putting AI agents into worlds, letting them act and talk, and

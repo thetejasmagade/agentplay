@@ -8,8 +8,31 @@ Python 3.8 or newer. Plain `pip` works:
 pip install agentplaykit
 ```
 
-!!! note "Before the first release"
-    Until v0.1.0 is on PyPI, install from a clone: `pip install -e .`
+We recommend a virtual environment, so AgentPlay and its dependencies stay separate:
+
+=== "Windows"
+
+    ```bash
+    python -m venv .venv
+    .venv\Scripts\activate
+    pip install agentplaykit
+    ```
+
+=== "macOS / Linux"
+
+    ```bash
+    python3 -m venv .venv
+    source .venv/bin/activate
+    pip install agentplaykit
+    ```
+
+!!! tip "'agentplaykit' is not recognized as a command"
+    The folder pip put the command in is not on your PATH, usually because the virtual
+    environment is not active (your prompt should start with `(.venv)`). Either activate it,
+    or run every command through Python instead: `python -m agentplaykit play`.
+
+    In PowerShell, if activation says *running scripts is disabled*, run
+    `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, then activate again.
 
 ## 2. Run the demo
 

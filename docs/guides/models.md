@@ -26,8 +26,30 @@ into the core, and every model gets the same prompt.
     temperature: 0.2      # sent only if set
     max_output_tokens: 1024
     timeout_s: 120
-    retries: 2
+    retries: 5          # default; about 30 s of backoff for rate limits
 ```
+
+## OpenRouter
+
+OpenRouter gives one key for hundreds of hosted models and speaks the OpenAI format:
+
+```yaml
+- id: x
+  use: openai_compat
+  config:
+    base_url: "https://openrouter.ai/api/v1"
+    model: "<provider>/<model>"          # copy the exact id from openrouter.ai/models
+    api_key_env: OPENROUTER_API_KEY
+    price: {input_per_mtok: 0.0, output_per_mtok: 0.0}   # the model's listed prices
+```
+
+- Pick a **chat (text to text)** model. Embedding models (often with `embed` in the name)
+  cannot play: every request is refused and runs end as `aborted`.
+- Models ending in `:free` cost nothing but have tight rate limits. Many games in a row hit
+  `429` errors; the multi-run summary lists them under `errors:`. Run fewer games, wait
+  between batches, or raise `retries`.
+- `usage` events record the model OpenRouter actually served, so you can see if it routed you
+  elsewhere.
 
 ## `anthropic`
 
@@ -64,6 +86,7 @@ parameters unless you set them, and reports a refusal as an agent error.
 
 ## Retries
 
-Rate limits and server errors are retried with backoff (`retries`, default 2), honoring
+Rate limits and server errors are retried with backoff (`retries`, default 5: waits of 1, 2, 4, 8
+and 16 seconds), honoring
 `Retry-After`. Each retry is logged as a `provider_error`. If the provider stays down, the
 run ends as `aborted`; this never counts as a forfeit.
