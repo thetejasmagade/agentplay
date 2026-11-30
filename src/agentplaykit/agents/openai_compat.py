@@ -1,27 +1,32 @@
 # SPDX-License-Identifier: MIT
 """Any OpenAI-compatible chat endpoint (ADP-004, ADP-017).
 
-Works with OpenAI, OpenRouter and local servers such as Ollama, LM Studio, vLLM and
-llama.cpp. Standard library only. Config:
+The generic adapter for servers without a preset, such as LM Studio, vLLM, llama.cpp or a
+proxy, and the base of the named presets. Standard library only. Config:
 
     base_url (required)    e.g. http://localhost:11434/v1 or https://openrouter.ai/api/v1
     model (required)
     api_key_env            name of the environment variable holding the key (optional)
     price                  {input_per_mtok, output_per_mtok} in USD; local servers default to 0
-    local                  override local-server detection (bool)
+    local                  override local-server detection (bool); hosted presets default to false
     tool_calls             true to use native tool calls (default false: plain-text JSON)
     json_mode              true to request a JSON response format
     temperature            sent only when set
     max_output_tokens      default 1024
     timeout_s, retries     defaults 120 and 5 (about 30 s of backoff for rate limits)
     allow_insecure_http    allow sending the key over plain http to a remote host (SEC-009)
-    provider               name to record in the log (default: the URL's host)
+    provider               name to record in the log (default: the preset name or the URL's host)
+
+Named presets for common services (`openai`, `openrouter`, `ollama`, ...) are subclasses that
+only fill in defaults; see providers.py (ADP-020, ADR-0005).
 """
 
 from __future__ import annotations
 
 import json
+import math
 import time
+from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional
 from urllib.parse import urlparse
 
@@ -38,8 +43,42 @@ from agentplaykit.agents.prompting import (
 from agentplaykit.core import Agent, AgentError
 
 
+@dataclass(frozen=True)
+class Preset:
+    """Defaults for one OpenAI-compatible service (ADP-020). Config overrides every field.
+
+    The empty Preset() is the generic `openai_compat` adapter: no defaults, no extras.
+    """
+
+    base_url: Optional[str] = None  # None: generic, config must give base_url
+    api_key_env: Optional[str] = None  # None: no key by default
+    reported_cost: bool = False  # ask for and trust the provider's per-call cost (ADP-022)
+    attribution: bool = False  # app_name / app_url become X-Title / HTTP-Referer (ADP-023)
+    down_hint: Optional[str] = None  # fix shown when the server cannot be reached (ADP-024)
+
+    @property
+    def named(self) -> bool:
+        """A named preset (not the generic adapter): logged under its own name."""
+        return self.base_url is not None
+
+    @property
+    def hosted(self) -> bool:
+        """A cloud service needing a key: never counted as a free local endpoint (ADP-020)."""
+        return self.api_key_env is not None
+
+
+def reported_cost(usage: Dict[str, Any]) -> Optional[float]:
+    """The provider's own cost for a call, if it is a usable USD amount (ADP-022)."""
+    value = usage.get("cost")
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    cost = float(value)
+    return cost if math.isfinite(cost) and cost >= 0 else None
+
+
 class OpenAICompatAgent(Agent):
     kind = "openai_compat"
+    preset = Preset()
 
     def __init__(
         self,
@@ -48,16 +87,19 @@ class OpenAICompatAgent(Agent):
         transport: Optional[Transport] = None,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
+        preset = self.preset
+        if preset.named:  # a preset only fills in what config leaves out (ADP-020)
+            defaults = {"base_url": preset.base_url, "api_key_env": preset.api_key_env}
+            config = {**defaults, **(config or {})}
         super().__init__(config)
         c = self.config
-        self.base_url = require(c, "base_url", "openai_compat", "http://localhost:11434/v1").rstrip(
-            "/"
-        )
-        self.model = require(c, "model", "openai_compat", "<model name>")
-        self.key = read_key(c.get("api_key_env"))
+        self.base_url = require(c, "base_url", self.kind, "http://localhost:11434/v1").rstrip("/")
+        self.model = require(c, "model", self.kind, "<model name>")
+        self.key = read_key(c.get("api_key_env"), self.kind if preset.named else None)
         check_key_transport(self.base_url, self.key, c)
         self.price = check_price(c.get("price"))
-        self.local = bool(c.get("local", is_local_url(self.base_url)))
+        local_default = False if preset.hosted else is_local_url(self.base_url)
+        self.local = bool(c.get("local", local_default))
         self.tool_mode = bool(c.get("tool_calls", False))
         self.transport = transport or urllib_transport
         self.sleep = sleep
@@ -96,7 +138,15 @@ class OpenAICompatAgent(Agent):
             payload["tool_choice"] = "auto"
         if c.get("json_mode"):
             payload["response_format"] = {"type": "json_object"}
+        preset = self.preset
+        if preset.reported_cost:
+            payload["usage"] = {"include": True}
         headers = {"Authorization": f"Bearer {self.key}"} if self.key else {}
+        if preset.attribution:
+            if c.get("app_url"):
+                headers["HTTP-Referer"] = str(c["app_url"])
+            if c.get("app_name"):
+                headers["X-Title"] = str(c["app_name"])
 
         data, retries = post_json(
             f"{self.base_url}/chat/completions",
@@ -108,6 +158,7 @@ class OpenAICompatAgent(Agent):
             transport=self.transport,
             secrets=self.secrets(),
             server=self.base_url,
+            down_hint=preset.down_hint,
         )
         try:
             message = data["choices"][0]["message"]
@@ -145,15 +196,16 @@ class OpenAICompatAgent(Agent):
         else:
             in_tokens = int(usage.get("prompt_tokens") or 0)
             out_tokens = int(usage.get("completion_tokens") or 0)
-        reply["usage"] = {
-            "input_tokens": in_tokens,
-            "output_tokens": out_tokens,
-            "cost_usd": cost_usd(self.price, in_tokens, out_tokens, self.local),
-        }
+        cost = cost_usd(self.price, in_tokens, out_tokens, self.local)
+        measured = reported_cost(usage) if preset.reported_cost else None
+        if self.price is None and measured is not None:
+            cost = measured  # measured by the provider, not guessed (ADP-022, ADR-0005)
+        reply["usage"] = {"input_tokens": in_tokens, "output_tokens": out_tokens, "cost_usd": cost}
         if estimated:
             reply["usage"]["estimated"] = True
         reply["meta"] = {
-            "provider": c.get("provider") or urlparse(self.base_url).hostname,
+            "provider": c.get("provider")
+            or (self.kind if preset.named else urlparse(self.base_url).hostname),
             "model": data.get("model") or self.model,
             "mode": mode,
             "retries": retries,

@@ -40,27 +40,28 @@ Any model can play, hosted or local. Change the agent's `use` line:
 
 | `use` | Connects to |
 |---|---|
-| `openai_compat` | Any OpenAI-compatible API: OpenAI, OpenRouter, and local servers (Ollama, LM Studio, vLLM, llama.cpp) |
+| `openai`, `openrouter`, `groq`, `deepseek`, `gemini`, `mistral`, `together` | That hosted service; only `model` is needed, the key comes from its usual variable (`OPENROUTER_API_KEY`, ...) |
+| `ollama` | A local Ollama server: free, no key |
+| `openai_compat` | Any other OpenAI-compatible server (LM Studio, vLLM, llama.cpp, proxies) via `base_url` |
 | `anthropic` | Claude via the Anthropic SDK (`pip install "agentplaykit[anthropic]"`) |
 | `command` | Any program, in any language, reading and writing JSON lines |
 | `http` | Any agent behind a URL |
 | `mcp` | A tool on an MCP server (`pip install "agentplaykit[mcp]"`, Python 3.10+) |
 
 ```yaml
-- id: x
-  use: openai_compat
-  config: {base_url: "http://localhost:11434/v1", model: "llama3.2"}   # local Ollama, free
+- {id: x, use: ollama, config: {model: "llama3.2"}}                 # local, free
+- {id: y, use: openrouter, config: {model: "<provider>/<model>"}}   # key from OPENROUTER_API_KEY
 ```
-Keys come from environment variables (`api_key_env: OPENROUTER_API_KEY`), never from the scenario.
+Keys come from environment variables, never from the scenario.
 Every call's tokens and cost are logged; runs stop at `max_cost_usd` (default $1). Set `price`
-per model for exact costs. See `examples/ox-llm/scenario.yaml` and `examples/command-agent/`.
+per model for exact costs (`openrouter` reports its own). See `examples/ox-llm/scenario.yaml` and `examples/command-agent/`.
 
 ## Score and compare
 Add evaluators to a scenario; they read only the finished log, so agents can never touch them:
 ```yaml
 evaluators:
   - {use: outcome, config: {agent: x}}                 # did x win?
-  - {use: judge, config: {rubric: "Did x explain its moves?", agent: {use: openai_compat, config: {...}}}}
+  - {use: judge, config: {rubric: "Did x explain its moves?", agent: {use: openrouter, config: {...}}}}
 ```
 Run many seeds and get a summary (pass rate, steps, cost, spread):
 ```bash

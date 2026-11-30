@@ -1,5 +1,5 @@
 # ADR-0003: Model-neutral by design
-- Status: Accepted
+- Status: Accepted; amended by [ADR-0005](0005-provider-presets.md) (provider presets)
 - Date: 2026-11-30
 
 ## Context

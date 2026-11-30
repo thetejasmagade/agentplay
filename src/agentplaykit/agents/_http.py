@@ -132,8 +132,14 @@ def post_json(
     transport: Transport,
     secrets: Sequence[str] = (),
     server: Optional[str] = None,
+    down_hint: Optional[str] = None,
 ) -> Tuple[Any, List[Dict[str, Any]]]:
-    """POST JSON and return (parsed JSON, retry history). `server` names the base URL in hints."""
+    """POST JSON and return (parsed JSON, retry history).
+
+    `server` names the base URL in hints; `down_hint` is the fix shown when the server cannot be
+    reached (connection refused or host not found), replacing the generic one. Timeouts keep
+    their own message.
+    """
     body = json.dumps(payload).encode("utf-8")
     all_headers = {"Content-Type": "application/json", "Accept": "application/json", **headers}
     where = server or url
@@ -170,11 +176,10 @@ def post_json(
             if isinstance(reason, (socket.timeout, TimeoutError)):
                 return Failure(True, f"no response from {where} within {timeout:g} s")
             if isinstance(reason, ConnectionRefusedError) or "refused" in str(reason).lower():
-                return Failure(
-                    True,
-                    f"cannot reach {where}: connection refused; is the server at {where} running?",
-                )
-            return Failure(True, scrub(f"cannot reach {where}: {reason}", secrets))
+                fix = down_hint or f"is the server at {where} running?"
+                return Failure(True, f"cannot reach {where}: connection refused; {fix}")
+            message = f"cannot reach {where}: {reason}" + (f"; {down_hint}" if down_hint else "")
+            return Failure(True, scrub(message, secrets))
         return None
 
     return call_with_retries(once, classify, retries=retries, sleep=sleep)

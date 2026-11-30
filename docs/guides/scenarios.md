@@ -11,7 +11,7 @@ seed: 7                      # default 0
 world: {use: ox, config: {}}
 agents:
   - {id: x, use: scripted/minimax}
-  - {id: o, use: openai_compat, config: {base_url: "...", model: "..."}}
+  - {id: o, use: openrouter, config: {model: "..."}}
 limits:
   max_steps: 200             # defaults shown; null turns a limit off
   max_seconds: 600
@@ -34,7 +34,8 @@ In this order; the first match wins:
 3. An installed plugin (entry points `agentplaykit.envs`, `agentplaykit.agents`,
    `agentplaykit.evaluators`).
 4. A built-in: worlds `ox`, `blank`, `rps`; agents `scripted/random`, `scripted/minimax`,
-   `openai_compat`, `anthropic`, `command`, `http`, `mcp`; evaluators `outcome`, `judge`.
+   `openai_compat`, `openai`, `openrouter`, `groq`, `deepseek`, `gemini`, `mistral`, `together`,
+   `ollama`, `anthropic`, `command`, `http`, `mcp`; evaluators `outcome`, `judge`.
 
 `agentplaykit env list` shows the worlds available from the current folder.
 
