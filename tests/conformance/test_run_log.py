@@ -78,6 +78,7 @@ def test_LOG_005_run_start_fields(tmp_path: Path) -> None:
         "max_illegal",
         "max_message_chars",
         "max_messages_per_turn",
+        "max_tokens",
     }
 
 

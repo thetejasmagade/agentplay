@@ -402,9 +402,8 @@ def test_ADP_004_http_agent() -> None:
         reply = HttpAgent({"url": srv.url + "/act"}).act(dict(OX_REQUEST))
         assert srv.requests[0]["json"]["agent_id"] == "x"
     assert reply["action"] == 8 and reply["usage"]["cost_usd"] == 0.001
-    with FakeServer((200, {}, {"nope": 1})) as srv:
-        with pytest.raises(AgentError, match="action"):
-            HttpAgent({"url": srv.url}).act(dict(OX_REQUEST))
+    with FakeServer((200, {}, {"nope": 1})) as srv, pytest.raises(AgentError, match="action"):
+        HttpAgent({"url": srv.url}).act(dict(OX_REQUEST))
 
 
 # ---------------- mcp (ADP-019) ----------------
@@ -547,3 +546,18 @@ def test_M4_exit_budget_cap_marks_log(tmp_path: Path) -> None:
         r2.reason == "budget_exceeded"
         and read_log(tmp_path / "b.jsonl").events[-1]["reason"] == "budget_exceeded"
     )
+
+
+EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
+
+
+def test_examples_command_agent_and_llm_scenario(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    from agentplaykit.cli.main import main
+
+    monkeypatch.chdir(EXAMPLES.parent)
+    out = tmp_path / "c.jsonl"
+    assert main(["play", "examples/command-agent/scenario.yaml", "--out", str(out)]) == 0
+    assert capsys.readouterr().out.startswith("finished")
+    assert main(["check", "examples/ox-llm/scenario.yaml"]) == 0
