@@ -2,7 +2,7 @@
 
 An MIT-licensed Python framework for putting AI agents into worlds, letting them act and talk, and scoring and logging what happens.
 
-**Status:** pre-0.1: core, scenarios, registry, CLI, messaging and model adapters in place (M1 to M4). The plan lives in [`specs/`](specs/); the spec is the source of truth.
+**Status:** pre-0.1: core, scenarios, registry, CLI, messaging, model adapters and evaluation in place (M1 to M5). The plan lives in [`specs/`](specs/); the spec is the source of truth.
 
 ## Install
 Python 3.8 or newer. Plain `pip` works:
@@ -54,6 +54,23 @@ Any model can play, hosted or local. Change the agent's `use` line:
 Keys come from environment variables (`api_key_env: OPENROUTER_API_KEY`), never from the scenario.
 Every call's tokens and cost are logged; runs stop at `max_cost_usd` (default $1). Set `price`
 per model for exact costs. See `examples/ox-llm/scenario.yaml` and `examples/command-agent/`.
+
+## Score and compare
+Add evaluators to a scenario; they read only the finished log, so agents can never touch them:
+```yaml
+evaluators:
+  - {use: outcome, config: {agent: x}}                 # did x win?
+  - {use: judge, config: {rubric: "Did x explain its moves?", agent: {use: openai_compat, config: {...}}}}
+```
+Run many seeds and get a summary (pass rate, steps, cost, spread):
+```bash
+agentplaykit play examples/treasure/scenario.yaml --runs 20
+```
+Check your own world or agent against the specs before sharing it:
+```bash
+agentplaykit test my_world.py
+agentplaykit test my_agent.py --world ox
+```
 
 ## Develop
 ```bash

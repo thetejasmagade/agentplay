@@ -4,6 +4,7 @@
 from agentplaykit.core.agent import Agent, AgentError, ProviderError
 from agentplaykit.core.bus import MessageBus
 from agentplaykit.core.environment import Environment, step_result
+from agentplaykit.core.evaluator import Evaluator, eval_path, eval_result, run_evaluators
 from agentplaykit.core.log import (
     LOG_VERSION,
     LogRead,
@@ -20,6 +21,7 @@ __all__ = [
     "Agent",
     "AgentError",
     "Environment",
+    "Evaluator",
     "Limits",
     "LogRead",
     "MessageBus",
@@ -30,9 +32,12 @@ __all__ = [
     "copy_plain",
     "derive_seed",
     "ensure_plain",
+    "eval_path",
+    "eval_result",
     "load_schema",
     "read_log",
     "run_episode",
+    "run_evaluators",
     "step_result",
     "validate_log",
 ]

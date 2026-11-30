@@ -51,6 +51,15 @@ def cmd_play(args: argparse.Namespace) -> int:
         scenario.limits["max_steps"] = args.max_steps
     if args.max_cost is not None:
         scenario.limits["max_cost_usd"] = args.max_cost
+    if args.runs is not None and args.runs > 1:
+        from agentplaykit.evals.summary import format_summary, run_many
+
+        out_dir = args.out or "runs"
+        summary = run_many(scenario, args.runs, out_dir=out_dir)
+        print(format_summary(summary, str(Path(out_dir) / f"{scenario.name}-summary.json")))
+        failed = {"world_error", "aborted"} & set(summary["reasons"])
+        return EXIT_RUN if failed else EXIT_OK
+
     result = run_scenario(scenario)
 
     outcome = result.outcome
@@ -65,10 +74,46 @@ def cmd_play(args: argparse.Namespace) -> int:
         f"{result.reason}: {verdict} in {result.steps} steps, "
         f"cost ${result.total_cost_usd:.4f} -> {result.log_path}"
     )
+    for ev in result.evals:
+        if "error" in ev and ev.get("passed") is None:
+            print(f"  {ev['name']}: error: {ev['error']}")
+            continue
+        state = {True: "passed", False: "failed", None: "no verdict"}[ev.get("passed")]
+        score = f" (score {ev['score']})" if isinstance(ev.get("score"), (int, float)) else ""
+        print(f"  {ev['name']}: {state}{score}")
     if result.reason in ("world_error", "aborted"):
         _err(f"error: {result.error} ({result.log_path}) -> see the log for details")
         return EXIT_RUN
     return EXIT_OK
+
+
+def cmd_test(args: argparse.Namespace) -> int:
+    from agentplaykit.testkit import check_agent, check_world, load_classes, resolve_world
+
+    path = Path(args.plugin)
+    if not path.is_file():
+        _err(f"error: file not found ({path}) -> give the path to a .py file with a world or agent")
+        return EXIT_USAGE
+    classes = load_classes(path)
+    if not classes:
+        _err(
+            f"error: no Environment or Agent classes ({path}) -> "
+            "subclass agentplaykit.core.Environment or Agent"
+        )
+        return EXIT_USAGE
+    total = failures = 0
+    for cls, kind in classes:
+        print(f"{cls.__name__} ({kind}) from {path.name}")
+        if kind == "world":
+            checks = check_world(cls, args.seeds)
+        else:
+            checks = check_agent(cls, resolve_world(args.world), args.seeds)
+        for c in checks:
+            print(str(c))
+        total += len(checks)
+        failures += sum(1 for c in checks if not c.ok)
+    print(f"all {total} checks passed" if not failures else f"{failures} of {total} checks failed")
+    return EXIT_OK if not failures else EXIT_RUN
 
 
 def cmd_check(args: argparse.Namespace) -> int:
@@ -171,6 +216,11 @@ def build_parser() -> argparse.ArgumentParser:
     play.add_argument("--out", help="log file path (default runs/<name>-<seed>.jsonl)")
     play.add_argument("--max-steps", type=int, help="override limits.max_steps")
     play.add_argument("--max-cost", type=float, help="override limits.max_cost_usd (USD)")
+    play.add_argument(
+        "--runs",
+        type=int,
+        help="run N episodes (seeds base..base+N-1) and print a summary; --out is then a directory",
+    )
     play.set_defaults(func=cmd_play)
 
     check = sub.add_parser("check", help="validate a scenario without running or importing code")
@@ -181,6 +231,12 @@ def build_parser() -> argparse.ArgumentParser:
     env_sub = env.add_subparsers(dest="env_command")
     env_list = env_sub.add_parser("list", help="list available worlds")
     env_list.set_defaults(func=cmd_env_list)
+
+    test = sub.add_parser("test", help="check a world or agent file against the specs")
+    test.add_argument("plugin", help=".py file defining Environment or Agent subclasses")
+    test.add_argument("--world", default="blank", help="world for agent checks (name or .py file)")
+    test.add_argument("--seeds", type=int, default=5, help="seeds to try (default 5)")
+    test.set_defaults(func=cmd_test)
 
     doctor = sub.add_parser("doctor", help="check this installation")
     doctor.set_defaults(func=cmd_doctor)

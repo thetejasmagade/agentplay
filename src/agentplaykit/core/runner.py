@@ -9,7 +9,7 @@ import platform
 import sys
 import time
 import uuid
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set
@@ -43,6 +43,7 @@ class RunResult:
     total_cost_usd: float
     log_path: Path
     error: Optional[str] = None
+    evals: List[Dict[str, Any]] = field(default_factory=list)  # filled by run_scenario
 
 
 class _WorldError(Exception):

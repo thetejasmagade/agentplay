@@ -61,7 +61,16 @@ BUILTINS: Dict[str, Dict[str, Tuple[str, str]]] = {
             "A tool on an MCP server (extra: mcp; Python 3.10+)",
         ),
     },
-    "evaluator": {},
+    "evaluator": {
+        "outcome": (
+            "agentplaykit.evals.outcome:OutcomeChecker",
+            "Pass/fail and score from the run outcome",
+        ),
+        "judge": (
+            "agentplaykit.evals.judge:JudgeEvaluator",
+            "A model (any agent adapter) grades the run",
+        ),
+    },
 }
 
 Project = Dict[str, Dict[str, "Entry"]]
@@ -107,9 +116,9 @@ def _doc_line(obj: Any) -> str:
 
 
 def _base_class(kind: str) -> Optional[type]:
-    from agentplaykit.core import Agent, Environment
+    from agentplaykit.core import Agent, Environment, Evaluator
 
-    return {"env": Environment, "agent": Agent}.get(kind)
+    return {"env": Environment, "agent": Agent, "evaluator": Evaluator}.get(kind)
 
 
 class Registry:

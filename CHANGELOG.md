@@ -8,6 +8,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 - Model-neutral adapters (any hosted or local agent, ADR-0003); package and import name set to `agentplaykit`; minimum Python lowered to 3.8; pip documented and tested in CI (ADR-0001, ADR-0002).
 
 ### Added
+- M5: `Evaluator` interface and `<log>.eval.json` results; built-in `outcome` checker and `judge` (any agent adapter grades the run); `play --runs N` with a reproducible summary; `agentplaykit test` conformance kit for plugin authors; treasure-hunt example with a custom checker (SPEC-010, CLI-009).
 - M4: model-neutral adapters `openai_compat` (stdlib HTTP), `anthropic` (SDK extra), `command`, `http`, `mcp` (SDK extra); one shared prompt and reply parser; retries with backoff and Retry-After; user-supplied prices (ADR-0004); token cap when cost is unknown; agent `close()` and `secrets()`; examples for local and hosted models (SPEC-009).
 - M3: message bus (public and private messages, ordering, size and count limits, `message_dropped` events, `notes` feedback), simultaneous rounds, `rps` world, scripted table talk (`say` config), OX chat example (SPEC-008).
 

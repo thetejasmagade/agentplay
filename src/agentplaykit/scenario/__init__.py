@@ -19,7 +19,16 @@ from typing import Any, Dict, List, Optional, Sequence, Set, Union
 import jsonschema
 import yaml
 
-from agentplaykit.core import Agent, Environment, Limits, RunResult, load_schema, run_episode
+from agentplaykit.core import (
+    Agent,
+    Environment,
+    Evaluator,
+    Limits,
+    RunResult,
+    load_schema,
+    run_episode,
+    run_evaluators,
+)
 from agentplaykit.registry import REGISTRY, Entry, Project, Registry, RegistryError
 
 SECRET_KEY = re.compile(r"(api[_-]?key|token|secret|password|passwd|access[_-]?key)$", re.I)
@@ -89,6 +98,7 @@ class Prepared:
     log_path: Path
     sha256: str
     secrets: List[str]
+    evaluators: List[Evaluator] = field(default_factory=list)
 
 
 def _field(path: Sequence[Any]) -> str:
@@ -431,6 +441,7 @@ def prepare(scenario: Scenario, registry: Optional[Registry] = None) -> Prepared
         for a in scenario.agents
         if isinstance(v := a.config.get("api_key_env"), str) and os.environ.get(v)
     ]
+    evaluators: List[Evaluator] = [build(e, "evaluator") for e in scenario.evaluators]
     return Prepared(
         world=world,
         agents=agents,
@@ -439,12 +450,14 @@ def prepare(scenario: Scenario, registry: Optional[Registry] = None) -> Prepared
         log_path=Path(scenario.log_path or f"runs/{scenario.name}-{scenario.seed}.jsonl"),
         sha256=scenario.sha256,
         secrets=secrets,
+        evaluators=evaluators,
     )
 
 
 def run_scenario(scenario: Scenario, registry: Optional[Registry] = None) -> RunResult:
+    """Run the scenario, then its evaluators on the finished log (SPEC-010)."""
     p = prepare(scenario, registry)
-    return run_episode(
+    result = run_episode(
         p.world,
         p.agents,
         seed=p.seed,
@@ -453,6 +466,9 @@ def run_scenario(scenario: Scenario, registry: Optional[Registry] = None) -> Run
         secrets=p.secrets,
         scenario_sha256=p.sha256,
     )
+    if p.evaluators:
+        result.evals = run_evaluators(result.log_path, p.evaluators)
+    return result
 
 
 __all__ = [
