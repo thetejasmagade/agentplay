@@ -1,0 +1,4 @@
+{"id": "chatcmpl-1", "object": "chat.completion", "model": "test-model-2026",
+ "choices": [{"index": 0, "finish_reason": "stop",
+   "message": {"role": "assistant", "content": "I'll take the center.\n```json\n{\"action\": 4, \"say\": [{\"to\": \"*\", \"text\": \"center!\"}], \"reasoning\": \"center is strongest\"}\n```"}}],
+ "usage": {"prompt_tokens": 120, "completion_tokens": 30, "total_tokens": 150}}

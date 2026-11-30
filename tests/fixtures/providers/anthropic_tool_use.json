@@ -1,0 +1,7 @@
+{"id": "msg_1", "type": "message", "role": "assistant", "model": "claude-test-model",
+ "stop_reason": "tool_use", "stop_details": null,
+ "content": [{"type": "thinking", "thinking": ""},
+             {"type": "text", "text": "Taking a corner."},
+             {"type": "tool_use", "id": "toolu_1", "name": "act",
+              "input": {"action": 2, "say": [{"to": "o", "text": "your move"}]}}],
+ "usage": {"input_tokens": 300, "output_tokens": 50}}
