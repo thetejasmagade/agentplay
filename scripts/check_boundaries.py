@@ -13,7 +13,10 @@ from pathlib import Path
 
 SRC = Path("src/agentplaykit")
 CORE_FORBIDDEN = {"agents", "envs", "evals"}
-SDK_OWNERS = {"anthropic": "claude", "openai": "openai_compat", "mcp": "mcp"}
+SDK_OWNERS = {
+    "anthropic": "anthropic",
+    "mcp": "mcp",
+}  # vendor SDK -> only adapter allowed to import it
 
 
 def imported_modules(tree: ast.AST) -> list[str]:
