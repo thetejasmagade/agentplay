@@ -64,13 +64,25 @@ Each requirement gets a conformance test with the same ID in `tests/conformance/
 Illustrative (the Python base class is defined at implementation time and MUST follow this spec):
 
 ```python
-class Counter(Environment):          # a world in a few lines
-    def reset(self, seed): self.n = 0
-    def agents(self): return ["a"]
-    def done(self): return self.n >= 3
-    def to_act(self): return [] if self.done() else ["a"]
-    def observe(self, agent): return {"n": self.n}
-    def actions(self, agent): return ["inc"]
+class Counter(Environment):  # a world in a few lines
+    def reset(self, seed):
+        self.n = 0
+
+    def agents(self):
+        return ["a"]
+
+    def done(self):
+        return self.n >= 3
+
+    def to_act(self):
+        return [] if self.done() else ["a"]
+
+    def observe(self, agent):
+        return {"n": self.n}
+
+    def actions(self, agent):
+        return ["inc"]
+
     def step(self, agent, action): ...
 ```
 
