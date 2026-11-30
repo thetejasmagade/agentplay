@@ -1,6 +1,6 @@
 # SPEC-000: Specification process
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Milestone:** M0
 - **Owners:** lead maintainer
 
@@ -37,3 +37,4 @@ Propose (issue) → write spec → review and accept → conformance tests first
 
 ## 7. Change log
 - 2026-11-30: Initial draft.
+- 2026-11-30: Accepted by the lead maintainer.

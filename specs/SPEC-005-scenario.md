@@ -1,6 +1,6 @@
 # SPEC-005: Scenario
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Milestone:** M2
 - **Owners:** lead maintainer
 
@@ -55,3 +55,4 @@ limits: {max_steps: 50}
 
 ## 7. Change log
 - 2026-11-30: Initial draft.
+- 2026-11-30: Accepted by the lead maintainer.

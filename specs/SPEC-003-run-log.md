@@ -1,6 +1,6 @@
 # SPEC-003: Run log
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Milestone:** M1
 - **Owners:** lead maintainer
 
@@ -57,3 +57,4 @@ The log is the product. Everything a viewer, evaluator or report needs MUST be i
 
 ## 7. Change log
 - 2026-11-30: Initial draft.
+- 2026-11-30: Accepted by the lead maintainer.

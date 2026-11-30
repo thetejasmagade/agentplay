@@ -1,6 +1,6 @@
 # SPEC-007: CLI
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Milestone:** M2 (`doctor` extended M5)
 - **Owners:** lead maintainer
 
@@ -36,3 +36,4 @@ error: unknown world "oxx" (scenario.yaml:world.use) -> did you mean "ox"? run `
 
 ## 6. Change log
 - 2026-11-30: Initial draft.
+- 2026-11-30: Accepted by the lead maintainer.

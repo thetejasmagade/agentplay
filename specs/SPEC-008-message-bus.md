@@ -1,6 +1,6 @@
 # SPEC-008: Message bus
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Milestone:** M3
 - **Owners:** lead maintainer
 
@@ -33,3 +33,4 @@ Let agents talk to each other while they play, with every message logged.
 
 ## 6. Change log
 - 2026-11-30: Initial draft.
+- 2026-11-30: Accepted by the lead maintainer.

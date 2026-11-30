@@ -1,6 +1,6 @@
 # SPEC-010: Evaluators
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Milestone:** M5
 - **Owners:** lead maintainer
 
@@ -35,3 +35,4 @@ Score what happened using code outside the agent, and summarize many runs. Evalu
 
 ## 6. Change log
 - 2026-11-30: Initial draft.
+- 2026-11-30: Accepted by the lead maintainer.

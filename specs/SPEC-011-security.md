@@ -1,6 +1,6 @@
 # SPEC-011: Security
 
-- **Status:** Draft (extended in M6)
+- **Status:** Accepted
 - **Milestone:** M0, M6
 - **Owners:** lead maintainer
 
@@ -29,3 +29,4 @@ Define how AgentPlay handles secrets, logs and third-party plugin code.
 
 ## 6. Change log
 - 2026-11-30: Initial draft.
+- 2026-11-30: Accepted by the lead maintainer.

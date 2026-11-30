@@ -1,6 +1,6 @@
 # SPEC-006: Registry
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Milestone:** M2
 - **Owners:** lead maintainer
 
@@ -33,3 +33,4 @@ Let worlds, agents and evaluators be found by name, from this repo, from the use
 
 ## 6. Change log
 - 2026-11-30: Initial draft.
+- 2026-11-30: Accepted by the lead maintainer.

@@ -1,6 +1,6 @@
 # SPEC-004: Runner
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Milestone:** M1
 - **Owners:** lead maintainer
 
@@ -53,3 +53,4 @@ Define how an episode runs: turn order, limits, illegal moves, forfeits and erro
 
 ## 6. Change log
 - 2026-11-30: Initial draft.
+- 2026-11-30: Accepted by the lead maintainer.
