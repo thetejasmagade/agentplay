@@ -8,7 +8,7 @@
 Commands users run: `play`, `check`, `env list`, `doctor` (and `--runs N` in M5). Errors name the file, field and next step.
 
 ## 2. Terms
-- **Exit code:** 0 success, 1 run problem, 2 usage or scenario error, 3 environment problem.
+- **Exit code:** 0 success (the run ended and its log was written, whatever the result), 1 run problem (`world_error` or `aborted`), 2 usage or scenario error, 3 environment problem.
 
 ## 3. Requirements
 - **CLI-001** The command MUST be `agentplaykit` (also `python -m agentplaykit`); `--version` prints the version.
@@ -37,3 +37,4 @@ error: unknown world "oxx" (scenario.yaml:world.use) -> did you mean "ox"? run `
 ## 6. Change log
 - 2026-11-30: Initial draft.
 - 2026-11-30: Accepted by the lead maintainer.
+- 2026-11-30: Clarified that forfeits and limit stops exit 0, since the run completed.

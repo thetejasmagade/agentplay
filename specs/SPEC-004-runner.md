@@ -37,6 +37,7 @@ Define how an episode runs: turn order, limits, illegal moves, forfeits and erro
 ### Messages and isolation
 - **RUN-015** Messages from `say` MUST be delivered through the bus (SPEC-008) and appear in the next Request `inbox` of recipients.
 - **RUN-016** The runner MUST pass agents plain data copies; agents MUST NOT hold references to world state.
+- **RUN-017** Each Request MUST include `last_error`: the error from that agent's previous illegal move or agent error, or null (how RUN-008 sends the error back).
 
 ## 4. Acceptance criteria
 | Requirement | Test ID | Notes |
@@ -54,3 +55,4 @@ Define how an episode runs: turn order, limits, illegal moves, forfeits and erro
 ## 6. Change log
 - 2026-11-30: Initial draft.
 - 2026-11-30: Accepted by the lead maintainer.
+- 2026-11-30: Added RUN-017 (`last_error` field), already implemented in M1.
