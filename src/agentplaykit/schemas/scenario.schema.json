@@ -101,7 +101,8 @@
       "additionalProperties": false,
       "properties": {
         "path": {
-          "type": "string"
+          "type": "string",
+          "pattern": "\\.jsonl$"
         }
       }
     },

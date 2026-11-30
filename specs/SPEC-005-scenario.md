@@ -17,7 +17,7 @@ A scenario is one YAML file that names a world, its agents and limits, so a run 
 - **SCN-003** `world` MUST have `use` (a reference) and MAY have `config` (object passed to the world).
 - **SCN-004** `agents` MUST be a non-empty list; each has a unique `id`, `use` (reference) and MAY have `config` (object, for example `model`, `api_key_env`).
 - **SCN-005** `limits` MAY set `max_steps`, `max_seconds`, `max_cost_usd`, `max_illegal` (SPEC-004), `max_message_chars` and `max_messages_per_turn` (SPEC-008), and `max_tokens` (RUN-019).
-- **SCN-006** `log` MAY set `path` (default `runs/<name>-<seed>.jsonl`).
+- **SCN-006** `log` MAY set `path` (default `runs/<name>-<seed>.jsonl`); the path MUST end in `.jsonl` (SEC-011).
 - **SCN-007** Unknown fields MUST be rejected with an error naming the field and the closest valid field.
 - **SCN-008** Secrets MUST NOT appear in scenarios; `api_key_env` names an environment variable (SEC-001).
 
@@ -58,3 +58,4 @@ limits: {max_steps: 50}
 - 2026-11-30: Accepted by the lead maintainer.
 - 2026-11-30: SCN-005 gains the two message limits.
 - 2026-11-30: SCN-005 gains `max_tokens`.
+- 2026-11-30: SCN-006 requires a `.jsonl` log path (SEC-011).

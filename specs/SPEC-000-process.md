@@ -22,6 +22,7 @@ The keywords MUST, MUST NOT, SHOULD and MAY are interpreted as in RFC 2119.
 - **PRO-008** Public API MUST trace to a spec section; unspecified public API MUST NOT be added.
 - **PRO-009** A spec change that breaks compatibility MUST bump the relevant schema version and add a migration note to the changelog.
 - **PRO-010** Changes that do not alter behavior (typos, refactors, docs) MAY skip the spec step.
+- **PRO-011** CI MUST run a spec-link check: every requirement ID in `specs/` MUST appear in at least one test (as `test_<ID>` with `-` written `_`, or in a test's docstring), unless `specs/untested.yaml` lists it with a reason.
 
 ## 4. Acceptance criteria
 | Requirement | Test ID | Notes |
@@ -38,3 +39,4 @@ Propose (issue) → write spec → review and accept → conformance tests first
 ## 7. Change log
 - 2026-11-30: Initial draft.
 - 2026-11-30: Accepted by the lead maintainer.
+- 2026-11-30: Added PRO-011 (spec-link check in CI).
