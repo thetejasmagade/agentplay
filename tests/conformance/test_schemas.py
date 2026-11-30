@@ -74,3 +74,13 @@ def test_SCN_007_bad_scenarios_rejected(patch: Dict[str, Any]) -> None:
     doc = yaml.safe_load((FIXTURES / "sample_scenario.yaml").read_text(encoding="utf-8"))
     doc.update(patch)
     assert not jsonschema.Draft202012Validator(schema).is_valid(doc)
+
+
+def test_PRO_005_packaged_schemas_match_specs() -> None:
+    """The package ships copies of specs/schemas; they must never drift."""
+    packaged = Path("src/agentplaykit/schemas")
+    for spec in SCHEMAS.glob("*.json"):
+        copy = packaged / spec.name
+        assert copy.exists() and copy.read_bytes() == spec.read_bytes(), (
+            f"{copy} differs from {spec}; run: cp specs/schemas/*.json src/agentplaykit/schemas/"
+        )

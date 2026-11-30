@@ -65,6 +65,10 @@ class Duel(Counter):
         self.n += 1
         self.turn += 1
 
+    def outcome(self) -> Dict[str, Any]:
+        last = self.agents()[(self.turn - 1) % 2]
+        return {"winners": [last], "scores": {a: float(a == last) for a in self.agents()}}
+
 
 class Scripted(Agent):
     """Replies with the given actions in order, then repeats the last one."""
@@ -79,9 +83,7 @@ class Scripted(Agent):
 
     def reset(self, seed: int, agent_id: str) -> None:
         self.reset_calls.append((seed, agent_id))
-        self._it: Iterator[Any] = itertools.chain(
-            self.actions, itertools.repeat(self.actions[-1])
-        )
+        self._it: Iterator[Any] = itertools.chain(self.actions, itertools.repeat(self.actions[-1]))
 
     def act(self, request: Dict[str, Any]) -> Dict[str, Any]:
         self.requests.append(request)

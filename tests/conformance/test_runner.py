@@ -131,7 +131,10 @@ def test_RUN_009_legal_move_resets_illegal_count(tmp_path: Path) -> None:
 
 def test_RUN_010_agent_error_counts_as_illegal(tmp_path: Path) -> None:
     r = run_episode(
-        Counter(), {"a": Raising(bad_output)}, seed=1, log_path=tmp_path / "r.jsonl",
+        Counter(),
+        {"a": Raising(bad_output)},
+        seed=1,
+        log_path=tmp_path / "r.jsonl",
         limits=Limits(max_illegal=2),
     )
     assert (r.reason, r.steps) == ("forfeit", 2)
@@ -174,7 +177,10 @@ def test_RUN_016_agent_cannot_mutate_world(tmp_path: Path) -> None:
 
     w = OX()
     run_episode(
-        w, {"x": Vandal(), "o": MinimaxOX()}, seed=1, log_path=tmp_path / "r.jsonl",
+        w,
+        {"x": Vandal(), "o": MinimaxOX()},
+        seed=1,
+        log_path=tmp_path / "r.jsonl",
         limits=Limits(max_steps=1),
     )
     assert w.observe("x")["board"][0] is None
@@ -184,7 +190,9 @@ def test_RUN_full_ox_game_minimax_never_loses(tmp_path: Path) -> None:
     results: List[Any] = []
     for seed in range(10):
         r = run_episode(
-            OX(), {"x": RandomAgent(), "o": MinimaxOX()}, seed=seed,
+            OX(),
+            {"x": RandomAgent(), "o": MinimaxOX()},
+            seed=seed,
             log_path=tmp_path / f"{seed}.jsonl",
         )
         results.append(r.outcome["winners"])  # type: ignore[index]

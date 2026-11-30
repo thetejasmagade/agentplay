@@ -30,7 +30,7 @@ def test_AGT_002_request_contents(tmp_path: Path) -> None:
     a = Scripted("inc")
     run_episode(Counter({"goal": 2}), {"a": a}, seed=1, log_path=tmp_path / "r.jsonl")
     req = a.requests[0]
-    assert REQUEST_KEYS <= set(req)
+    assert set(req) >= REQUEST_KEYS
     assert req["agent_id"] == "a" and req["step"] == 0 and req["inbox"] == []
     assert req["observation"] == {"n": 0} and req["actions"] == ["inc"]
     assert set(req["limits"]) == {"steps_left", "seconds_left", "cost_left_usd"}

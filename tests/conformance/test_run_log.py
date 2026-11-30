@@ -124,7 +124,8 @@ def test_LOG_016_secrets_redacted(tmp_path: Path) -> None:
 def test_LOG_017_golden_log(tmp_path: Path) -> None:
     got = normalize(ox_run(tmp_path / "r.jsonl"))
     if os.environ.get("UPDATE_GOLDEN"):
-        GOLDEN.write_text(got, encoding="utf-8", newline="\n")
+        with GOLDEN.open("w", encoding="utf-8", newline="\n") as f:
+            f.write(got)
     if not GOLDEN.exists():
         pytest.fail("golden log missing; run with UPDATE_GOLDEN=1")
     assert got == GOLDEN.read_text(encoding="utf-8")
