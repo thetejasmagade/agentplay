@@ -181,9 +181,10 @@ class _Loader:
         if self.skip(fld):
             return
         inst = err.instance
+        kind = str(err.validator)  # str(): jsonschema stub types differ between versions
         sub_schema: Dict[str, Any] = err.schema if isinstance(err.schema, dict) else {}
         required: Any = err.validator_value
-        if err.validator == "additionalProperties" and isinstance(inst, dict):
+        if kind == "additionalProperties" and isinstance(inst, dict):
             allowed = sorted(sub_schema.get("properties", {}))
             for extra in sorted(set(inst) - set(allowed)):
                 match = difflib.get_close_matches(str(extra), allowed, 1, 0.6)
@@ -193,15 +194,11 @@ class _Loader:
                     else f"remove it; valid fields: {', '.join(allowed)}"
                 )
                 self.add(_field([*path, extra]), f'unknown field "{extra}"', fix)
-        elif err.validator == "required" and isinstance(inst, dict):
+        elif kind == "required" and isinstance(inst, dict):
             for req in required:
                 if req not in inst:
                     self.add(fld, f'missing field "{req}"', MISSING_FIX.get(req, f'add "{req}"'))
-        elif (
-            err.validator == "oneOf"
-            and isinstance(inst, dict)
-            and ("use" in inst) == ("file" in inst)
-        ):
+        elif kind == "oneOf" and isinstance(inst, dict) and ("use" in inst) == ("file" in inst):
             if "use" in inst:
                 self.add(fld, 'both "use" and "file" are set', "keep only one")
             else:
