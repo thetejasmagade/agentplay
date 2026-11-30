@@ -6,7 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
-## [0.1.0] - unreleased
+## [0.1.0] - 2026-11-30
 
 First release: the engine for putting AI agents into worlds, letting them act and talk, and
 scoring and logging what happens. Local only; no viewer yet.

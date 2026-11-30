@@ -24,7 +24,7 @@ a test or a written reason (`scripts/check_spec_links.py`).
 - [ ] Name checks still open from ADR-0001: domain and trademark search for "AgentPlay" / "agentplaykit".
 - [x] Add a contact address for the Code of Conduct in `MAINTAINERS.md`.
 - [ ] Optional: branch protection on `master` (one approval, required checks) to enforce SPEC-000 PRO-006.
-- [ ] Set the date of the `0.1.0` section in `CHANGELOG.md`.
+- [x] Set the date of the `0.1.0` section in `CHANGELOG.md`.
 
 ## Tag and publish
 
