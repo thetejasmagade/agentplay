@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import os
 from typing import Any, Dict, Optional
+from urllib.parse import urlparse
 
 
 class ConfigError(ValueError):
@@ -51,3 +52,16 @@ def check_price(price: Any) -> Optional[Dict[str, float]]:
             f"invalid price {price!r}",
             'use "price: {input_per_mtok: 2.0, output_per_mtok: 10.0}" (USD per million tokens)',
         ) from exc
+
+
+def check_key_transport(url: str, key: Optional[str], config: Dict[str, Any]) -> None:
+    """Refuse to send a key over plain http to a remote host (SEC-009)."""
+    from agentplaykit.agents.pricing import is_local_url
+
+    if not key or config.get("allow_insecure_http"):
+        return
+    if urlparse(url).scheme == "http" and not is_local_url(url):
+        raise ConfigError(
+            f"refusing to send an API key over plain http to {url}",
+            "use https, or set allow_insecure_http: true if you trust this network",
+        )

@@ -77,12 +77,22 @@ def call_with_retries(
             sleep(min(delay, 60.0))
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Never follow redirects: a key must only go to the host the user named (SEC-008)."""
+
+    def redirect_request(self, *args: Any, **kwargs: Any) -> None:
+        return None
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect)
+
+
 def urllib_transport(
     url: str, headers: Dict[str, str], body: bytes, timeout: float
 ) -> Tuple[int, Dict[str, str], bytes]:
     req = urllib.request.Request(url, data=body, headers=headers, method="POST")
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 (user-chosen URL)
+        with _OPENER.open(req, timeout=timeout) as resp:
             return resp.status, dict(resp.headers), resp.read()
     except urllib.error.HTTPError as err:
         return err.code, dict(err.headers or {}), err.read()
@@ -138,6 +148,13 @@ def post_json(
             raise _NotJsonError(raw[:200].decode("utf-8", "replace")) from exc
 
     def classify(exc: BaseException) -> Optional[Failure]:
+        if isinstance(exc, _StatusError) and 300 <= exc.status < 400:
+            location = next((v for k, v in exc.headers.items() if k.lower() == "location"), "?")
+            return Failure(
+                False,
+                f"{exc.status} redirect from {url} to {location}; redirects are not followed so "
+                "keys are never sent to another host (set the URL to the final address)",
+            )
         if isinstance(exc, _StatusError):
             message = f"{exc.status} from {url}: {error_text(exc.body)}"
             if exc.status in (401, 403):

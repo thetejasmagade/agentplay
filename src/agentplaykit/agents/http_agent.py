@@ -11,7 +11,7 @@ import time
 from typing import Any, Callable, Dict, List, Optional
 
 from agentplaykit.agents._http import Transport, post_json, urllib_transport
-from agentplaykit.agents.config import read_key, require
+from agentplaykit.agents.config import check_key_transport, read_key, require
 from agentplaykit.core import Agent, AgentError
 
 
@@ -28,6 +28,7 @@ class HttpAgent(Agent):
         super().__init__(config)
         self.url = require(self.config, "url", "http", "http://localhost:8000/act")
         self.key = read_key(self.config.get("api_key_env"))
+        check_key_transport(self.url, self.key, self.config)
         self.transport = transport or urllib_transport
         self.sleep = sleep
 

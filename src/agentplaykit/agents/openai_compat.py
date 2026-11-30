@@ -14,6 +14,7 @@ llama.cpp. Standard library only. Config:
     temperature            sent only when set
     max_output_tokens      default 1024
     timeout_s, retries     defaults 120 and 2
+    allow_insecure_http    allow sending the key over plain http to a remote host (SEC-009)
     provider               name to record in the log (default: the URL's host)
 """
 
@@ -25,7 +26,7 @@ from typing import Any, Callable, Dict, List, Optional
 from urllib.parse import urlparse
 
 from agentplaykit.agents._http import Transport, post_json, urllib_transport
-from agentplaykit.agents.config import check_price, read_key, require
+from agentplaykit.agents.config import check_key_transport, check_price, read_key, require
 from agentplaykit.agents.pricing import cost_usd, estimate_tokens, is_local_url
 from agentplaykit.agents.prompting import (
     ACT_DESCRIPTION,
@@ -54,6 +55,7 @@ class OpenAICompatAgent(Agent):
         )
         self.model = require(c, "model", "openai_compat", "<model name>")
         self.key = read_key(c.get("api_key_env"))
+        check_key_transport(self.base_url, self.key, c)
         self.price = check_price(c.get("price"))
         self.local = bool(c.get("local", is_local_url(self.base_url)))
         self.tool_mode = bool(c.get("tool_calls", False))

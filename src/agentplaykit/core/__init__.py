@@ -14,13 +14,14 @@ from agentplaykit.core.log import (
     validate_log,
 )
 from agentplaykit.core.plain import PlainDataError, copy_plain, ensure_plain
-from agentplaykit.core.runner import Limits, RunResult, derive_seed, run_episode
+from agentplaykit.core.runner import Hooks, Limits, RunResult, derive_seed, run_episode
 
 __all__ = [
     "LOG_VERSION",
     "Agent",
     "AgentError",
     "Environment",
+    "Hooks",
     "Evaluator",
     "Limits",
     "LogRead",

@@ -8,6 +8,7 @@ argument, `request`. The tool returns the Reply as JSON text (or structured cont
     command (required)   a list such as ["python", "my_server.py"]
     tool                 tool name (default "act")
     timeout_s            seconds per turn (default 60)
+    pass_env             environment variables to pass to the server (SEC-010)
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ import asyncio
 from typing import Any, Dict, List, Optional
 
 from agentplaykit.agents.config import ConfigError
+from agentplaykit.agents.proc import check_pass_env, minimal_env
 from agentplaykit.agents.prompting import parse_text_reply, reply_from
 from agentplaykit.core import Agent, AgentError, ProviderError
 
@@ -43,13 +45,16 @@ class McpAgent(Agent):
             ) from exc
         self.command: List[str] = command
         self.tool = str(self.config.get("tool", "act"))
+        self.pass_env = check_pass_env(self.config.get("pass_env"))
         self.timeout = float(self.config.get("timeout_s", 60))
 
     async def _call(self, request: Dict[str, Any]) -> Any:
         from mcp import ClientSession, StdioServerParameters
         from mcp.client.stdio import stdio_client
 
-        params = StdioServerParameters(command=self.command[0], args=self.command[1:])
+        params = StdioServerParameters(
+            command=self.command[0], args=self.command[1:], env=minimal_env(self.pass_env)
+        )
         async with stdio_client(params) as (read, write), ClientSession(read, write) as session:
             await session.initialize()
             return await session.call_tool(self.tool, {"request": request})

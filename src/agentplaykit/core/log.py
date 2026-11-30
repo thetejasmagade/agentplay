@@ -49,6 +49,8 @@ class RunLogWriter:
         now: Callable[[], datetime] = utc_now,
     ) -> None:
         self.path = Path(path)
+        if self.path.suffix != ".jsonl":  # SEC-011: never overwrite unrelated files
+            raise ValueError(f"a log path must end in .jsonl, got {self.path}")
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._file = self.path.open("w", encoding="utf-8", newline="\n")
         self._secrets = [s for s in secrets if s]

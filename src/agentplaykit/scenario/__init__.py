@@ -206,6 +206,8 @@ class _Loader:
                 self.add(fld, 'both "use" and "file" are set', "keep only one")
             else:
                 self.add(fld, 'missing field "use"', MISSING_FIX["use"])
+        elif path == ["log", "path"]:
+            self.add(fld, "a log path must end in .jsonl", "use a name such as runs/my-run.jsonl")
         elif path == ["agentplay"]:
             self.add(fld, f"unsupported scenario version {inst!r}", 'set "agentplay: 1"')
         else:
@@ -417,6 +419,18 @@ def prepare(scenario: Scenario, registry: Optional[Registry] = None) -> Prepared
                 ]
             ) from exc
 
+    log_path = Path(scenario.log_path or f"runs/{scenario.name}-{scenario.seed}.jsonl")
+    if log_path.suffix != ".jsonl":  # SEC-011, also catches --out
+        raise ScenarioError(
+            [
+                Problem(
+                    scenario.source,
+                    "log.path",
+                    f"a log path must end in .jsonl, got {log_path}",
+                    "use a name such as runs/my-run.jsonl",
+                )
+            ]
+        )
     world: Environment = build(scenario.world, "env")
     agents: Dict[str, Agent] = {str(a.id): build(a, "agent") for a in scenario.agents}
     try:
@@ -447,7 +461,7 @@ def prepare(scenario: Scenario, registry: Optional[Registry] = None) -> Prepared
         agents=agents,
         limits=Limits(**scenario.limits),
         seed=scenario.seed,
-        log_path=Path(scenario.log_path or f"runs/{scenario.name}-{scenario.seed}.jsonl"),
+        log_path=log_path,
         sha256=scenario.sha256,
         secrets=secrets,
         evaluators=evaluators,
@@ -467,7 +481,7 @@ def run_scenario(scenario: Scenario, registry: Optional[Registry] = None) -> Run
         scenario_sha256=p.sha256,
     )
     if p.evaluators:
-        result.evals = run_evaluators(result.log_path, p.evaluators)
+        result.evals = run_evaluators(result.log_path, p.evaluators, secrets=p.secrets)
     return result
 
 

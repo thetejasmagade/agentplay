@@ -18,7 +18,7 @@ from agentplaykit import __version__
 from agentplaykit.core.agent import Agent, AgentError, ProviderError
 from agentplaykit.core.bus import MessageBus
 from agentplaykit.core.environment import Environment
-from agentplaykit.core.log import LOG_VERSION, PathLike, RunLogWriter, utc_now
+from agentplaykit.core.log import LOG_VERSION, PathLike, RunLogWriter, redact, utc_now
 from agentplaykit.core.plain import PlainDataError, copy_plain, ensure_plain
 
 
@@ -33,6 +33,23 @@ class Limits:
     max_message_chars: int = 500
     max_messages_per_turn: int = 3
     max_tokens: Optional[int] = 200_000  # applies only when an agent's cost is unknown (RUN-019)
+
+
+def _same_world(world: Environment) -> Environment:
+    return world
+
+
+def _same_agent(agent_id: str, agent: Agent) -> Agent:
+    return agent
+
+
+@dataclass
+class Hooks:
+    """Sandbox hook points (SEC-006). A later phase can wrap the world or an agent in a proxy
+    that runs it elsewhere (a container, another process). The defaults change nothing."""
+
+    wrap_world: Callable[[Environment], Environment] = _same_world
+    wrap_agent: Callable[[str, Agent], Agent] = _same_agent
 
 
 @dataclass
@@ -388,15 +405,22 @@ def run_episode(
     now: Callable[[], datetime] = utc_now,
     monotonic: Callable[[], float] = time.monotonic,
     scenario_sha256: str = "",
+    hooks: Optional[Hooks] = None,
 ) -> RunResult:
     """Run one episode of `world` with `agents` (agent ID to Agent) and write the log."""
-    redact = list(secrets)
+    hooks = hooks or Hooks()
+    world = hooks.wrap_world(world)
+    agents = {aid: hooks.wrap_agent(aid, agent) for aid, agent in agents.items()}
+    redact_list = list(secrets)
     for agent in agents.values():
-        redact += list(getattr(agent, "secrets", lambda: [])() or [])  # AGT-014
-    with RunLogWriter(log_path, secrets=redact, now=now) as log:
+        redact_list += list(getattr(agent, "secrets", lambda: [])() or [])  # AGT-014
+    with RunLogWriter(log_path, secrets=redact_list, now=now) as log:
         episode = _Episode(world, agents, seed, limits or Limits(), log, monotonic, scenario_sha256)
         try:
-            return episode.run()
+            result = episode.run()
+            if result.error:
+                result.error = redact(result.error, [s for s in redact_list if s])  # SEC-002
+            return result
         finally:
             for agent in agents.values():  # RUN-021: always close, even on errors
                 close = getattr(agent, "close", None)

@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
-from agentplaykit.core.log import LogRead, PathLike, load_schema, read_log
+from agentplaykit.core.log import LogRead, PathLike, load_schema, read_log, redact
 from agentplaykit.core.plain import copy_plain, ensure_plain
 
 
@@ -27,6 +27,10 @@ class Evaluator(abc.ABC):
 
     def close(self) -> None:  # noqa: B027 (optional hook)
         """Release resources (for example a judge's model connection)."""
+
+    def secrets(self) -> List[str]:
+        """Values to redact from results, such as a judge's API key (SEC-011)."""
+        return []
 
 
 def eval_result(
@@ -60,7 +64,9 @@ class _InvalidResultError(ValueError):
     pass
 
 
-def run_evaluators(log_path: PathLike, evaluators: Sequence[Evaluator]) -> List[Dict[str, Any]]:
+def run_evaluators(
+    log_path: PathLike, evaluators: Sequence[Evaluator], secrets: Sequence[str] = ()
+) -> List[Dict[str, Any]]:
     """Run each evaluator on its own copy of the log and write `<log>.eval.json`.
 
     A failing evaluator yields a result with `error` and never stops the others (EVL-005).
@@ -95,6 +101,10 @@ def run_evaluators(log_path: PathLike, evaluators: Sequence[Evaluator]) -> List[
                 except Exception as exc:  # noqa: BLE001 - reported, never fatal
                     result.setdefault("error", f"close failed: {exc}")
         results.append(result)
+    redact_list = [s for s in secrets if s]
+    for evaluator in evaluators:
+        redact_list += [s for s in (getattr(evaluator, "secrets", lambda: [])() or []) if s]
+    results = [redact(r, redact_list) for r in results]  # SEC-011
     out = eval_path(log_path)
     with out.open("w", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps({"log": str(log_path), "results": results}, indent=2) + "\n")

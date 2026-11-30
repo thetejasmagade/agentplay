@@ -267,6 +267,11 @@ class Registry:
             return self._load_file(entry.kind, target)
         if not isinstance(target, str):
             return target
+        if entry.level == "local" and entry.source.endswith(PROJECT_FILE):
+            key = f"{entry.source}:{target}"
+            if key not in self._noticed:  # SEC-012: code named by agentplaykit.yaml
+                self._noticed.add(key)
+                self._notice(f"note: running code from {target} (named in {entry.source})")
         if entry.level == "global" and entry.source not in self._noticed:
             self._noticed.add(entry.source)
             self._notice(
@@ -295,6 +300,7 @@ class Registry:
             if spec is None or spec.loader is None:
                 raise RegistryError(f"cannot import {path}")
             module = importlib.util.module_from_spec(spec)
+            self._notice(f"note: running code from {path}; it runs with your permissions")
             sys.modules[mod_name] = module
             try:
                 spec.loader.exec_module(module)

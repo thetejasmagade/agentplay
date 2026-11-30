@@ -9,12 +9,13 @@ environment variables AGENTPLAYKIT_SEED and AGENTPLAYKIT_AGENT_ID are set. Confi
                          "python" means the interpreter running AgentPlay
     timeout_s            seconds to wait for each reply (default 60)
     cwd                  working directory for the program
+    pass_env             environment variables to pass through (default: none beyond the
+                         minimal set; API keys are never passed unless listed here)
 """
 
 from __future__ import annotations
 
 import json
-import os
 import queue
 import shlex
 import subprocess
@@ -24,6 +25,7 @@ from collections import deque
 from typing import IO, Any, Deque, Dict, List, Optional
 
 from agentplaykit.agents.config import ConfigError
+from agentplaykit.agents.proc import check_pass_env, minimal_env
 from agentplaykit.core import Agent, AgentError, ProviderError
 
 
@@ -49,6 +51,7 @@ class CommandAgent(Agent):
         self.command: List[str] = command
         self.timeout = float(self.config.get("timeout_s", 60))
         self.cwd = self.config.get("cwd")
+        self.pass_env = check_pass_env(self.config.get("pass_env"))
         self.process: Optional[subprocess.Popen] = None  # type: ignore[type-arg]
         self.seed = 0
         self.agent_id = ""
@@ -58,8 +61,8 @@ class CommandAgent(Agent):
         self.seed, self.agent_id = seed, agent_id
 
     def _start(self) -> None:
-        env = dict(
-            os.environ, AGENTPLAYKIT_SEED=str(self.seed), AGENTPLAYKIT_AGENT_ID=self.agent_id
+        env = minimal_env(  # SEC-010: no API keys unless listed in pass_env
+            self.pass_env, AGENTPLAYKIT_SEED=str(self.seed), AGENTPLAYKIT_AGENT_ID=self.agent_id
         )
         try:
             proc = subprocess.Popen(  # noqa: S603 (no shell; the user chose the program)
