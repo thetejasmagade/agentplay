@@ -19,35 +19,33 @@ a test or a written reason (`scripts/check_spec_links.py`).
 - [x] GitHub, Settings, Pages: set the source to **GitHub Actions** (the `Docs` workflow then publishes the site).
 - [x] Make `master` the default branch and allow it to deploy to the `github-pages` environment.
 - [ ] Custom domain `agentplay.itejas.dev`: DNS `CNAME` record to `thetejasmagade.github.io`, then Settings, Pages, Custom domain, and **Enforce HTTPS** once the certificate is issued.
-- [ ] PyPI: add a **trusted publisher** for project `agentplaykit`: owner `thetejasmagade`, repository `agentplay`, workflow `release.yml`, environment `pypi`. No token is stored in the repository.
-- [ ] GitHub, Settings, Environments: create `pypi`, allow tags matching `v*` to deploy, and optionally require a reviewer before publishing.
+- [x] PyPI: add a **trusted publisher** for project `agentplaykit`: owner `thetejasmagade`, repository `agentplay`, workflow `release.yml`, environment `pypi`. No token is stored in the repository.
+- [x] GitHub, Settings, Environments: create `pypi`, allow tags matching `v*` to deploy, and optionally require a reviewer before publishing.
+- [ ] Also allow the branch `master` in the `pypi` environment (automatic releases, since v0.1.1).
 - [ ] Name checks still open from ADR-0001: domain and trademark search for "AgentPlay" / "agentplaykit".
 - [x] Add a contact address for the Code of Conduct in `MAINTAINERS.md`.
 - [ ] Optional: branch protection on `master` (one approval, required checks) to enforce SPEC-000 PRO-006.
 - [x] Set the date of the `0.1.0` section in `CHANGELOG.md`.
 
-## Tag and publish
+## Releasing a version
 
-Either way starts the `Release` workflow. It runs the tests, checks that the tag matches the
-package version, builds and checks the wheel and sdist, publishes to PyPI, and creates (or
-fills in) the GitHub release with the notes from `CHANGELOG.md`. Every step is safe to re-run.
+**Automatic (normal route).** In a pull request, set the new `__version__` in
+`src/agentplaykit/__init__.py` and add its section to `CHANGELOG.md`. When that PR is merged
+into `master`, the `Release` workflow sees a version with no release yet and releases it: tests,
+build and checks, PyPI, then the tag and the GitHub release with the changelog notes. Merges that
+do not change the version do nothing.
 
-**From a terminal**
+One-time setup: Settings, Environments, `pypi`, deployment branches and tags must allow the
+**branch `master`** as well as the **tag pattern `v*`**. Tick **Required reviewers** there if
+every release should wait for a confirmation on its run page.
 
-```bash
-git checkout master && git pull
-git tag -a v0.1.0 -m "AgentPlay v0.1.0"
-git push origin v0.1.0
-```
+**By hand (backup).** Any of these releases the version that is in the code; it must match the tag.
 
-**From a browser or the GitHub mobile app**
+- Terminal: `git tag -a v0.1.1 -m "AgentPlay v0.1.1"` then `git push origin v0.1.1`.
+- Browser or GitHub app: Releases, Draft a new release, new tag `v0.1.1` on `master`, empty notes, Publish.
+- Actions, Release, Run workflow, from `master` or from the tag.
 
-1. Repository, **Releases**, **Draft a new release**.
-2. **Choose a tag**: type `v0.1.0` and pick **Create new tag: v0.1.0 on publish**; target `master`.
-3. Title `AgentPlay v0.1.0`; leave the notes empty (the workflow fills them from the changelog).
-4. **Publish release**. Creating the tag starts the workflow; it attaches the built files when it finishes.
-5. If no `Release` run appears under **Actions** within a minute: **Actions**, **Release**,
-   **Run workflow**, set **Use workflow from** to the tag `v0.1.0`, and run it.
+Every step is safe to re-run for the same version.
 
 ## After release
 

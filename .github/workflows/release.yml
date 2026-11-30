@@ -1,12 +1,14 @@
 name: Release
-# Publishes a tagged version. Start it either way:
-#   - push a tag such as v0.1.0 (command line), or create a release with a new v* tag on GitHub
-#     (browser or mobile app), which pushes the tag;
-#   - Actions -> Release -> Run workflow, choosing the tag under "Use workflow from".
+# Publishes a version to PyPI and creates its GitHub release. Ways to start it:
+#   - Automatic: merge a change of __version__ into master. If that version has no release yet,
+#     it is released; any other push to master does nothing.
+#   - Push a tag such as v0.1.0, or create a release with a new v* tag on GitHub.
+#   - Actions -> Release -> Run workflow, from master or from a v* tag.
 # Publishing uses PyPI trusted publishing: no API token is stored in this repository
-# (see docs/release-checklist.md). Every step is safe to re-run for the same tag.
+# (see docs/release-checklist.md). Every step is safe to re-run for the same version.
 on:
   push:
+    branches: [master]
     tags: ["v*"]
   workflow_dispatch:
 
@@ -18,32 +20,59 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  decide:
+    runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.decide.outputs.release }}
+      tag: ${{ steps.decide.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: decide
+        name: Is there a version to release?
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          version=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/agentplaykit/__init__.py)
+          tag="v$version"
+          echo "package version: $version"
+          case "$GITHUB_REF" in
+            refs/tags/v*)
+              if [ "$GITHUB_REF_NAME" != "$tag" ]; then
+                echo "tag $GITHUB_REF_NAME does not match the package version $version"; exit 1
+              fi
+              release=true ;;
+            refs/heads/master)
+              if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
+                echo "$tag is already released; nothing to do"
+                release=false
+              else
+                echo "$tag has no release yet; releasing it"
+                release=true
+              fi ;;
+            *)
+              echo "run this from master or a v* tag, not $GITHUB_REF"; exit 1 ;;
+          esac
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: decide
+    if: needs.decide.outputs.release == 'true'
     runs-on: ubuntu-latest
     steps:
-      - name: Must run from a version tag
-        run: |
-          case "$GITHUB_REF" in
-            refs/tags/v*) echo "releasing $GITHUB_REF_NAME" ;;
-            *) echo "run this workflow from a v* tag (Use workflow from: Tags), not $GITHUB_REF"; exit 1 ;;
-          esac
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: python -m pip install -e ".[dev]" build twine
       - run: python -m pytest -q
-      - name: Tag matches the package version
-        run: |
-          version=$(python -c "import agentplaykit; print(agentplaykit.__version__)")
-          test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != v$version"; exit 1; }
       - run: python -m build
       - run: python -m twine check dist/*
       - uses: actions/upload-artifact@v4
         with: { name: dist, path: dist/ }
 
   publish:
-    needs: build
+    needs: [decide, build]
     runs-on: ubuntu-latest
+    # The pypi environment must allow the tag pattern v* and the branch master.
     environment: {name: pypi, url: "https://pypi.org/project/agentplaykit/"}
     permissions:
       id-token: write
@@ -55,26 +84,29 @@ jobs:
           skip-existing: true  # a re-run for the same version must not fail
 
   github-release:
-    needs: publish
+    needs: [decide, publish]
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      TAG: ${{ needs.decide.outputs.tag }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: dist, path: dist/ }
       - name: Release notes from CHANGELOG.md
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version="${TAG#v}"
           awk -v v="$version" '/^## \[/{p = index($0, "[" v "]") > 0; next} p' CHANGELOG.md > notes.md
           test -s notes.md || { echo "no CHANGELOG section for $version"; exit 1; }
-      - name: Create the GitHub release, or update one made in the browser
-        env: { GH_TOKEN: "${{ github.token }}" }
+      - name: Create the tag and release, or update a release made in the browser
         run: |
-          title="AgentPlay $GITHUB_REF_NAME"
-          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            gh release edit "$GITHUB_REF_NAME" --title "$title" --notes-file notes.md
-            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+          title="AgentPlay $TAG"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release edit "$TAG" --title "$title" --notes-file notes.md
+            gh release upload "$TAG" dist/* --clobber
           else
-            gh release create "$GITHUB_REF_NAME" dist/* --title "$title" --notes-file notes.md
+            # Creates the tag at the released commit when it does not exist yet.
+            gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "$title" --notes-file notes.md
           fi

@@ -22,6 +22,11 @@ Fixes from trying v0.1.0 with free hosted models and on Windows.
 - Piping output into a program that stops reading early (`| head`) no longer prints a Python
   traceback; the command exits quietly with code 1 (CLI-012).
 
+### Added
+- Automatic releases: merging a new `__version__` into `master` publishes it to PyPI and creates
+  the tag and GitHub release; merges that keep the version do nothing. Tags, the browser and
+  "Run workflow" still work as manual routes (see `docs/release-checklist.md`).
+
 ### Docs
 - Quickstart: installing in a virtual environment on Windows and macOS/Linux, and what to do
   when `agentplaykit` is "not recognized as a command" (`python -m agentplaykit`).
