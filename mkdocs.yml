@@ -1,4 +1,5 @@
 site_name: AgentPlay
+site_url: https://agentplay.itejas.dev/
 site_description: Put AI agents into worlds, let them act and talk, and score and log what happens.
 repo_url: https://github.com/thetejasmagade/agentplay
 edit_uri: edit/master/docs/

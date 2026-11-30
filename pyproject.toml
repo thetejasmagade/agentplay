@@ -33,7 +33,7 @@ dev = ["pytest>=8", "pytest-cov>=5", "mypy>=1.10", "ruff>=0.5", "types-PyYAML", 
 
 [project.urls]
 Homepage = "https://github.com/thetejasmagade/agentplay"
-Documentation = "https://thetejasmagade.github.io/agentplay/"
+Documentation = "https://agentplay.itejas.dev/"
 Changelog = "https://github.com/thetejasmagade/agentplay/blob/master/CHANGELOG.md"
 Issues = "https://github.com/thetejasmagade/agentplay/issues"
 
