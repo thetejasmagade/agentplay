@@ -1,17 +1,32 @@
 name: Release
-# Runs only when a maintainer pushes a tag such as v0.1.0. Publishing uses PyPI trusted
-# publishing: no API token is stored in this repository (see docs/release-checklist.md).
+# Publishes a tagged version. Start it either way:
+#   - push a tag such as v0.1.0 (command line), or create a release with a new v* tag on GitHub
+#     (browser or mobile app), which pushes the tag;
+#   - Actions -> Release -> Run workflow, choosing the tag under "Use workflow from".
+# Publishing uses PyPI trusted publishing: no API token is stored in this repository
+# (see docs/release-checklist.md). Every step is safe to re-run for the same tag.
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      - name: Must run from a version tag
+        run: |
+          case "$GITHUB_REF" in
+            refs/tags/v*) echo "releasing $GITHUB_REF_NAME" ;;
+            *) echo "run this workflow from a v* tag (Use workflow from: Tags), not $GITHUB_REF"; exit 1 ;;
+          esac
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
@@ -36,6 +51,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: dist, path: dist/ }
       - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true  # a re-run for the same version must not fail
 
   github-release:
     needs: publish
@@ -51,5 +68,13 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           awk -v v="$version" '/^## \[/{p = index($0, "[" v "]") > 0; next} p' CHANGELOG.md > notes.md
           test -s notes.md || { echo "no CHANGELOG section for $version"; exit 1; }
-      - env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh release create "$GITHUB_REF_NAME" dist/* --title "AgentPlay $GITHUB_REF_NAME" --notes-file notes.md
+      - name: Create the GitHub release, or update one made in the browser
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          title="AgentPlay $GITHUB_REF_NAME"
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --title "$title" --notes-file notes.md
+            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* --title "$title" --notes-file notes.md
+          fi

@@ -28,14 +28,26 @@ a test or a written reason (`scripts/check_spec_links.py`).
 
 ## Tag and publish
 
+Either way starts the `Release` workflow. It runs the tests, checks that the tag matches the
+package version, builds and checks the wheel and sdist, publishes to PyPI, and creates (or
+fills in) the GitHub release with the notes from `CHANGELOG.md`. Every step is safe to re-run.
+
+**From a terminal**
+
 ```bash
-git tag -s v0.1.0 -m "AgentPlay v0.1.0"
+git checkout master && git pull
+git tag -a v0.1.0 -m "AgentPlay v0.1.0"
 git push origin v0.1.0
 ```
 
-The `Release` workflow then runs the tests, checks that the tag matches the package version,
-builds and checks the wheel and sdist, publishes to PyPI, and creates the GitHub release with
-the notes from `CHANGELOG.md`.
+**From a browser or the GitHub mobile app**
+
+1. Repository, **Releases**, **Draft a new release**.
+2. **Choose a tag**: type `v0.1.0` and pick **Create new tag: v0.1.0 on publish**; target `master`.
+3. Title `AgentPlay v0.1.0`; leave the notes empty (the workflow fills them from the changelog).
+4. **Publish release**. Creating the tag starts the workflow; it attaches the built files when it finishes.
+5. If no `Release` run appears under **Actions** within a minute: **Actions**, **Release**,
+   **Run workflow**, set **Use workflow from** to the tag `v0.1.0`, and run it.
 
 ## After release
 
