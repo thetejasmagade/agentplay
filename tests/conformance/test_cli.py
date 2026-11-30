@@ -200,3 +200,18 @@ def test_REG_009_example_world_and_agent_are_small_and_run(
     code, out, _ = cli(capsys, "play", str(EXAMPLES / "scenario.yaml"), "--out", "g.jsonl")
     assert code == 0 and out.startswith("finished: player wins"), out
     assert os.path.exists("g.jsonl")
+
+
+def test_CLI_011_play_runs_prints_summary(capsys: pytest.CaptureFixture[str]) -> None:
+    text = OK + "evaluators:\n  - {use: outcome, config: {agent: x}}\n"
+    code, out, _ = cli(capsys, "play", scenario(text), "--runs", "5", "--out", "many")
+    assert code == 0
+    assert out.splitlines()[0] == "ox-cli: 5 runs, seeds 3 to 7"
+    assert "outcome" in out and "pass rate" in out
+    assert Path("many/ox-cli-summary.json").exists() and Path("many/ox-cli-3.jsonl").exists()
+
+
+def test_CLI_002_play_prints_evaluations(capsys: pytest.CaptureFixture[str]) -> None:
+    text = OK + "evaluators:\n  - {use: outcome, config: {agent: x}}\n"
+    code, out, _ = cli(capsys, "play", scenario(text))
+    assert code == 0 and "  outcome: passed (score 1.0)" in out.splitlines()
