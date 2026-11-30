@@ -416,8 +416,8 @@ MCP_SERVER = textwrap.dedent(
     server = MCPServer("test-agent")
 
     @server.tool()
-    def act(agent_id: str, actions: list, observation: dict = None, **rest) -> str:
-        return json.dumps({"action": actions[0], "reasoning": "first legal move"})
+    def act(request: dict) -> str:
+        return json.dumps({"action": request["actions"][0], "reasoning": "first legal move"})
 
     server.run("stdio")
     """

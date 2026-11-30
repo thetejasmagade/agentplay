@@ -71,8 +71,8 @@ class FakeServer:
 
 def ns(value: Any) -> Any:
     """JSON -> attribute objects, like SDK response models."""
-    if isinstance(value, dict):
-        return SimpleNamespace(**{k: ns(v) for k, v in value.items()})
+    if isinstance(value, dict):  # tool_use "input" stays a dict, as in the SDK
+        return SimpleNamespace(**{k: (v if k == "input" else ns(v)) for k, v in value.items()})
     if isinstance(value, list):
         return [ns(v) for v in value]
     return value
