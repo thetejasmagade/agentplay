@@ -33,7 +33,7 @@ Commands users run: `play`, `check`, `env list`, `doctor` (and `--runs N` in M5)
 
 ## 5. Examples
 ```text
-error: unknown world "oxx" (scenario.yaml:world.use) -> did you mean "ox"? run `agentplaykit env list`
+error: unknown world "tic-tac-tow" (scenario.yaml:world.use) -> did you mean "tic-tac-toe"? run `agentplaykit env list`
 ```
 
 ## 6. Change log
@@ -43,3 +43,4 @@ error: unknown world "oxx" (scenario.yaml:world.use) -> did you mean "ox"? run `
 - 2026-11-30: CLI-009 detailed (`--world`, `--seeds`, output); added CLI-011 (`--runs` output).
 - 2026-11-30: Implemented in v0.1.0; every requirement has a test (PRO-004, PRO-011).
 - 2026-11-30: Added CLI-012 (closed output pipe), from v0.1.0 testing.
+- 2026-11-30: The reference world `ox` is renamed `tic-tac-toe` (ADR-0006); no alias.

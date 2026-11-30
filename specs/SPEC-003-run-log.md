@@ -50,7 +50,7 @@ The log is the product. Everything a viewer, evaluator or report needs MUST be i
 
 ## 5. Examples
 ```json
-{"seq":0,"ts":"2026-11-30T10:00:00Z","type":"run_start","log_version":1,"run_id":"r1","seed":7,"world":{"name":"ox","version":"1"},"agents":[{"id":"x","kind":"scripted"},{"id":"o","kind":"scripted"}],"limits":{"max_steps":50},"scenario_sha256":"…","versions":{"agentplaykit":"0.1.0","python":"3.12.0","platform":"linux"}}
+{"seq":0,"ts":"2026-11-30T10:00:00Z","type":"run_start","log_version":1,"run_id":"r1","seed":7,"world":{"name":"tic-tac-toe","version":"1"},"agents":[{"id":"x","kind":"scripted"},{"id":"o","kind":"scripted"}],"limits":{"max_steps":50},"scenario_sha256":"…","versions":{"agentplaykit":"0.1.0","python":"3.12.0","platform":"linux"}}
 {"seq":1,"ts":"2026-11-30T10:00:00Z","type":"turn_start","step":0,"to_act":["x"]}
 ```
 
@@ -64,3 +64,4 @@ The log is the product. Everything a viewer, evaluator or report needs MUST be i
 - 2026-11-30: Added LOG-019 (`message_dropped` event). Additive; `log_version` stays 1 before the first release.
 - 2026-11-30: Added LOG-020 (`warning`) and LOG-021 (usage `mode`/`estimated`, token limit). Additive.
 - 2026-11-30: Implemented in v0.1.0; every requirement has a test (PRO-004, PRO-011).
+- 2026-11-30: The reference world `ox` is renamed `tic-tac-toe` (ADR-0006); no alias.

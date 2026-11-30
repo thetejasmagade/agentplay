@@ -28,7 +28,7 @@ Let agents talk to each other while they play, with every message logged.
 ## 4. Acceptance criteria
 | Requirement | Test ID | Notes |
 | --- | --- | --- |
-| MSG-001..004 | `MSG-001`..`MSG-004` | seeded two-agent OX chat, identical interleaving |
+| MSG-001..004 | `MSG-001`..`MSG-004` | seeded two-agent tic-tac-toe chat, identical interleaving |
 | MSG-005..006 | `MSG-005`, `MSG-006` | size and count limits |
 | MSG-007..009 | `MSG-007`..`MSG-009` | |
 
@@ -40,3 +40,4 @@ Let agents talk to each other while they play, with every message logged.
 - 2026-11-30: Accepted by the lead maintainer.
 - 2026-11-30: Added MSG-010 to MSG-013 (no self-delivery, `message_dropped` and `notes`, configurable limits, simultaneous delivery); found while implementing M3.
 - 2026-11-30: Implemented in v0.1.0; every requirement has a test (PRO-004, PRO-011).
+- 2026-11-30: The reference world `ox` is renamed `tic-tac-toe` (ADR-0006); no alias.

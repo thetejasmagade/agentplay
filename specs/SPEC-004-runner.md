@@ -46,7 +46,7 @@ Define how an episode runs: turn order, limits, illegal moves, forfeits and erro
 ## 4. Acceptance criteria
 | Requirement | Test ID | Notes |
 | --- | --- | --- |
-| RUN-001..004 | `RUN-001`..`RUN-004` | OX run end to end |
+| RUN-001..004 | `RUN-001`..`RUN-004` | tic-tac-toe run end to end |
 | RUN-005..007 | `RUN-005`..`RUN-007` | fake agent with cost per call |
 | RUN-008..010 | `RUN-008`..`RUN-010` | agent that always plays illegally |
 | RUN-011..014 | `RUN-011`..`RUN-014` | 429 fixture; buggy world |
@@ -63,3 +63,4 @@ Define how an episode runs: turn order, limits, illegal moves, forfeits and erro
 - 2026-11-30: Added RUN-018 (step numbers in simultaneous rounds).
 - 2026-11-30: Added RUN-019 (token cap for unknown cost), RUN-020 (retries logged), RUN-021 (agents closed).
 - 2026-11-30: Implemented in v0.1.0; every requirement has a test (PRO-004, PRO-011).
+- 2026-11-30: The reference world `ox` is renamed `tic-tac-toe` (ADR-0006); no alias.
