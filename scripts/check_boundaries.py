@@ -11,7 +11,7 @@ import ast
 import sys
 from pathlib import Path
 
-SRC = Path("src/agentplay")
+SRC = Path("src/agentplaykit")
 CORE_FORBIDDEN = {"agents", "envs", "evals"}
 SDK_OWNERS = {"anthropic": "claude", "openai": "openai_compat", "mcp": "mcp"}
 
@@ -32,9 +32,11 @@ def main() -> int:
         rel = path.relative_to(SRC)
         for mod in imported_modules(ast.parse(path.read_text(encoding="utf-8"))):
             parts = mod.split(".")
-            is_core_import = rel.parts[0] == "core" and parts[0] == "agentplay" and len(parts) > 1
+            is_core_import = (
+                rel.parts[0] == "core" and parts[0] == "agentplaykit" and len(parts) > 1
+            )
             if is_core_import and parts[1] in CORE_FORBIDDEN:
-                errors.append(f"{path}: core must not import agentplay.{parts[1]}")
+                errors.append(f"{path}: core must not import agentplaykit.{parts[1]}")
             owner = SDK_OWNERS.get(parts[0])
             if owner and not (rel.parts[0] == "agents" and rel.stem == owner):
                 errors.append(f"{path}: SDK '{parts[0]}' may only be imported in agents/{owner}.py")

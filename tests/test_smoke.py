@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
-from agentplay import __version__
-from agentplay.cli.main import main
+from agentplaykit import __version__
+from agentplaykit.cli.main import main
 
 
 def test_version_is_set() -> None:

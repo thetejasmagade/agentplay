@@ -5,15 +5,15 @@ from __future__ import annotations
 
 import sys
 
-from agentplay import __version__
+from agentplaykit import __version__
 
 
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     if args and args[0] in ("--version", "-V"):
-        print(f"agentplay {__version__}")
+        print(f"agentplaykit {__version__}")
         return 0
-    print("agentplay: no commands yet (see specs/ for the plan).")
+    print("agentplaykit: no commands yet (see specs/ for the plan).")
     return 0
 
 

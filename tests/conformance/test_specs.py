@@ -22,7 +22,7 @@ def test_PRO_003_requirement_ids_unique_and_use_keywords() -> None:
     seen: set[str] = set()
     for p in SPECS:
         for line in p.read_text(encoding="utf-8").splitlines():
-            m = REQ_ID.match(line.removeprefix("- ")) if line.startswith("- **") else None
+            m = REQ_ID.match(line[2:]) if line.startswith("- **") else None
             if m:
                 assert m.group(1) not in seen, f"duplicate requirement ID {m.group(1)}"
                 seen.add(m.group(1))

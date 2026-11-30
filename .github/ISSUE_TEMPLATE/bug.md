@@ -7,4 +7,4 @@ labels: bug
 
 **Steps to reproduce** (scenario file, seed, command)
 
-**Versions** (`agentplay --version`, Python, OS)
+**Versions** (`agentplaykit --version`, Python, OS)
