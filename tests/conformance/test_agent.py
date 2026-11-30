@@ -58,6 +58,7 @@ def test_AGT_003_reply_without_action_is_agent_error(tmp_path: Path) -> None:
 
 
 def test_AGT_004_usage_logged_and_zero_when_omitted(tmp_path: Path) -> None:
+    """Covers AGT-004, LOG-011."""
     log = tmp_path / "r.jsonl"
     run_episode(Counter({"goal": 1}), {"a": Scripted("inc")}, seed=1, log_path=log)
     u = last(log, "usage")

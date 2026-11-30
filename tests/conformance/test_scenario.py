@@ -66,6 +66,7 @@ def test_SCN_002_required_fields_and_defaults(tmp_path: Path, reg: Registry) -> 
 
 
 def test_SCN_003_004_config_passed_and_ids_unique(tmp_path: Path, reg: Registry) -> None:
+    """Covers SCN-003, SCN-004."""
     text = OK.replace("world: {use: ox}", "world: {use: blank, config: {turns: 2}}")
     text = text.replace(
         "{id: o, use: scripted/random}", "{id: o, use: scripted/random, config: {k: 1}}"

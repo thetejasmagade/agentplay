@@ -68,6 +68,7 @@ class Recorder(Evaluator):
 
 
 def test_EVL_001_011_evaluate_receives_a_log_copy(tmp_path: Path) -> None:
+    """Covers EVL-001, EVL-011."""
     path = ox_log(tmp_path)
     rec = Recorder()
     run_evaluators(path, [rec])
@@ -77,6 +78,7 @@ def test_EVL_001_011_evaluate_receives_a_log_copy(tmp_path: Path) -> None:
 
 
 def test_EVL_002_012_results_file_and_schema(tmp_path: Path) -> None:
+    """Covers EVL-002, EVL-012."""
     path = ox_log(tmp_path)
     results = run_evaluators(path, [OutcomeChecker({"agent": "x"})])
     out = eval_path(path)
@@ -88,6 +90,7 @@ def test_EVL_002_012_results_file_and_schema(tmp_path: Path) -> None:
 
 
 def test_EVL_003_004_evaluators_cannot_touch_the_log_or_each_other(tmp_path: Path) -> None:
+    """Covers EVL-003, EVL-004."""
     path = ox_log(tmp_path)
     before = path.read_bytes()
 
@@ -178,6 +181,7 @@ def test_EVL_013_judge_bad_verdict_and_config(tmp_path: Path) -> None:
 
 
 def test_EVL_007_014_multi_run_summary(tmp_path: Path, reg: Registry) -> None:
+    """Covers EVL-007, EVL-014."""
     scenario = tmp_path / "s.yaml"
     scenario.write_text(SCENARIO, encoding="utf-8")
     out = tmp_path / "runs"
@@ -290,3 +294,24 @@ def test_EVL_013_judge_from_scenario_with_a_command_agent(tmp_path: Path, reg: R
 class _Unused(Agent):
     def act(self, request: Dict[str, Any]) -> Dict[str, Any]:
         return {"action": None}
+
+
+def test_RUN_013_a_failing_evaluator_never_changes_the_run(tmp_path: Path, reg: Registry) -> None:
+    (tmp_path / "crash_eval.py").write_text(
+        "from agentplaykit.core import Evaluator\n"
+        "class Crash(Evaluator):\n    name = 'crash'\n"
+        "    def evaluate(self, log):\n        raise RuntimeError('boom')\n",
+        encoding="utf-8",
+    )
+    scenario = tmp_path / "s.yaml"
+    scenario.write_text(
+        SCENARIO + "  - {use: crash_eval.py}\n" + f"log: {{path: {tmp_path / 'r.jsonl'}}}\n",
+        encoding="utf-8",
+    )
+    r = run_scenario(load_scenario(scenario, registry=reg), registry=reg)
+    before = (tmp_path / "r.jsonl").read_bytes()
+    assert r.reason == "finished" and r.outcome is not None
+    assert [e["name"] for e in r.evals] == ["outcome", "crash"] and "RuntimeError" in r.evals[1][
+        "error"
+    ]
+    assert (tmp_path / "r.jsonl").read_bytes() == before

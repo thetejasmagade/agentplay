@@ -141,6 +141,7 @@ def test_RUN_007_budget_cap(tmp_path: Path) -> None:
 
 
 def test_RUN_008_illegal_move_error_sent_back(tmp_path: Path) -> None:
+    """Covers RUN-008, RUN-017."""
     a = Scripted("bad", "inc")
     r = run_episode(Counter({"goal": 1}), {"a": a}, seed=1, log_path=tmp_path / "r.jsonl")
     assert r.reason == "finished"

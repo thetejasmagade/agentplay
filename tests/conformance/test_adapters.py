@@ -69,6 +69,7 @@ def test_ADP_001_core_names_no_vendor() -> None:
 
 
 def test_ADP_002_003_identical_prompts_for_every_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Covers ADP-002, ADP-003."""
     with FakeServer(OK) as srv:
         oc(srv.url).act(dict(OX_REQUEST))
         sent = srv.requests[0]["json"]["messages"]
@@ -106,6 +107,8 @@ def test_ADP_009_unparseable_text_is_agent_error() -> None:
 
 
 def test_ADP_004_openai_compat_plays_a_full_game_against_a_local_server(tmp_path: Path) -> None:
+    """Covers ADP-004, LOG-021 (mode, estimated)."""
+
     def handler(req: Dict[str, Any]) -> Any:
         legal = json.loads(req["json"]["messages"][1]["content"])["legal_actions"]
         return (
@@ -185,6 +188,7 @@ def test_ADP_011_cost_from_price_local_free_remote_unknown() -> None:
 
 
 def test_ADP_012_retry_after_honored_and_reported(tmp_path: Path) -> None:
+    """Covers ADP-012, AGT-010, AGT-015."""
     rate_limited = (429, {"Retry-After": "2"}, {"error": {"message": "slow down"}})
     with FakeServer(rate_limited, OK) as srv:
         agent = oc(srv.url, retries=2)
@@ -196,6 +200,7 @@ def test_ADP_012_retry_after_honored_and_reported(tmp_path: Path) -> None:
 
 
 def test_ADP_012_exponential_backoff_then_provider_error() -> None:
+    """Covers ADP-012, AGT-010."""
     with FakeServer((503, {}, {"error": "busy"})) as srv:
         agent = oc(srv.url, retries=2)
         with pytest.raises(ProviderError) as exc:
@@ -222,6 +227,7 @@ def test_ADP_012_server_down_message_has_the_fix() -> None:
 def test_ADP_014_key_never_in_log_or_errors(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """Covers ADP-014, AGT-014."""
     key = "sk-live-very-secret-123"
     monkeypatch.setenv("TEST_KEY", key)
 
@@ -357,6 +363,7 @@ def program(tmp_path: Path) -> List[str]:
 
 
 def test_ADP_004_command_agent_keeps_one_process(program: List[str], tmp_path: Path) -> None:
+    """Covers ADP-004, AGT-013."""
     log = tmp_path / "r.jsonl"
     agent = CommandAgent({"command": program})
     r = run_episode(OX(), {"x": agent, "o": RandomAgent()}, seed=4, log_path=log)
@@ -440,6 +447,7 @@ def test_ADP_019_mcp_agent(tmp_path: Path) -> None:
 
 
 def test_RUN_019_unknown_cost_warns_and_token_cap_applies(tmp_path: Path) -> None:
+    """Covers RUN-019, LOG-020, LOG-021 (tokens limit)."""
     log = tmp_path / "r.jsonl"
     usage = {"input_tokens": 400, "output_tokens": 100, "cost_usd": None}
     r = run_episode(
@@ -466,6 +474,7 @@ def test_RUN_020_retries_logged_before_the_action(tmp_path: Path) -> None:
 
 
 def test_RUN_021_agents_closed_even_on_world_error(tmp_path: Path) -> None:
+    """Covers RUN-021, AGT-013."""
     closed: List[str] = []
 
     class Closing(Scripted):
@@ -561,3 +570,15 @@ def test_examples_command_agent_and_llm_scenario(
     assert main(["play", "examples/command-agent/scenario.yaml", "--out", str(out)]) == 0
     assert capsys.readouterr().out.startswith("finished")
     assert main(["check", "examples/ox-llm/scenario.yaml"]) == 0
+
+
+def test_ADP_013_scripted_bots_are_free_and_deterministic(tmp_path: Path) -> None:
+    from agentplaykit.agents.scripted import MinimaxOX
+
+    logs = []
+    for i in range(2):
+        path = tmp_path / f"{i}.jsonl"
+        run_episode(OX(), {"x": MinimaxOX(), "o": RandomAgent()}, seed=11, log_path=path)
+        logs.append([e.get("action") for e in events(path) if e["type"] == "action"])
+        assert read_log(path).events[-1]["total_cost_usd"] == 0
+    assert logs[0] == logs[1]

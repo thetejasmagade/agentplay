@@ -27,6 +27,7 @@ def of_type(path: Path, type_: str) -> List[Dict[str, Any]]:
 
 
 def test_MSG_001_002_say_delivered_in_next_request(tmp_path: Path) -> None:
+    """Covers MSG-001, MSG-002, RUN-015, LOG-010."""
     log = tmp_path / "r.jsonl"
     a, b = Scripted("inc", say=[msg("b", "hi")]), Scripted()
     run_episode(Duel({"goal": 4}), {"a": a, "b": b}, seed=1, log_path=log)
@@ -73,6 +74,7 @@ def test_MSG_005_size_and_count_limits() -> None:
 
 
 def test_MSG_006_unknown_or_self_rejected_move_unaffected(tmp_path: Path) -> None:
+    """Covers MSG-006, MSG-011, AGT-012, LOG-019."""
     log = tmp_path / "r.jsonl"
     a = Scripted("inc", say=[msg("zed", "?"), msg("a", "me"), msg(["b", "a"], "mixed")])
     run_episode(Duel({"goal": 3}), {"a": a, "b": Scripted()}, seed=1, log_path=log)

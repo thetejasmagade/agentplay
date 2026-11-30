@@ -144,6 +144,7 @@ PINNED: List[Tuple[List[str], str]] = [
 def test_CLI_007_error_messages(
     capsys: pytest.CaptureFixture[str], args: List[str], message: str
 ) -> None:
+    """Covers CLI-007, RUN-014 (user mistakes give one line, no traceback)."""
     variants = {
         "@oxx": OK.replace("use: ox", "use: oxx"),
         "@limts": OK + "limts: {max_steps: 1}\n",
@@ -195,6 +196,7 @@ EXAMPLES = Path(__file__).resolve().parents[2] / "examples" / "guess"
 def test_REG_009_example_world_and_agent_are_small_and_run(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
+    """Covers REG-009, ADP-006 (an agent written as a plain Python class)."""
     assert len((EXAMPLES / "guess_world.py").read_text().splitlines()) < 50
     assert len((EXAMPLES / "bisect_agent.py").read_text().splitlines()) < 30
     code, out, _ = cli(capsys, "play", str(EXAMPLES / "scenario.yaml"), "--out", "g.jsonl")

@@ -13,8 +13,8 @@ from typing import Any, Dict, List
 import pytest
 
 from agentplaykit.agents.command import CommandAgent
-from agentplaykit.agents.openai_compat import OpenAICompatAgent
 from agentplaykit.agents.http_agent import HttpAgent
+from agentplaykit.agents.openai_compat import OpenAICompatAgent
 from agentplaykit.agents.proc import minimal_env
 from agentplaykit.agents.scripted import RandomAgent
 from agentplaykit.cli.main import main
@@ -24,7 +24,6 @@ from agentplaykit.core import (
     Hooks,
     ProviderError,
     RunLogWriter,
-    read_log,
     run_episode,
     run_evaluators,
 )
@@ -33,7 +32,7 @@ from agentplaykit.evals.judge import JUDGE_RULES, JudgeEvaluator
 from agentplaykit.registry import Registry
 from agentplaykit.scenario import check_scenario, load_scenario, run_scenario
 
-from .fakes import FakeServer, fixture
+from .fakes import FakeServer
 from .helpers import Counter, Scripted
 
 KEY = "sk-live-security-test-0123456789"
@@ -167,7 +166,7 @@ def test_SEC_008_redirects_are_not_followed() -> None:
             self.send_response(200)
             self.end_headers()
 
-        do_POST = do_GET
+        do_POST = do_GET  # noqa: N815
 
         def log_message(self, *args: Any) -> None:
             pass
@@ -266,6 +265,7 @@ def test_SEC_013_judge_treats_transcript_as_data() -> None:
 
 
 def test_PRO_011_every_requirement_has_a_test() -> None:
+    """Covers PRO-011, PRO-004."""
     import subprocess
 
     r = subprocess.run(
@@ -275,3 +275,17 @@ def test_PRO_011_every_requirement_has_a_test() -> None:
         cwd=ROOT,
     )
     assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_SEC_012_notice_for_code_named_in_the_project_file(
+    tmp_path: Path, reg: Registry, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / ".git").mkdir()
+    (tmp_path / "agentplaykit.yaml").write_text(
+        'envs:\n  plain: "agentplaykit.envs.blank:Blank"\n', encoding="utf-8"
+    )
+    entry = reg.find("env", "plain", project=reg.project_entries(tmp_path))
+    reg.load(entry)  # type: ignore[arg-type]
+    reg.load(entry)  # type: ignore[arg-type]
+    err = capsys.readouterr().err
+    assert err.count("note: running code from agentplaykit.envs.blank:Blank") == 1

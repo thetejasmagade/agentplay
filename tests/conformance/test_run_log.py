@@ -83,6 +83,7 @@ def test_LOG_005_run_start_fields(tmp_path: Path) -> None:
 
 
 def test_LOG_006_to_011_turn_events(tmp_path: Path) -> None:
+    """Covers LOG-006, LOG-007, LOG-008, LOG-009."""
     evs = events(ox_run(tmp_path / "r.jsonl"))
     turn = [e["type"] for e in evs[1:6]]
     assert turn == ["turn_start", "observation", "action", "usage", "step_result"]
