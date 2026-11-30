@@ -37,7 +37,7 @@ AgentPlay is **model-neutral**: any AI agent can play, hosted or local, from any
 - **ADP-011** Cost MUST be computed from an explicit `price` in config: `{input_per_mtok, output_per_mtok}` in USD per million tokens. v0.1 ships no built-in price table, because prices change and must never be guessed. Endpoints on the local machine (`localhost`, `127.0.0.1`, `::1`, `0.0.0.0`) default to `cost_usd: 0`; `command` agents and `http` agents report their own usage or cost 0. Any other agent without a price reports `cost_usd: null`, and the runner applies the token cap instead (RUN-019).
 - **ADP-017** `openai_compat` MUST default to plain-text mode (works with every server) and use native tool calls only when config sets `tool_calls: true`; `json_mode: true` MAY request a JSON response format.
 - **ADP-018** The `anthropic` adapter MUST let the server choose tool use (`tool_choice: auto`), since some models reject forced tool choice, and MUST NOT send sampling parameters unless config sets them. A `refusal` stop reason MUST be reported as an `AgentError` naming the stop details.
-- **ADP-019** The `mcp` adapter MUST start the configured MCP server over stdio, call the configured tool (default `act`) with the Request as arguments, and parse the tool's text result as a Reply. It requires Python 3.10 or newer (the MCP SDK's minimum).
+- **ADP-019** The `mcp` adapter MUST start the configured MCP server over stdio, call the configured tool (default `act`) with one argument, `request`, holding the Request, and parse the tool's text result as a Reply. It requires Python 3.10 or newer (the MCP SDK's minimum).
 - **ADP-012** Retries MUST use exponential backoff with jitter and honor `Retry-After`; each attempt MUST be reported (AGT-010). Local connection failures (server not running) MUST give an error with the fix (for example "is the server at http://localhost:11434 running?").
 - **ADP-013** Scripted bots MUST be deterministic from the seed and cost nothing.
 
@@ -76,3 +76,4 @@ agents:
 - 2026-11-30: Made model-neutral: generic `openai_compat`, `command` and `http` adapters, Anthropic as one optional adapter, local-agent rules.
 - 2026-11-30: Accepted by the lead maintainer.
 - 2026-11-30: Resolved the price-table question (user-supplied `price`, local endpoints free, no guessed prices); added ADP-017 to ADP-019.
+- 2026-11-30: ADP-019 passes the Request as a single `request` argument, since MCP tools declare fixed parameters.
