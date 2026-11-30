@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Any agent behind a URL (ADP-004): POSTs the Request as JSON, reads the Reply as JSON.
 
-Config: url (required), api_key_env (sent as a Bearer token), timeout_s (60), retries (2).
+Config: url (required), api_key_env (sent as a Bearer token), timeout_s (60), retries (5).
 The reply may include its own `usage`; without it the call costs 0.
 """
 
@@ -41,7 +41,7 @@ class HttpAgent(Agent):
             request,
             headers={"Authorization": f"Bearer {self.key}"} if self.key else {},
             timeout=float(self.config.get("timeout_s", 60)),
-            retries=int(self.config.get("retries", 2)),
+            retries=int(self.config.get("retries", 5)),
             sleep=self.sleep,
             transport=self.transport,
             secrets=self.secrets(),

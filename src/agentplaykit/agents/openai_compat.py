@@ -13,7 +13,7 @@ llama.cpp. Standard library only. Config:
     json_mode              true to request a JSON response format
     temperature            sent only when set
     max_output_tokens      default 1024
-    timeout_s, retries     defaults 120 and 2
+    timeout_s, retries     defaults 120 and 5 (about 30 s of backoff for rate limits)
     allow_insecure_http    allow sending the key over plain http to a remote host (SEC-009)
     provider               name to record in the log (default: the URL's host)
 """
@@ -103,7 +103,7 @@ class OpenAICompatAgent(Agent):
             payload,
             headers=headers,
             timeout=float(c.get("timeout_s", 120)),
-            retries=int(c.get("retries", 2)),
+            retries=int(c.get("retries", 5)),
             sleep=self.sleep,
             transport=self.transport,
             secrets=self.secrets(),

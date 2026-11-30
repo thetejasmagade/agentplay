@@ -9,7 +9,7 @@ Install with: pip install "agentplaykit[anthropic]". Config:
     tool_calls             default true (tool_choice auto; text is parsed as a fallback)
     max_output_tokens      default 16000
     temperature, top_p     sent only when set (some models reject them)
-    timeout_s, retries     defaults 600 and 2
+    timeout_s, retries     defaults 600 and 5
 """
 
 from __future__ import annotations
@@ -115,7 +115,7 @@ class AnthropicAgent(Agent):
         response, retries = call_with_retries(
             lambda: self.client.messages.create(**kwargs),
             self._classify,
-            retries=int(c.get("retries", 2)),
+            retries=int(c.get("retries", 5)),
             sleep=self.sleep,
         )
         if getattr(response, "stop_reason", None) == "refusal":

@@ -59,17 +59,18 @@ def run_many(
             while key in evals:
                 key, n = f"{res['name']}#{n}", n + 1
             evals[key] = {k: res[k] for k in ("passed", "score", "error") if k in res}
-        rows.append(
-            {
-                "seed": seed,
-                "log": str(r.log_path),
-                "reason": r.reason,
-                "steps": r.steps,
-                "cost_usd": round(r.total_cost_usd, 10),
-                "winners": (r.outcome or {}).get("winners") if r.outcome is not None else None,
-                "evals": evals,
-            }
-        )
+        row: Dict[str, Any] = {
+            "seed": seed,
+            "log": str(r.log_path),
+            "reason": r.reason,
+            "steps": r.steps,
+            "cost_usd": round(r.total_cost_usd, 10),
+            "winners": (r.outcome or {}).get("winners") if r.outcome is not None else None,
+            "evals": evals,
+        }
+        if r.reason in ("world_error", "aborted") and r.error:
+            row["error"] = r.error  # EVL-015: already redacted by the runner
+        rows.append(row)
 
     eval_names: List[str] = []
     for row in rows:
@@ -99,6 +100,12 @@ def run_many(
         "logs": [row["log"] for row in rows],
         "reasons": dict(sorted(Counter(row["reason"] for row in rows).items())),
         "outcomes": dict(sorted(Counter(_outcome_key(row["winners"]) for row in rows).items())),
+        "errors": dict(
+            sorted(
+                Counter(row["error"] for row in rows if "error" in row).items(),
+                key=lambda kv: (-kv[1], kv[0]),
+            )
+        ),
         "steps": stats([row["steps"] for row in rows]),
         "cost_usd": {**cost_stats, "total": round(sum(costs), 10)},
         "evals": evals_summary,
@@ -117,6 +124,7 @@ def format_summary(summary: Dict[str, Any], path: Optional[str] = None) -> str:
         f"{summary['scenario']}: {summary['runs']} runs, seeds {seeds[0]} to {seeds[-1]}",
         "reasons:   " + ", ".join(f"{k} {v}" for k, v in summary["reasons"].items()),
         "outcomes:  " + ", ".join(f"{k} {v}" for k, v in summary["outcomes"].items()),
+        *(f"errors:    {n}x {message}" for message, n in summary.get("errors", {}).items()),
         f"steps:     mean {steps['mean']:.2f}, stdev {steps['stdev']:.2f}, "
         f"min {steps['min']:g}, max {steps['max']:g}",
         f"cost:      mean ${cost['mean']:.4f}, max ${cost['max']:.4f}, total ${cost['total']:.4f}",

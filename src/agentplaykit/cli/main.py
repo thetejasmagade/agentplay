@@ -243,7 +243,25 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _silence_stdout() -> None:
+    """After a closed pipe, point stdout at devnull so Python's final flush stays quiet."""
+    try:
+        devnull = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(devnull, sys.stdout.fileno())
+    except (OSError, ValueError, AttributeError):
+        pass
+
+
 def main(argv: Optional[List[str]] = None) -> int:
+    """Entry point. A closed output pipe (`| head`) ends quietly with code 1 (CLI-012)."""
+    try:
+        return _main(argv)
+    except BrokenPipeError:
+        _silence_stdout()
+        return EXIT_RUN
+
+
+def _main(argv: Optional[List[str]] = None) -> int:
     from agentplaykit.registry import RegistryError
     from agentplaykit.scenario import ScenarioError
 

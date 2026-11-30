@@ -22,6 +22,7 @@ markdown_extensions:
   - toc: {permalink: true}
   - pymdownx.highlight
   - pymdownx.superfences
+  - pymdownx.tabbed: {alternate_style: true}
   - pymdownx.snippets: {base_path: ["."], check_paths: true}
 nav:
   - Home: index.md

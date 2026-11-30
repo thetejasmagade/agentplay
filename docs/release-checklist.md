@@ -52,5 +52,5 @@ git push origin v0.1.0
 ## After release
 
 - [ ] `pip install agentplaykit && agentplaykit play` on a clean machine.
-- [ ] Update the README install line (drop the "from a clone" note).
+- [x] Update the README install line (drop the "from a clone" note).
 - [ ] Open the `v0.2` milestone (viewer) from the roadmap.
