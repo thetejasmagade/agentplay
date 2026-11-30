@@ -1,0 +1,258 @@
+# SPDX-License-Identifier: MIT
+"""SPEC-009 provider presets (ADP-020..024, ADR-0005).
+
+Every preset runs against a local fake server by overriding `base_url`, so CI needs no keys or
+network (ADP-016).
+"""
+
+from __future__ import annotations
+
+import ast
+import sys
+from pathlib import Path
+from typing import Any, Dict, Optional
+
+import pytest
+
+from agentplaykit.core import Agent, ProviderError
+from agentplaykit.registry import BUILTINS, Registry
+
+from .fakes import FakeServer, fixture
+
+SRC = Path(__file__).resolve().parents[2] / "src" / "agentplaykit"
+REQUEST: Dict[str, Any] = {
+    "agent_id": "x",
+    "step": 0,
+    "observation": {"board": [None] * 9, "you": "x", "turn": "x"},
+    "actions": list(range(9)),
+    "rules": "Tic-tac-toe.",
+    "inbox": [],
+    "notes": [],
+    "last_error": None,
+    "limits": {"steps_left": 10, "seconds_left": 60.0, "cost_left_usd": 1.0},
+}
+OK = (200, {}, fixture("openai_chat_text.json"))
+
+PRESETS = {
+    "openai": ("https://api.openai.com/v1", "OPENAI_API_KEY"),
+    "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY"),
+    "groq": ("https://api.groq.com/openai/v1", "GROQ_API_KEY"),
+    "deepseek": ("https://api.deepseek.com/v1", "DEEPSEEK_API_KEY"),
+    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY"),
+    "mistral": ("https://api.mistral.ai/v1", "MISTRAL_API_KEY"),
+    "together": ("https://api.together.xyz/v1", "TOGETHER_API_KEY"),
+    "ollama": ("http://localhost:11434/v1", None),
+}
+HOSTED = [name for name, (_, key) in PRESETS.items() if key]
+
+
+def preset(name: str, **config: Any) -> Any:
+    registry = Registry(entry_points=lambda group: [])
+    entry = registry.find("agent", name)
+    assert entry is not None and entry.level == "builtin", name
+    cls = registry.load(entry)
+    assert issubclass(cls, Agent)
+    return cls({"model": "test-model", "retries": 0, **config})
+
+
+def header(req: Dict[str, Any], name: str) -> Optional[str]:
+    return next((v for k, v in req["headers"].items() if k.lower() == name.lower()), None)
+
+
+# ---------------- ADP-020: the table, defaults only ----------------
+
+
+@pytest.mark.parametrize("name", sorted(PRESETS))
+def test_ADP_020_preset_defaults(name: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    base_url, key_env = PRESETS[name]
+    if key_env:
+        monkeypatch.setenv(key_env, "sk-test-" + name)
+    agent = preset(name)
+    assert agent.kind == name
+    assert agent.base_url == base_url
+    assert agent.key == ("sk-test-" + name if key_env else None)
+    assert agent.capabilities()["tool_calls"] is False  # plain text by default (ADP-017)
+
+
+def test_ADP_020_every_preset_is_listed_without_importing_it() -> None:
+    for name in PRESETS:
+        target, description = BUILTINS["agent"][name]
+        assert target.startswith("agentplaykit.agents.providers:") and description
+    assert "openai_compat" in BUILTINS["agent"]  # the generic adapter stays
+
+
+@pytest.mark.parametrize("name", HOSTED)
+def test_ADP_020_overrides_and_provider_name(name: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Covers ADP-020, ADP-017: base_url and api_key_env can be overridden; plain text default."""
+    monkeypatch.setenv("MY_PROXY_KEY", "sk-proxy-123")
+    with FakeServer(OK) as srv:
+        reply = preset(name, base_url=srv.url + "/v1", api_key_env="MY_PROXY_KEY").act(
+            dict(REQUEST)
+        )
+        req = srv.requests[0]
+    assert req["path"] == "/v1/chat/completions"
+    assert header(req, "Authorization") == "Bearer sk-proxy-123"
+    assert "tools" not in req["json"]
+    assert reply["action"] == 4
+    assert reply["meta"]["provider"] == name and reply["meta"]["model"] == "test-model-2026"
+
+
+def test_ADP_020_null_key_env_sends_no_key_and_provider_can_be_renamed() -> None:
+    with FakeServer(OK) as srv:
+        reply = preset(
+            "openai", base_url=srv.url + "/v1", api_key_env=None, provider="my-gateway"
+        ).act(dict(REQUEST))
+        req = srv.requests[0]
+    assert header(req, "Authorization") is None
+    assert reply["meta"]["provider"] == "my-gateway"
+
+
+def test_ADP_020_model_is_still_required(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    registry = Registry(entry_points=lambda group: [])
+    entry = registry.find("agent", "openai")
+    assert entry is not None
+    with pytest.raises(ValueError, match='openai adapter needs "model"'):
+        registry.load(entry)({})
+
+
+# ---------------- ADP-021: hosted presets check the key early ----------------
+
+
+@pytest.mark.parametrize("name", HOSTED)
+def test_ADP_021_missing_key_fails_before_any_request(
+    name: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    key_env = PRESETS[name][1]
+    assert key_env
+    monkeypatch.delenv(key_env, raising=False)
+    with pytest.raises(ValueError, match=f"{key_env} is not set") as exc:
+        preset(name)
+    assert name in str(exc.value)
+    fix = getattr(exc.value, "fix", "")
+    assert f"export {key_env}=" in fix and "api_key_env: null" in fix
+
+
+# ---------------- ADP-020: hosted presets are never free by accident ----------------
+
+
+@pytest.mark.parametrize("name", [n for n in HOSTED if n != "openrouter"])
+def test_ADP_020_hosted_preset_behind_local_proxy_is_not_free(
+    name: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Covers ADP-020, ADP-011: a localhost proxy must not turn off the budget caps."""
+    monkeypatch.setenv("PROXY_KEY", "sk-proxy")
+    with FakeServer(OK) as srv:
+        proxied = preset(name, base_url=srv.url + "/v1", api_key_env="PROXY_KEY")
+        assert proxied.act(dict(REQUEST))["usage"]["cost_usd"] is None
+        free = preset(name, base_url=srv.url + "/v1", api_key_env="PROXY_KEY", local=True)
+        assert free.act(dict(REQUEST))["usage"]["cost_usd"] == 0
+
+
+# ---------------- ADP-022: OpenRouter reports the real cost ----------------
+
+
+def openrouter_reply(cost: Optional[float]) -> Any:
+    data = fixture("openai_chat_text.json")
+    if cost is not None:
+        data["usage"]["cost"] = cost
+    return (200, {}, data)
+
+
+def test_ADP_022_openrouter_uses_reported_cost(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test")
+    with FakeServer(openrouter_reply(0.00042)) as srv:
+        reply = preset("openrouter", base_url=srv.url + "/v1").act(dict(REQUEST))
+        body = srv.requests[0]["json"]
+    assert body["usage"] == {"include": True}
+    assert reply["usage"]["cost_usd"] == pytest.approx(0.00042)
+    assert reply["usage"]["input_tokens"] == 120 and reply["usage"]["output_tokens"] == 30
+
+
+def test_ADP_022_explicit_price_wins_and_missing_cost_falls_back(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test")
+    price = {"input_per_mtok": 2.0, "output_per_mtok": 10.0}
+    with FakeServer(openrouter_reply(0.5)) as srv:
+        priced = preset("openrouter", base_url=srv.url + "/v1", price=price).act(dict(REQUEST))
+    assert priced["usage"]["cost_usd"] == pytest.approx((120 * 2.0 + 30 * 10.0) / 1e6)
+    with FakeServer(openrouter_reply(None)) as srv:
+        unknown = preset("openrouter", base_url=srv.url + "/v1", local=False).act(dict(REQUEST))
+    assert unknown["usage"]["cost_usd"] is None  # ADP-011: remote, no price, no reported cost
+
+
+@pytest.mark.parametrize("bad", [-0.5, float("nan"), float("inf"), "a lot", True, None])
+def test_ADP_022_invalid_reported_cost_is_ignored(
+    bad: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test")
+    data = fixture("openai_chat_text.json")
+    data["usage"]["cost"] = bad
+    with FakeServer((200, {}, data)) as srv:
+        reply = preset("openrouter", base_url=srv.url + "/v1").act(dict(REQUEST))
+    assert reply["usage"]["cost_usd"] is None  # ADP-011: hosted, no price, no valid cost
+
+
+def test_ADP_022_other_presets_do_not_ask_for_usage(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    with FakeServer(openrouter_reply(0.5)) as srv:
+        reply = preset("openai", base_url=srv.url + "/v1", local=False).act(dict(REQUEST))
+        body = srv.requests[0]["json"]
+    assert "usage" not in body
+    assert reply["usage"]["cost_usd"] is None  # only OpenRouter's reported cost is trusted
+
+
+# ---------------- ADP-023: OpenRouter attribution is opt-in ----------------
+
+
+def test_ADP_023_attribution_headers_only_when_configured(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test")
+    with FakeServer(OK) as srv:
+        preset("openrouter", base_url=srv.url + "/v1").act(dict(REQUEST))
+        preset(
+            "openrouter", base_url=srv.url + "/v1", app_name="My Bench", app_url="https://ex.org"
+        ).act(dict(REQUEST))
+        plain, named = srv.requests
+    assert header(plain, "X-Title") is None and header(plain, "HTTP-Referer") is None
+    assert header(named, "X-Title") == "My Bench"
+    assert header(named, "HTTP-Referer") == "https://ex.org"
+
+
+# ---------------- ADP-024: Ollama ----------------
+
+
+def test_ADP_024_ollama_needs_no_key_and_is_free(monkeypatch: pytest.MonkeyPatch) -> None:
+    with FakeServer(OK) as srv:
+        reply = preset("ollama", base_url=srv.url + "/v1").act(dict(REQUEST))
+        req = srv.requests[0]
+    assert header(req, "Authorization") is None
+    assert reply["usage"]["cost_usd"] == 0
+    assert reply["meta"]["provider"] == "ollama"
+
+
+@pytest.mark.parametrize("url", ["http://127.0.0.1:9/v1", "http://no-such-host.invalid:11434/v1"])
+def test_ADP_024_ollama_unreachable_names_the_fix(url: str) -> None:
+    """Covers ADP-024: connection refused and host not found both name `ollama serve`."""
+    agent = preset("ollama", base_url=url)
+    with pytest.raises(ProviderError, match="ollama serve"):
+        agent.act(dict(REQUEST))
+
+
+# ---------------- packaging (ADP-007) ----------------
+
+
+def test_ADP_007_presets_use_only_the_standard_library() -> None:
+    if not hasattr(sys, "stdlib_module_names"):
+        pytest.skip("needs Python 3.10+ for sys.stdlib_module_names")
+    allowed = set(sys.stdlib_module_names) | {"agentplaykit"}
+    tree = ast.parse((SRC / "agents" / "providers.py").read_text(encoding="utf-8"))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            mods = [a.name for a in node.names]
+        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+            mods = [node.module]
+        else:
+            mods = []
+        for m in mods:
+            assert m.split(".")[0] in allowed, f"providers.py imports {m}"
