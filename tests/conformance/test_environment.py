@@ -152,7 +152,7 @@ def test_ENV_012_illegal_action_rejected_without_change(make_world: Make) -> Non
     assert state(w) == before
 
 
-def test_ENV_012_ox_error_names_legal_cells() -> None:
+def test_ENV_012_tic_tac_toe_error_names_legal_cells() -> None:
     w = fresh(TicTacToe)
     w.step("x", 4)
     r = w.step("o", 4)

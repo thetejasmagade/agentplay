@@ -144,7 +144,7 @@ def test_SCN_010_resolution_order(tmp_path: Path) -> None:
     reg = Registry(entry_points=lambda g: [ep] if g == "agentplaykit.envs" else [])
     s = load_scenario(write(tmp_path, OK), registry=reg)
     assert s.world.entry.level == "global"  # type: ignore[union-attr]
-    (tmp_path / "agentplaykit.yaml").write_text('envs:\n  tic-tac-toe: "my_ox.py:Mine"\n')
+    (tmp_path / "agentplaykit.yaml").write_text('envs:\n  tic-tac-toe: "my_tic_tac_toe.py:Mine"\n')
     (tmp_path / ".git").mkdir()
     s = load_scenario(write(tmp_path, OK), registry=reg)
     assert s.world.entry.level == "local"  # type: ignore[union-attr]

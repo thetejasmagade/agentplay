@@ -35,7 +35,7 @@ from .fakes import (
 from .helpers import Counter, Scripted, events
 
 SRC = Path(__file__).resolve().parents[2] / "src" / "agentplaykit"
-OX_REQUEST: Dict[str, Any] = {
+TIC_TAC_TOE_REQUEST: Dict[str, Any] = {
     "agent_id": "x",
     "step": 0,
     "observation": {"board": [None] * 9, "you": "x", "turn": "x"},
@@ -71,11 +71,11 @@ def test_ADP_001_core_names_no_vendor() -> None:
 def test_ADP_002_003_identical_prompts_for_every_model(monkeypatch: pytest.MonkeyPatch) -> None:
     """Covers ADP-002, ADP-003."""
     with FakeServer(OK) as srv:
-        oc(srv.url).act(dict(OX_REQUEST))
+        oc(srv.url).act(dict(TIC_TAC_TOE_REQUEST))
         sent = srv.requests[0]["json"]["messages"]
     client = FakeAnthropicClient(fixture("anthropic_text.json"))
-    AnthropicAgent({"model": "m"}, client=client).act(dict(OX_REQUEST))
-    system, user = build_prompt(OX_REQUEST)
+    AnthropicAgent({"model": "m"}, client=client).act(dict(TIC_TAC_TOE_REQUEST))
+    system, user = build_prompt(TIC_TAC_TOE_REQUEST)
     assert sent == [{"role": "system", "content": system}, {"role": "user", "content": user}]
     assert client.calls[0]["system"] == system
     assert client.calls[0]["messages"] == [{"role": "user", "content": user}]
@@ -133,7 +133,7 @@ def test_ADP_008_request_shape_and_config(tmp_path: Path, monkeypatch: pytest.Mo
     monkeypatch.setenv("TEST_KEY", "sk-test-abcdef")
     with FakeServer(OK) as srv:
         reply = oc(srv.url, api_key_env="TEST_KEY", temperature=0.2, max_output_tokens=50).act(
-            dict(OX_REQUEST)
+            dict(TIC_TAC_TOE_REQUEST)
         )
         req = srv.requests[0]
     assert req["path"] == "/v1/chat/completions"
@@ -161,7 +161,7 @@ def test_ADP_008_config_errors_are_clear(monkeypatch: pytest.MonkeyPatch) -> Non
 def test_ADP_009_017_tool_mode(tmp_path: Path) -> None:
     with FakeServer((200, {}, fixture("openai_chat_tool.json"))) as srv:
         agent = oc(srv.url, tool_calls=True)
-        reply = agent.act(dict(OX_REQUEST))
+        reply = agent.act(dict(TIC_TAC_TOE_REQUEST))
         body = srv.requests[0]["json"]
     assert agent.capabilities()["tool_calls"] is True
     assert body["tools"][0]["function"]["name"] == "act"
@@ -170,7 +170,7 @@ def test_ADP_009_017_tool_mode(tmp_path: Path) -> None:
 
 def test_ADP_010_usage_and_meta() -> None:
     with FakeServer(OK) as srv:
-        reply = oc(srv.url).act(dict(OX_REQUEST))
+        reply = oc(srv.url).act(dict(TIC_TAC_TOE_REQUEST))
     assert reply["usage"]["input_tokens"] == 120 and reply["usage"]["output_tokens"] == 30
     assert reply["meta"]["model"] == "test-model-2026"
 
@@ -178,13 +178,13 @@ def test_ADP_010_usage_and_meta() -> None:
 def test_ADP_011_cost_from_price_local_free_remote_unknown() -> None:
     price = {"input_per_mtok": 2.0, "output_per_mtok": 10.0}
     with FakeServer(OK) as srv:
-        assert oc(srv.url).act(dict(OX_REQUEST))["usage"]["cost_usd"] == 0
-        priced = oc(srv.url, price=price).act(dict(OX_REQUEST))["usage"]["cost_usd"]
+        assert oc(srv.url).act(dict(TIC_TAC_TOE_REQUEST))["usage"]["cost_usd"] == 0
+        priced = oc(srv.url, price=price).act(dict(TIC_TAC_TOE_REQUEST))["usage"]["cost_usd"]
         assert priced == pytest.approx((120 * 2.0 + 30 * 10.0) / 1e6)
         remote = OpenAICompatAgent(
             {"base_url": srv.url + "/v1", "model": "m", "local": False}, sleep=lambda s: None
         )
-        assert remote.act(dict(OX_REQUEST))["usage"]["cost_usd"] is None
+        assert remote.act(dict(TIC_TAC_TOE_REQUEST))["usage"]["cost_usd"] is None
 
 
 def test_ADP_012_retry_after_honored_and_reported(tmp_path: Path) -> None:
@@ -192,7 +192,7 @@ def test_ADP_012_retry_after_honored_and_reported(tmp_path: Path) -> None:
     rate_limited = (429, {"Retry-After": "2"}, {"error": {"message": "slow down"}})
     with FakeServer(rate_limited, OK) as srv:
         agent = oc(srv.url, retries=2)
-        reply = agent.act(dict(OX_REQUEST))
+        reply = agent.act(dict(TIC_TAC_TOE_REQUEST))
     assert agent.slept == [2.0]  # type: ignore[attr-defined]
     assert reply["meta"]["retries"] == [
         {"attempt": 1, "message": f"429 from {srv.url}/v1/chat/completions: slow down"}
@@ -204,7 +204,7 @@ def test_ADP_012_exponential_backoff_then_provider_error() -> None:
     with FakeServer((503, {}, {"error": "busy"})) as srv:
         agent = oc(srv.url, retries=2)
         with pytest.raises(ProviderError) as exc:
-            agent.act(dict(OX_REQUEST))
+            agent.act(dict(TIC_TAC_TOE_REQUEST))
     assert exc.value.retryable is True and exc.value.attempt == 3
     slept = agent.slept  # type: ignore[attr-defined]
     assert len(slept) == 2 and 1.0 <= slept[0] <= 1.5 and 2.0 <= slept[1] <= 2.5
@@ -214,14 +214,14 @@ def test_ADP_012_client_errors_are_not_retried() -> None:
     with FakeServer((401, {}, {"error": {"message": "bad key"}})) as srv:
         agent = oc(srv.url, retries=3, api_key_env=None)
         with pytest.raises(ProviderError, match="401") as exc:
-            agent.act(dict(OX_REQUEST))
+            agent.act(dict(TIC_TAC_TOE_REQUEST))
     assert exc.value.retryable is False and agent.slept == []  # type: ignore[attr-defined]
 
 
 def test_ADP_012_server_down_message_has_the_fix() -> None:
     agent = OpenAICompatAgent({"base_url": "http://127.0.0.1:9/v1", "model": "m", "retries": 0})
     with pytest.raises(ProviderError, match=r"is the server at http://127\.0\.0\.1:9/v1 running\?"):
-        agent.act(dict(OX_REQUEST))
+        agent.act(dict(TIC_TAC_TOE_REQUEST))
 
 
 def test_ADP_014_key_never_in_log_or_errors(
@@ -242,7 +242,7 @@ def test_ADP_014_key_never_in_log_or_errors(
     with FakeServer(handler=echo) as srv:
         agent = oc(srv.url, api_key_env="TEST_KEY")
         with pytest.raises(ProviderError) as exc:
-            agent.act(dict(OX_REQUEST))
+            agent.act(dict(TIC_TAC_TOE_REQUEST))
         assert key not in str(exc.value)
         run_episode(Counter({"goal": 1}), {"a": agent}, seed=1, log_path=log)  # type: ignore[dict-item]
     assert key not in log.read_text(encoding="utf-8")
@@ -255,7 +255,7 @@ def test_ADP_014_key_never_in_log_or_errors(
 def test_ADP_005_018_anthropic_tool_use() -> None:
     client = FakeAnthropicClient(fixture("anthropic_tool_use.json"))
     agent = AnthropicAgent({"model": "claude-test-model"}, client=client)
-    reply = agent.act(dict(OX_REQUEST))
+    reply = agent.act(dict(TIC_TAC_TOE_REQUEST))
     call = client.calls[0]
     assert call["model"] == "claude-test-model" and call["tool_choice"] == {"type": "auto"}
     assert "temperature" not in call and call["tools"][0]["name"] == "act"
@@ -274,14 +274,14 @@ def test_ADP_018_text_fallback_price_and_refusal() -> None:
     agent = AnthropicAgent(
         {"model": "m", "price": price}, client=FakeAnthropicClient(fixture("anthropic_text.json"))
     )
-    reply = agent.act(dict(OX_REQUEST))
+    reply = agent.act(dict(TIC_TAC_TOE_REQUEST))
     assert reply["action"] == 6 and reply["meta"]["mode"] == "text"
     assert reply["usage"]["cost_usd"] == pytest.approx((280 * 2 + 20 * 10) / 1e6)
     refusing = AnthropicAgent(
         {"model": "m"}, client=FakeAnthropicClient(fixture("anthropic_refusal.json"))
     )
     with pytest.raises(AgentError, match="refused.*cyber"):
-        refusing.act(dict(OX_REQUEST))
+        refusing.act(dict(TIC_TAC_TOE_REQUEST))
 
 
 def test_ADP_012_anthropic_errors_classified() -> None:
@@ -289,13 +289,15 @@ def test_ADP_012_anthropic_errors_classified() -> None:
     client = FakeAnthropicClient(
         FakeStatusError(429, "rate limited", {"retry-after": "3"}), fixture("anthropic_text.json")
     )
-    reply = AnthropicAgent({"model": "m"}, client=client, sleep=sleep).act(dict(OX_REQUEST))
+    reply = AnthropicAgent({"model": "m"}, client=client, sleep=sleep).act(
+        dict(TIC_TAC_TOE_REQUEST)
+    )
     assert slept == [3.0] and reply["meta"]["retries"][0]["attempt"] == 1
     bad = AnthropicAgent(
         {"model": "m"}, client=FakeAnthropicClient(FakeStatusError(400, "bad model")), sleep=sleep
     )
     with pytest.raises(ProviderError) as exc:
-        bad.act(dict(OX_REQUEST))
+        bad.act(dict(TIC_TAC_TOE_REQUEST))
     assert exc.value.retryable is False
     down = AnthropicAgent(
         {"model": "m", "retries": 1},
@@ -303,7 +305,7 @@ def test_ADP_012_anthropic_errors_classified() -> None:
         sleep=sleep,
     )
     with pytest.raises(ProviderError) as exc:
-        down.act(dict(OX_REQUEST))
+        down.act(dict(TIC_TAC_TOE_REQUEST))
     assert exc.value.retryable is True and exc.value.attempt == 2
 
 
@@ -377,10 +379,10 @@ def test_ADP_015_command_timeout_and_crash(program: List[str]) -> None:
     agent = CommandAgent({"command": program, "timeout_s": 0.5})
     agent.reset(1, "x")
     with pytest.raises(AgentError, match=r"no reply within 0\.5 s"):
-        agent.act({**OX_REQUEST, "observation": {"hang": True}})
+        agent.act({**TIC_TAC_TOE_REQUEST, "observation": {"hang": True}})
     with pytest.raises(AgentError, match=r"exited with code 3.*bye"):
-        agent.act({**OX_REQUEST, "observation": {"die": True}})
-    assert agent.act(dict(OX_REQUEST))["action"] == 0  # restarted
+        agent.act({**TIC_TAC_TOE_REQUEST, "observation": {"die": True}})
+    assert agent.act(dict(TIC_TAC_TOE_REQUEST))["action"] == 0  # restarted
     agent.close()
 
 
@@ -389,7 +391,7 @@ def test_ADP_015_command_needs_a_list_and_reports_missing_program() -> None:
         CommandAgent({})
     agent = CommandAgent({"command": ["definitely-not-a-program-xyz"]})
     with pytest.raises(ProviderError, match="cannot start"):
-        agent.act(dict(OX_REQUEST))
+        agent.act(dict(TIC_TAC_TOE_REQUEST))
 
 
 # ---------------- http (ADP-004) ----------------
@@ -406,11 +408,11 @@ def test_ADP_004_http_agent() -> None:
             },
         )
     ) as srv:
-        reply = HttpAgent({"url": srv.url + "/act"}).act(dict(OX_REQUEST))
+        reply = HttpAgent({"url": srv.url + "/act"}).act(dict(TIC_TAC_TOE_REQUEST))
         assert srv.requests[0]["json"]["agent_id"] == "x"
     assert reply["action"] == 8 and reply["usage"]["cost_usd"] == 0.001
     with FakeServer((200, {}, {"nope": 1})) as srv, pytest.raises(AgentError, match="action"):
-        HttpAgent({"url": srv.url}).act(dict(OX_REQUEST))
+        HttpAgent({"url": srv.url}).act(dict(TIC_TAC_TOE_REQUEST))
 
 
 # ---------------- mcp (ADP-019) ----------------
@@ -438,7 +440,7 @@ def test_ADP_019_mcp_agent(tmp_path: Path) -> None:
     server = tmp_path / "server.py"
     server.write_text(MCP_SERVER, encoding="utf-8")
     reply = McpAgent({"command": [sys.executable, str(server)], "timeout_s": 30}).act(
-        dict(OX_REQUEST)
+        dict(TIC_TAC_TOE_REQUEST)
     )
     assert reply["action"] == 0 and reply["reasoning"] == "first legal move"
 
@@ -590,7 +592,7 @@ def test_AGT_010_default_is_five_retries_with_about_30_seconds_of_backoff() -> N
     with FakeServer((429, {}, {"error": {"message": "rate limited"}})) as srv:
         agent = oc(srv.url)  # no "retries" in config
         with pytest.raises(ProviderError, match="429") as exc:
-            agent.act(dict(OX_REQUEST))
+            agent.act(dict(TIC_TAC_TOE_REQUEST))
     slept = agent.slept  # type: ignore[attr-defined]
     assert exc.value.attempt == 6 and len(slept) == 5
     assert 31.0 <= sum(slept) <= 33.5  # 1 + 2 + 4 + 8 + 16 seconds, plus jitter

@@ -10,8 +10,8 @@ import pytest
 
 from agentplaykit.cli.main import main
 from agentplaykit.envs.blank import Blank
-from agentplaykit.envs.tic_tac_toe import TicTacToe
 from agentplaykit.envs.rps import RPS
+from agentplaykit.envs.tic_tac_toe import TicTacToe
 from agentplaykit.testkit import check_agent, check_file, check_world
 
 EXAMPLES = Path(__file__).resolve().parents[2] / "examples"

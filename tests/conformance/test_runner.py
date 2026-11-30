@@ -12,8 +12,8 @@ import pytest
 
 from agentplaykit.agents.scripted import MinimaxTicTacToe, RandomAgent
 from agentplaykit.core import Agent, Limits, derive_seed, run_episode
-from agentplaykit.envs.tic_tac_toe import TicTacToe
 from agentplaykit.envs.rps import RPS
+from agentplaykit.envs.tic_tac_toe import TicTacToe
 
 from .helpers import Counter, Duel, Raising, Scripted, bad_output, events, last, provider_down
 
@@ -222,7 +222,7 @@ def test_RUN_016_agent_cannot_mutate_world(tmp_path: Path) -> None:
     assert w.observe("x")["board"][0] is None
 
 
-def test_RUN_full_ox_game_minimax_never_loses(tmp_path: Path) -> None:
+def test_RUN_full_tic_tac_toe_game_minimax_never_loses(tmp_path: Path) -> None:
     results: List[Any] = []
     for seed in range(10):
         r = run_episode(

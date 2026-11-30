@@ -20,7 +20,7 @@ GOLDEN = Path(__file__).parent.parent / "golden" / "tic_tac_toe_minimax_vs_rando
 VOLATILE = {"ts", "run_id", "duration_s", "versions"}
 
 
-def ox_run(path: Path, seed: int = 7) -> Path:
+def tic_tac_toe_run(path: Path, seed: int = 7) -> Path:
     run_episode(
         TicTacToe(), {"x": MinimaxTicTacToe(), "o": RandomAgent()}, seed=seed, log_path=path
     )
@@ -36,7 +36,7 @@ def normalize(path: Path) -> str:
 
 
 def test_LOG_001_jsonl_utf8_no_blank_lines(tmp_path: Path) -> None:
-    lines = raw_lines(ox_run(tmp_path / "r.jsonl"))
+    lines = raw_lines(tic_tac_toe_run(tmp_path / "r.jsonl"))
     assert lines[-1] == ""  # trailing newline, nothing after it
     for line in lines[:-1]:
         assert line and isinstance(json.loads(line), dict)
@@ -44,13 +44,13 @@ def test_LOG_001_jsonl_utf8_no_blank_lines(tmp_path: Path) -> None:
 
 
 def test_LOG_002_seq_and_ts(tmp_path: Path) -> None:
-    evs = events(ox_run(tmp_path / "r.jsonl"))
+    evs = events(tic_tac_toe_run(tmp_path / "r.jsonl"))
     assert [e["seq"] for e in evs] == list(range(len(evs)))
     assert all(e["ts"].endswith("Z") for e in evs)
 
 
 def test_LOG_003_first_run_start_last_run_end_and_incomplete_detected(tmp_path: Path) -> None:
-    log = ox_run(tmp_path / "r.jsonl")
+    log = tic_tac_toe_run(tmp_path / "r.jsonl")
     t = types(log)
     assert t[0] == "run_start" and t[-1] == "run_end"
     assert read_log(log).complete
@@ -61,14 +61,14 @@ def test_LOG_003_first_run_start_last_run_end_and_incomplete_detected(tmp_path: 
 
 def test_LOG_004_every_log_validates(tmp_path: Path) -> None:
     for seed in range(5):
-        assert validate_log(ox_run(tmp_path / f"{seed}.jsonl", seed)) == []
+        assert validate_log(tic_tac_toe_run(tmp_path / f"{seed}.jsonl", seed)) == []
     bad = tmp_path / "bad.jsonl"
     bad.write_text('{"seq":0,"ts":"x","type":"nope"}\n', encoding="utf-8")
     assert validate_log(bad)
 
 
 def test_LOG_005_run_start_fields(tmp_path: Path) -> None:
-    s = events(ox_run(tmp_path / "r.jsonl"))[0]
+    s = events(tic_tac_toe_run(tmp_path / "r.jsonl"))[0]
     assert s["log_version"] == 1 and s["seed"] == 7
     assert s["world"] == {"name": "tic-tac-toe", "version": "1"}
     assert [a["id"] for a in s["agents"]] == ["x", "o"]
@@ -86,7 +86,7 @@ def test_LOG_005_run_start_fields(tmp_path: Path) -> None:
 
 def test_LOG_006_to_011_turn_events(tmp_path: Path) -> None:
     """Covers LOG-006, LOG-007, LOG-008, LOG-009."""
-    evs = events(ox_run(tmp_path / "r.jsonl"))
+    evs = events(tic_tac_toe_run(tmp_path / "r.jsonl"))
     turn = [e["type"] for e in evs[1:6]]
     assert turn == ["turn_start", "observation", "action", "usage", "step_result"]
     assert evs[1]["to_act"] == ["x"]
@@ -110,7 +110,7 @@ def test_LOG_013_forfeit_and_limit_hit(tmp_path: Path) -> None:
 
 
 def test_LOG_014_run_end_fields(tmp_path: Path) -> None:
-    e = last(ox_run(tmp_path / "r.jsonl"), "run_end")
+    e = last(tic_tac_toe_run(tmp_path / "r.jsonl"), "run_end")
     assert e["reason"] == "finished" and set(e["outcome"]) == {"winners", "scores"}
     assert e["steps"] >= 5 and e["total_cost_usd"] == 0 and e["duration_s"] >= 0
 
@@ -133,7 +133,7 @@ def test_LOG_016_secrets_redacted(tmp_path: Path) -> None:
 
 
 def test_LOG_017_golden_log(tmp_path: Path) -> None:
-    got = normalize(ox_run(tmp_path / "r.jsonl"))
+    got = normalize(tic_tac_toe_run(tmp_path / "r.jsonl"))
     if os.environ.get("UPDATE_GOLDEN"):
         with GOLDEN.open("w", encoding="utf-8", newline="\n") as f:
             f.write(got)
@@ -143,5 +143,5 @@ def test_LOG_017_golden_log(tmp_path: Path) -> None:
 
 
 def test_LOG_018_log_version(tmp_path: Path) -> None:
-    starts: List[Dict[str, Any]] = [e for e in events(ox_run(tmp_path / "r.jsonl"))[:1]]
+    starts: List[Dict[str, Any]] = [e for e in events(tic_tac_toe_run(tmp_path / "r.jsonl"))[:1]]
     assert starts[0]["log_version"] == 1
