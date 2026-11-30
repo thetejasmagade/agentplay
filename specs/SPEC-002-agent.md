@@ -24,6 +24,9 @@ Define the one interface an agent (scripted bot, model adapter, human proxy) imp
 - **AGT-008** An agent MUST NOT receive or touch world internals, the checker, other agents' observations, or the log. It sees only the Request.
 - **AGT-009** If an agent cannot produce a Reply it MUST raise `AgentError` (model failure, unparseable output) or `ProviderError` (network, rate limit, 5xx). The runner treats these differently (SPEC-004).
 - **AGT-010** An agent SHOULD retry provider errors with backoff inside the adapter, up to a configured count (default 2), before raising `ProviderError`. Each retry MUST be reported to the runner for logging.
+- **AGT-013** An agent MAY provide `close() -> None`; the runner MUST call it once after the episode ends, whatever the reason (to stop a subprocess or close a connection).
+- **AGT-014** An agent MAY provide `secrets() -> list[str]`: values (such as its API key) the runner MUST redact from the log (SEC-002).
+- **AGT-015** Retries that happened before a successful reply MUST be reported in `meta.retries`, a list of `{attempt, message}` objects (how AGT-010 reports them).
 - **AGT-011** A new scripted agent SHOULD be implementable in under 30 lines without framework changes.
 
 ## 4. Acceptance criteria
@@ -54,3 +57,4 @@ class Random(Agent):  # a scripted agent
 - 2026-11-30: Initial draft.
 - 2026-11-30: Accepted by the lead maintainer.
 - 2026-11-30: Added AGT-012 (`notes` in the Request).
+- 2026-11-30: Added AGT-013 (`close`), AGT-014 (`secrets`), AGT-015 (`meta.retries`); found while implementing M4.

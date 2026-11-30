@@ -44,6 +44,9 @@
       "$ref": "#/$defs/message_dropped"
     },
     {
+      "$ref": "#/$defs/warning"
+    },
+    {
       "$ref": "#/$defs/usage"
     },
     {
@@ -342,6 +345,15 @@
         "total_cost_usd": {
           "type": "number",
           "minimum": 0
+        },
+        "mode": {
+          "enum": [
+            "tool",
+            "text"
+          ]
+        },
+        "estimated": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -432,7 +444,8 @@
           "enum": [
             "steps",
             "time",
-            "cost"
+            "cost",
+            "tokens"
           ]
         },
         "value": {
@@ -537,6 +550,22 @@
         "text",
         "step",
         "reason"
+      ]
+    },
+    "warning": {
+      "properties": {
+        "type": {
+          "const": "warning"
+        },
+        "message": {
+          "type": "string"
+        },
+        "agent": {
+          "$ref": "#/$defs/agentId"
+        }
+      },
+      "required": [
+        "message"
       ]
     }
   }

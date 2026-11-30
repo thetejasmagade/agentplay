@@ -29,6 +29,8 @@ The log is the product. Everything a viewer, evaluator or report needs MUST be i
 - **LOG-012** `provider_error` and `agent_error` MUST be separate event types, each with `agent`, `step`, `message` and, for provider errors, `attempt` and `retryable`.
 - **LOG-013** `forfeit` MUST contain `agent`, `reason`; `limit_hit` MUST contain `limit` (`steps`, `time`, `cost`) and `value`.
 - **LOG-019** `message_dropped` MUST contain `from`, `to`, `text`, `step` and `reason` (SPEC-008 MSG-011).
+- **LOG-020** `warning` MUST contain `message` and MAY contain `agent`; it records conditions a reader should know about, such as an agent whose cost is unknown.
+- **LOG-021** `usage` MAY also contain `mode` (`"tool"` or `"text"`, how the action was obtained) and `estimated` (true when token counts were estimated). `limit_hit.limit` MAY also be `"tokens"`.
 - **LOG-014** `run_end` MUST contain `reason` (`finished`, `step_limit`, `time_limit`, `budget_exceeded`, `forfeit`, `world_error`, `aborted`), `outcome` (winners, scores, or null), `steps`, `total_cost_usd` and `duration_s`.
 
 ### Integrity and safety
@@ -60,3 +62,4 @@ The log is the product. Everything a viewer, evaluator or report needs MUST be i
 - 2026-11-30: Initial draft.
 - 2026-11-30: Accepted by the lead maintainer.
 - 2026-11-30: Added LOG-019 (`message_dropped` event). Additive; `log_version` stays 1 before the first release.
+- 2026-11-30: Added LOG-020 (`warning`) and LOG-021 (usage `mode`/`estimated`, token limit). Additive.

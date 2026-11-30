@@ -38,6 +38,9 @@ Define how an episode runs: turn order, limits, illegal moves, forfeits and erro
 - **RUN-015** Messages from `say` MUST be delivered through the bus (SPEC-008) and appear in the next Request `inbox` of recipients.
 - **RUN-016** The runner MUST pass agents plain data copies; agents MUST NOT hold references to world state.
 - **RUN-018** In a simultaneous round every Request MUST carry the step number at the start of the round; the applied actions then take consecutive step numbers in `to_act` order. An agent whose action was illegal stays in `to_act` and acts again, alone, before the round resolves.
+- **RUN-019** When an agent reports `cost_usd: null`, the runner MUST log one `warning` for that agent and enforce `max_tokens` (default 200000, total input plus output tokens of all agents); exceeding it ends the run with `budget_exceeded` after a `limit_hit` with limit `"tokens"`.
+- **RUN-020** For each entry in a reply's `meta.retries` the runner MUST log a `provider_error` (retryable true) before that reply's action.
+- **RUN-021** The runner MUST call `close()` on every agent that has it when the episode ends, including on errors.
 - **RUN-017** Each Request MUST include `last_error`: the error from that agent's previous illegal move or agent error, or null (how RUN-008 sends the error back).
 
 ## 4. Acceptance criteria
@@ -58,3 +61,4 @@ Define how an episode runs: turn order, limits, illegal moves, forfeits and erro
 - 2026-11-30: Accepted by the lead maintainer.
 - 2026-11-30: Added RUN-017 (`last_error` field), already implemented in M1.
 - 2026-11-30: Added RUN-018 (step numbers in simultaneous rounds).
+- 2026-11-30: Added RUN-019 (token cap for unknown cost), RUN-020 (retries logged), RUN-021 (agents closed).
