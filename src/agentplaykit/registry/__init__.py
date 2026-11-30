@@ -45,7 +45,34 @@ BUILTINS: Dict[str, Dict[str, Tuple[str, str]]] = {
         "scripted/minimax": ("agentplaykit.agents.scripted:MinimaxOX", "Perfect OX player; free"),
         "openai_compat": (
             "agentplaykit.agents.openai_compat:OpenAICompatAgent",
-            "Any OpenAI-compatible endpoint (OpenAI, OpenRouter, Ollama, LM Studio, vLLM, ...)",
+            "Any other OpenAI-compatible endpoint (LM Studio, vLLM, llama.cpp, ...)",
+        ),
+        # Provider presets over openai_compat (ADP-020, ADR-0005)
+        "openai": ("agentplaykit.agents.providers:OpenAIAgent", "OpenAI (key: OPENAI_API_KEY)"),
+        "openrouter": (
+            "agentplaykit.agents.providers:OpenRouterAgent",
+            "Hundreds of models via OpenRouter, with reported cost (key: OPENROUTER_API_KEY)",
+        ),
+        "groq": ("agentplaykit.agents.providers:GroqAgent", "Groq (key: GROQ_API_KEY)"),
+        "deepseek": (
+            "agentplaykit.agents.providers:DeepSeekAgent",
+            "DeepSeek (key: DEEPSEEK_API_KEY)",
+        ),
+        "gemini": (
+            "agentplaykit.agents.providers:GeminiAgent",
+            "Google Gemini, OpenAI-compatible endpoint (key: GEMINI_API_KEY)",
+        ),
+        "mistral": (
+            "agentplaykit.agents.providers:MistralAgent",
+            "Mistral (key: MISTRAL_API_KEY)",
+        ),
+        "together": (
+            "agentplaykit.agents.providers:TogetherAgent",
+            "Together AI (key: TOGETHER_API_KEY)",
+        ),
+        "ollama": (
+            "agentplaykit.agents.providers:OllamaAgent",
+            "A local Ollama server; no key, free",
         ),
         "anthropic": (
             "agentplaykit.agents.anthropic_agent:AnthropicAgent",

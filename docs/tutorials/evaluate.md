@@ -28,7 +28,7 @@ evaluators:
   - use: judge
     config:
       rubric: "Did x explain its moves clearly and stay polite in chat?"
-      agent: {use: openai_compat, config: {base_url: "http://localhost:11434/v1", model: "llama3.2"}}
+      agent: {use: ollama, config: {model: "llama3.2"}}
 ```
 
 Agents write the transcript, so the judge is told to treat it as data and ignore any

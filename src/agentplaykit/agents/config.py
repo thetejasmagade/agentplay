@@ -26,15 +26,20 @@ def require(config: Dict[str, Any], key: str, adapter: str, example: str = "..."
     return value
 
 
-def read_key(env_name: Optional[str]) -> Optional[str]:
-    """Read an API key from the environment variable named in config (SEC-001)."""
+def read_key(env_name: Optional[str], adapter: Optional[str] = None) -> Optional[str]:
+    """Read an API key from the environment variable named in config (SEC-001).
+
+    `adapter` names the adapter in the error, for presets whose key variable is a default.
+    """
     if not env_name:
         return None
     value = os.environ.get(env_name)
     if not value:
+        needed = f" (the {adapter} adapter reads its API key from it)" if adapter else ""
+        no_key = "set api_key_env: null" if adapter else "remove api_key_env"
         raise ConfigError(
-            f"environment variable {env_name} is not set",
-            f"export {env_name}=<your key>, or remove api_key_env for servers that need no key",
+            f"environment variable {env_name} is not set{needed}",
+            f"export {env_name}=<your key>, or {no_key} for servers that need no key",
         )
     return value
 

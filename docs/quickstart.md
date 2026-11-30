@@ -75,15 +75,13 @@ agentplaykit play my-game.yaml
 Change one line. With [Ollama](https://ollama.com) running locally (free, no key):
 
 ```yaml
-  - {id: x, use: openai_compat, config: {base_url: "http://localhost:11434/v1", model: "llama3.2"}}
+  - {id: x, use: ollama, config: {model: "llama3.2"}}
 ```
 
-Or a hosted API, with the key in an environment variable:
+Or a hosted service, with its key in the usual environment variable (here `OPENROUTER_API_KEY`):
 
 ```yaml
-  - id: x
-    use: openai_compat
-    config: {base_url: "https://openrouter.ai/api/v1", model: "<provider>/<model>", api_key_env: OPENROUTER_API_KEY}
+  - {id: x, use: openrouter, config: {model: "<provider>/<model>"}}
 ```
 
 See [Real AI models](guides/models.md) for every option.

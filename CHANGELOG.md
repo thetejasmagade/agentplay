@@ -6,6 +6,29 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-30
+
+Named setups for common model services ([ADR-0005](docs/adr/0005-provider-presets.md)).
+
+### Added
+- Provider presets: `use: openai`, `openrouter`, `groq`, `deepseek`, `gemini`, `mistral`,
+  `together` and `ollama`. Each fills in the service's address and key variable, so `model` is
+  all you need; any default can be overridden (ADP-020). A missing key stops the run before
+  any request and names the variable to export (ADP-021).
+- `openrouter` logs the actual cost OpenRouter reports for each call, so `price` is optional
+  there (ADP-022). Attribution headers are sent only when you set `app_name` / `app_url`
+  (ADP-023).
+- `ollama` needs no key, costs 0, and says to run `ollama serve` when the server is not
+  running (ADP-024).
+- Hosted presets never count as free, even through a proxy on `localhost`, so budget caps keep
+  applying; set `local: true` to opt out.
+
+### Changed
+- `openai_compat` is now the generic adapter for servers without a preset (LM Studio, vLLM,
+  llama.cpp, proxies). Existing scenarios using it keep working unchanged.
+- The log's `provider` for a preset is the preset name (for example `openrouter`) instead of
+  the URL's host.
+
 ## [0.1.1] - 2026-11-30
 
 Fixes from trying v0.1.0 with free hosted models and on Windows.
