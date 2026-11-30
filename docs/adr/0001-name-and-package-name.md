@@ -1,12 +1,12 @@
 # ADR-0001: Name and package name
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-30
 
 ## Context
 "AgentPlay" is the display name, but the PyPI name `agentplay` is already taken.
 
 ## Decision
-Pending. Until decided, `agentplay` is a placeholder for the package and import name. Must be settled (PyPI, GitHub, domain, trademark check) before the first release (M6).
+The distribution and import name is **`agentplaykit`** (`pip install agentplaykit`, `import agentplaykit`, CLI `agentplaykit`). "AgentPlay" stays the display name. PyPI availability was checked on 2026-11-30 (404); GitHub, domain and trademark checks are still to do before the first release (M6).
 
 ## Consequences
-A later rename touches `pyproject.toml`, `src/agentplay/`, and docs. Keeping the import name in one place (`pyproject.toml` + package dir) keeps this cheap.
+Distribution and import names match, which avoids user confusion. The GitHub repository is still named `agentplay`.

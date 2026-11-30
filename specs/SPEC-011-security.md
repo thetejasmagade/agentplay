@@ -13,7 +13,7 @@ Define how AgentPlay handles secrets, logs and third-party plugin code.
 ## 3. Requirements
 - **SEC-001** Secrets MUST be read from environment variables or an explicit config, never from scenario files.
 - **SEC-002** Secrets MUST NOT appear in run logs, error messages or CLI output; the log writer MUST redact known secret values.
-- **SEC-003** `agentplay check` MUST NOT import or execute plugin code.
+- **SEC-003** `agentplaykit check` MUST NOT import or execute plugin code.
 - **SEC-004** Loading a non-built-in plugin for the first time SHOULD show a trust notice.
 - **SEC-005** Only `core` MAY write run logs; plugins MUST return plain data.
 - **SEC-006** The core MUST expose sandbox hook points so later phases (Docker, browser) can restrict plugins.
