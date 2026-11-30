@@ -1,0 +1,42 @@
+# Release checklist: v0.1.0
+
+## The plan's "v0.1 is done when" criteria
+
+| Criterion | Proven by |
+| --- | --- |
+| A new world in under 50 lines and a new agent in under 30, without touching framework code | `examples/guess/guess_world.py` (45 lines) and `bisect_agent.py` (21 lines); test `test_REG_009_example_world_and_agent_are_small_and_run` |
+| The same scenario runs with a scripted bot and a real model by changing one line | `test_M4_exit_same_scenario_scripted_or_model_by_one_line` (against a local OpenAI-compatible server); opt-in live tests in `tests/live/` |
+| Two agents finish an OX game while chatting; moves, messages and cost are all in the log | `test_M3_exit_ox_chat_is_reproducible`; `examples/ox-chat/scenario.yaml` (usage events carry cost) |
+| `pip install` to a finished demo in under 2 minutes with no API key | CI job `e2e` on Linux, macOS and Windows (fails above 120 s); measured locally on Linux: 5 s |
+
+Milestone exits M0 to M5 are covered by the conformance tests named `test_M3_exit_*`,
+`test_M4_exit_*`, `test_M5_exit_*` and the golden-log test. Every requirement in `specs/` has
+a test or a written reason (`scripts/check_spec_links.py`).
+
+## Before tagging (maintainer)
+
+- [ ] Merge the work into `master` and see CI green on Linux, macOS and Windows, Python 3.8 to 3.13.
+- [ ] GitHub, Settings, Pages: set the source to **GitHub Actions** (the `Docs` workflow then publishes the site).
+- [ ] PyPI: add a **trusted publisher** for project `agentplaykit`: owner `thetejasmagade`, repository `agentplay`, workflow `release.yml`, environment `pypi`. No token is stored in the repository.
+- [ ] GitHub, Settings, Environments: create `pypi` (optionally require a reviewer before publishing).
+- [ ] Name checks still open from ADR-0001: domain and trademark search for "AgentPlay" / "agentplaykit".
+- [ ] Add a contact address for the Code of Conduct in `MAINTAINERS.md`.
+- [ ] Optional: branch protection on `master` (one approval, required checks) to enforce SPEC-000 PRO-006.
+- [ ] Set the date of the `0.1.0` section in `CHANGELOG.md`.
+
+## Tag and publish
+
+```bash
+git tag -s v0.1.0 -m "AgentPlay v0.1.0"
+git push origin v0.1.0
+```
+
+The `Release` workflow then runs the tests, checks that the tag matches the package version,
+builds and checks the wheel and sdist, publishes to PyPI, and creates the GitHub release with
+the notes from `CHANGELOG.md`.
+
+## After release
+
+- [ ] `pip install agentplaykit && agentplaykit play` on a clean machine.
+- [ ] Update the README install line (drop the "from a clone" note).
+- [ ] Open the `v0.2` milestone (viewer) from the roadmap.

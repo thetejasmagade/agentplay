@@ -1,0 +1,4 @@
+{"id": "msg_2", "type": "message", "role": "assistant", "model": "claude-test-model",
+ "stop_reason": "end_turn", "stop_details": null,
+ "content": [{"type": "text", "text": "{\"action\": 6, \"reasoning\": \"block\"}"}],
+ "usage": {"input_tokens": 280, "output_tokens": 20}}

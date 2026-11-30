@@ -1,0 +1,48 @@
+site_name: AgentPlay
+site_description: Put AI agents into worlds, let them act and talk, and score and log what happens.
+repo_url: https://github.com/thetejasmagade/agentplay
+edit_uri: edit/master/docs/
+strict: true
+theme:
+  name: material
+  features: [content.code.copy, navigation.sections, navigation.top]
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle: {icon: material/brightness-7, name: Dark mode}
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle: {icon: material/brightness-4, name: Light mode}
+hooks:
+  - scripts/mkdocs_hooks.py
+markdown_extensions:
+  - admonition
+  - tables
+  - toc: {permalink: true}
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.snippets: {base_path: ["."], check_paths: true}
+nav:
+  - Home: index.md
+  - Quickstart: quickstart.md
+  - Tutorials:
+      - Write a world: tutorials/write-a-world.md
+      - Write an agent: tutorials/write-an-agent.md
+      - Score and compare: tutorials/evaluate.md
+  - Guides:
+      - Scenarios: guides/scenarios.md
+      - Real AI models: guides/models.md
+      - The run log: guides/run-log.md
+      - Command line: guides/cli.md
+      - Security: security-review.md
+  - Specifications: specs/index.md
+  - Decisions:
+      - adr/0001-name-and-package-name.md
+      - adr/0002-tooling-and-defaults.md
+      - adr/0003-model-neutral.md
+      - adr/0004-no-built-in-prices.md
+  - Development plan: development-plan.md
+  - Release checklist: release-checklist.md
+not_in_nav: |
+  /specs/*
+  /adr/0000-template.md

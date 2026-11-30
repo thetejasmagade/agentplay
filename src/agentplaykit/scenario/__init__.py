@@ -1,0 +1,496 @@
+# SPDX-License-Identifier: MIT
+"""Scenario loading, validation and running (SPEC-005).
+
+`check_scenario` and `load_scenario` never import plugin code (SCN-013); only
+`prepare` and `run_scenario` do.
+"""
+
+from __future__ import annotations
+
+import difflib
+import hashlib
+import json
+import os
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence, Set, Union
+
+import jsonschema
+import yaml
+
+from agentplaykit.core import (
+    Agent,
+    Environment,
+    Evaluator,
+    Limits,
+    RunResult,
+    load_schema,
+    run_episode,
+    run_evaluators,
+)
+from agentplaykit.registry import REGISTRY, Entry, Project, Registry, RegistryError
+
+SECRET_KEY = re.compile(r"(api[_-]?key|token|secret|password|passwd|access[_-]?key)$", re.I)
+KIND_WORD = {"env": "world", "agent": "agent", "evaluator": "evaluator"}
+MISSING_FIX = {
+    "agentplay": 'add "agentplay: 1" as the first line',
+    "name": 'add "name: <short-name>"',
+    "world": 'add "world: {use: <world name>}"',
+    "agents": 'add "agents:" with at least one "{id: <id>, use: <agent>}"',
+    "use": 'add "use: <name>"',
+    "id": 'add "id: <unique name>"',
+}
+SPEC_HINT = "see specs/SPEC-005-scenario.md"
+PathLike = Union[str, Path]
+
+
+@dataclass(frozen=True)
+class Problem:
+    """One user-facing problem, printed as `error: <what> (<file>:<field>) -> <fix>` (CLI-007)."""
+
+    file: str
+    field: str
+    what: str
+    fix: str
+
+    def __str__(self) -> str:
+        where = f"{self.file}:{self.field}" if self.field else self.file
+        return f"error: {self.what} ({where}) -> {self.fix}"
+
+
+class ScenarioError(Exception):
+    def __init__(self, problems: Sequence[Problem]) -> None:
+        super().__init__("\n".join(str(p) for p in problems))
+        self.problems = list(problems)
+
+
+@dataclass
+class Component:
+    location: str
+    use: str
+    config: Dict[str, Any] = field(default_factory=dict)
+    id: Optional[str] = None
+    entry: Optional[Entry] = None
+
+
+@dataclass
+class Scenario:
+    source: str
+    base_dir: Optional[Path]
+    name: str
+    seed: int
+    world: Component
+    agents: List[Component]
+    limits: Dict[str, Any]
+    log_path: Optional[str]
+    evaluators: List[Component]
+    description: str
+    sha256: str
+
+
+@dataclass
+class Prepared:
+    world: Environment
+    agents: Dict[str, Agent]
+    limits: Limits
+    seed: int
+    log_path: Path
+    sha256: str
+    secrets: List[str]
+    evaluators: List[Evaluator] = field(default_factory=list)
+
+
+def _field(path: Sequence[Any]) -> str:
+    out = ""
+    for part in path:
+        out += f"[{part}]" if isinstance(part, int) else (f".{part}" if out else str(part))
+    return out
+
+
+class _Loader:
+    def __init__(self, source: str, base_dir: Optional[Path], registry: Registry) -> None:
+        self.source = source
+        self.base_dir = base_dir
+        self.registry = registry
+        self.problems: List[Problem] = []
+        self.failed: Set[str] = set()
+
+    def add(self, fld: str, what: str, fix: str) -> None:
+        problem = Problem(self.source, fld, what, fix)
+        if problem not in self.problems:
+            self.problems.append(problem)
+
+    def skip(self, fld: str) -> bool:
+        return any(
+            fld == f or fld.startswith(f + ".") or fld.startswith(f + "[") for f in self.failed
+        )
+
+    # -- 1. parse
+    def parse(self, text: str) -> Any:
+        try:
+            return yaml.safe_load(text)
+        except yaml.YAMLError as exc:
+            mark = getattr(exc, "problem_mark", None)
+            line = f"line {mark.line + 1}" if mark is not None else ""
+            what = getattr(exc, "problem", None) or str(exc)
+            self.add(line, f"invalid YAML: {what}", "fix the syntax near that line")
+            return None
+
+    # -- 2. split layout (SCN-009)
+    def expand(self, doc: Dict[str, Any]) -> None:
+        slots: List[tuple] = [("world", doc, "world")]  # type: ignore[type-arg]
+        for key in ("agents", "evaluators"):
+            if isinstance(doc.get(key), list):
+                slots += [(f"{key}[{i}]", doc[key], i) for i in range(len(doc[key]))]
+        for fld, parent, key in slots:
+            comp = parent.get(key) if isinstance(parent, dict) else parent[key]
+            if not isinstance(comp, dict) or "file" not in comp:
+                continue
+            ref = str(comp["file"])
+            path = (self.base_dir or Path.cwd()) / ref
+            if not path.is_file():
+                self.add(
+                    f"{fld}.file",
+                    f'file not found "{ref}"',
+                    "paths are relative to the scenario file",
+                )
+                self.failed.add(fld)
+                continue
+            loaded = self.parse(path.read_text(encoding="utf-8"))
+            if not isinstance(loaded, dict):
+                self.add(
+                    f"{fld}.file", f'"{ref}" must hold a mapping such as "use: <name>"', SPEC_HINT
+                )
+                self.failed.add(fld)
+                continue
+            merged = {**loaded, **{k: v for k, v in comp.items() if k != "file"}}
+            parent[key] = merged
+
+    # -- 3. schema (SCN-001..007)
+    def validate(self, doc: Dict[str, Any]) -> None:
+        schema = load_schema("scenario.schema.json")
+        validator = jsonschema.Draft202012Validator(schema)
+        errors = sorted(validator.iter_errors(doc), key=lambda e: [str(p) for p in e.absolute_path])
+        for err in errors:
+            self.schema_problem(err, schema)
+
+    def schema_problem(self, err: jsonschema.ValidationError, schema: Dict[str, Any]) -> None:
+        path = list(err.absolute_path)
+        fld = _field(path)
+        if self.skip(fld):
+            return
+        inst = err.instance
+        kind = str(err.validator)  # str(): jsonschema stub types differ between versions
+        sub_schema: Dict[str, Any] = err.schema if isinstance(err.schema, dict) else {}
+        required: Any = err.validator_value
+        if kind == "additionalProperties" and isinstance(inst, dict):
+            allowed = sorted(sub_schema.get("properties", {}))
+            for extra in sorted(set(inst) - set(allowed)):
+                match = difflib.get_close_matches(str(extra), allowed, 1, 0.6)
+                fix = (
+                    f'did you mean "{match[0]}"?'
+                    if match
+                    else f"remove it; valid fields: {', '.join(allowed)}"
+                )
+                self.add(_field([*path, extra]), f'unknown field "{extra}"', fix)
+        elif kind == "required" and isinstance(inst, dict):
+            for req in required:
+                if req not in inst:
+                    self.add(fld, f'missing field "{req}"', MISSING_FIX.get(req, f'add "{req}"'))
+        elif kind == "oneOf" and isinstance(inst, dict) and ("use" in inst) == ("file" in inst):
+            if "use" in inst:
+                self.add(fld, 'both "use" and "file" are set', "keep only one")
+            else:
+                self.add(fld, 'missing field "use"', MISSING_FIX["use"])
+        elif path == ["log", "path"]:
+            self.add(fld, "a log path must end in .jsonl", "use a name such as runs/my-run.jsonl")
+        elif path == ["agentplay"]:
+            self.add(fld, f"unsupported scenario version {inst!r}", 'set "agentplay: 1"')
+        else:
+            self.add(fld, err.message, SPEC_HINT)
+
+    # -- 4. meaning (SCN-004, SCN-008)
+    def semantics(self, doc: Dict[str, Any]) -> None:
+        seen: Set[str] = set()
+        for i, agent in enumerate(doc.get("agents") or []):
+            if isinstance(agent, dict) and isinstance(agent.get("id"), str):
+                if agent["id"] in seen:
+                    self.add(
+                        f"agents[{i}].id",
+                        f'duplicate agent id "{agent["id"]}"',
+                        "give each agent a unique id",
+                    )
+                seen.add(agent["id"])
+        for fld, comp in self.components(doc):
+            self.find_secrets(comp.get("config"), f"{fld}.config")
+
+    def find_secrets(self, value: Any, fld: str) -> None:
+        if isinstance(value, dict):
+            for k, v in value.items():
+                if isinstance(k, str) and SECRET_KEY.search(k) and isinstance(v, str) and v:
+                    self.add(
+                        f"{fld}.{k}",
+                        "secret in scenario",
+                        "remove it and set api_key_env to the name of an environment "
+                        "variable that holds it",
+                    )
+                else:
+                    self.find_secrets(v, f"{fld}.{k}")
+
+    @staticmethod
+    def components(doc: Dict[str, Any]) -> List[tuple]:  # type: ignore[type-arg]
+        out: List[tuple] = []  # type: ignore[type-arg]
+        if isinstance(doc.get("world"), dict):
+            out.append(("world", doc["world"]))
+        for key in ("agents", "evaluators"):
+            for i, comp in enumerate(doc.get(key) or []):
+                if isinstance(comp, dict):
+                    out.append((f"{key}[{i}]", comp))
+        return out
+
+    # -- 5. references (SCN-010, SCN-011)
+    def resolve(self, kind: str, ref: str, fld: str, project: Project) -> Optional[Entry]:
+        if self.base_dir is not None:
+            m = re.match(r"^(.+\.py)(?::[A-Za-z_][\w.]*)?$", ref)
+            path_part = m.group(1) if m else ref
+            if (self.base_dir / path_part).is_file():
+                return self.registry.file_entry(kind, ref, self.base_dir)
+            if m:
+                self.add(
+                    f"{fld}.use",
+                    f'file not found "{path_part}"',
+                    "paths are relative to the scenario file",
+                )
+                return None
+        try:
+            entry = self.registry.find(kind, ref, project)
+        except RegistryError as exc:
+            self.add(f"{fld}.use", str(exc), "rename or remove one of them")
+            return None
+        if entry is None:
+            word = KIND_WORD[kind]
+            names = self.registry.names(kind, project)
+            match = difflib.get_close_matches(ref, names, 1, 0.6)
+            if kind == "env":
+                fix = (
+                    f'did you mean "{match[0]}"? ' if match else ""
+                ) + "run `agentplaykit env list`"
+            else:
+                fix = (
+                    f'did you mean "{match[0]}"?'
+                    if match
+                    else f"known {word}s: {', '.join(names) or 'none'}"
+                )
+            self.add(
+                f"{fld}.use",
+                f'unknown {word} "{ref}": not a file, or a local, installed or built-in name',
+                fix,
+            )
+        return entry
+
+
+def _load(
+    text: str, source: str, base_dir: Optional[Path], registry: Optional[Registry]
+) -> Scenario:
+    reg = registry or REGISTRY
+    loader = _Loader(source, base_dir, reg)
+    doc = loader.parse(text)
+    if loader.problems:
+        raise ScenarioError(loader.problems)
+    if not isinstance(doc, dict):
+        raise ScenarioError(
+            [
+                Problem(
+                    source, "", "the scenario must be a YAML mapping", 'start with "agentplay: 1"'
+                )
+            ]
+        )
+    loader.expand(doc)
+    loader.validate(doc)
+    loader.semantics(doc)
+
+    project: Project = {}
+    if base_dir is not None:
+        try:
+            project = reg.project_entries(base_dir)
+        except RegistryError as exc:
+            loader.add("", str(exc), "fix agentplaykit.yaml")
+
+    def component(fld: str, raw: Any, kind: str) -> Component:
+        raw = raw if isinstance(raw, dict) else {}
+        comp = Component(fld, str(raw.get("use", "")), dict(raw.get("config") or {}), raw.get("id"))
+        if comp.use and not loader.skip(fld):
+            comp.entry = loader.resolve(kind, comp.use, fld, project)
+        return comp
+
+    world = component("world", doc.get("world"), "env")
+    agents = [component(f"agents[{i}]", a, "agent") for i, a in enumerate(doc.get("agents") or [])]
+    evaluators = [
+        component(f"evaluators[{i}]", e, "evaluator")
+        for i, e in enumerate(doc.get("evaluators") or [])
+    ]
+    if loader.problems:
+        raise ScenarioError(loader.problems)
+    canonical = json.dumps(
+        doc, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str
+    )
+    return Scenario(
+        source=source,
+        base_dir=base_dir,
+        name=doc["name"],
+        seed=int(doc.get("seed", 0)),
+        world=world,
+        agents=agents,
+        limits=dict(doc.get("limits") or {}),
+        log_path=(doc.get("log") or {}).get("path"),
+        evaluators=evaluators,
+        description=str(doc.get("description", "")),
+        sha256=hashlib.sha256(canonical.encode("utf-8")).hexdigest(),
+    )
+
+
+def load_scenario(path: PathLike, registry: Optional[Registry] = None) -> Scenario:
+    """Load and validate a scenario file; raise ScenarioError listing every problem."""
+    p = Path(path)
+    if not p.is_file():
+        raise ScenarioError(
+            [
+                Problem(
+                    str(path),
+                    "",
+                    "scenario file not found",
+                    "check the path, or run `agentplaykit play` with no arguments for a demo",
+                )
+            ]
+        )
+    return _load(p.read_text(encoding="utf-8"), str(path), p.resolve().parent, registry)
+
+
+def load_scenario_text(
+    text: str, source: str = "<text>", registry: Optional[Registry] = None
+) -> Scenario:
+    """Load a scenario from a string; only registered names are resolved (no file references)."""
+    return _load(text, source, None, registry)
+
+
+def check_scenario(path: PathLike, registry: Optional[Registry] = None) -> List[Problem]:
+    """Every problem in a scenario, without importing plugin code (CLI-003, SCN-013)."""
+    try:
+        load_scenario(path, registry)
+    except ScenarioError as exc:
+        return exc.problems
+    return []
+
+
+def prepare(scenario: Scenario, registry: Optional[Registry] = None) -> Prepared:
+    """Import and build the world and agents. This is where plugin code first runs."""
+    reg = registry or REGISTRY
+
+    def build(comp: Component, kind: str) -> Any:
+        assert comp.entry is not None
+        try:
+            cls = reg.load(comp.entry)
+        except Exception as exc:
+            raise ScenarioError(
+                [
+                    Problem(
+                        scenario.source,
+                        f"{comp.location}.use",
+                        f'could not load {KIND_WORD[kind]} "{comp.use}": {exc}',
+                        "fix the error in that file, or run with --debug for details",
+                    )
+                ]
+            ) from exc
+        try:
+            return cls(comp.config)
+        except Exception as exc:  # bad config, missing key or missing extra
+            raise ScenarioError(
+                [
+                    Problem(
+                        scenario.source,
+                        f"{comp.location}.config",
+                        f'could not start {KIND_WORD[kind]} "{comp.use}": {exc}',
+                        getattr(exc, "fix", "fix its config, or run with --debug for details"),
+                    )
+                ]
+            ) from exc
+
+    log_path = Path(scenario.log_path or f"runs/{scenario.name}-{scenario.seed}.jsonl")
+    if log_path.suffix != ".jsonl":  # SEC-011, also catches --out
+        raise ScenarioError(
+            [
+                Problem(
+                    scenario.source,
+                    "log.path",
+                    f"a log path must end in .jsonl, got {log_path}",
+                    "use a name such as runs/my-run.jsonl",
+                )
+            ]
+        )
+    world: Environment = build(scenario.world, "env")
+    agents: Dict[str, Agent] = {str(a.id): build(a, "agent") for a in scenario.agents}
+    try:
+        world.reset(scenario.seed)
+        needed = list(world.agents())
+    except Exception:  # a world bug; the runner reports it as world_error
+        needed = list(agents)
+    if sorted(needed) != sorted(agents):
+        raise ScenarioError(
+            [
+                Problem(
+                    scenario.source,
+                    "agents",
+                    f"the world needs agents {', '.join(needed)} "
+                    f"but the scenario lists {', '.join(agents)}",
+                    "list one agent per player",
+                )
+            ]
+        )
+    secrets = [
+        os.environ[v]
+        for a in scenario.agents
+        if isinstance(v := a.config.get("api_key_env"), str) and os.environ.get(v)
+    ]
+    evaluators: List[Evaluator] = [build(e, "evaluator") for e in scenario.evaluators]
+    return Prepared(
+        world=world,
+        agents=agents,
+        limits=Limits(**scenario.limits),
+        seed=scenario.seed,
+        log_path=log_path,
+        sha256=scenario.sha256,
+        secrets=secrets,
+        evaluators=evaluators,
+    )
+
+
+def run_scenario(scenario: Scenario, registry: Optional[Registry] = None) -> RunResult:
+    """Run the scenario, then its evaluators on the finished log (SPEC-010)."""
+    p = prepare(scenario, registry)
+    result = run_episode(
+        p.world,
+        p.agents,
+        seed=p.seed,
+        log_path=p.log_path,
+        limits=p.limits,
+        secrets=p.secrets,
+        scenario_sha256=p.sha256,
+    )
+    if p.evaluators:
+        result.evals = run_evaluators(result.log_path, p.evaluators, secrets=p.secrets)
+    return result
+
+
+__all__ = [
+    "Component",
+    "Prepared",
+    "Problem",
+    "Scenario",
+    "ScenarioError",
+    "check_scenario",
+    "load_scenario",
+    "load_scenario_text",
+    "prepare",
+    "run_scenario",
+]

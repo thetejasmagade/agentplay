@@ -1,0 +1,3 @@
+{"id": "msg_3", "type": "message", "role": "assistant", "model": "claude-test-model",
+ "stop_reason": "refusal", "stop_details": {"type": "refusal", "category": "cyber", "explanation": "declined"},
+ "content": [], "usage": {"input_tokens": 280, "output_tokens": 0}}

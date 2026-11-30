@@ -1,0 +1,15 @@
+# Two agents play OX and talk between moves. No API key needed.
+# Run with: agentplaykit play examples/ox-chat/scenario.yaml
+# Swap either agent for a real model by changing its `use` line (see SPEC-009).
+agentplay: 1
+name: ox-chat
+description: Minimax (x) and random (o) play OX and chat between moves.
+seed: 7
+world: {use: ox}
+agents:
+  - id: x
+    use: scripted/minimax
+    config: {say: ["Your move.", "Interesting choice.", "I can see a fork coming.", "Good game."]}
+  - id: o
+    use: scripted/random
+    config: {say: ["Good luck!", "Hmm, tricky.", "Nice one.", "Let me think..."]}

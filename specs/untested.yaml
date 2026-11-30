@@ -1,0 +1,7 @@
+# Requirements that cannot be checked by an automated test, and why (SPEC-000 PRO-011).
+# They are enforced by review; the PR template asks about each one.
+PRO-006: Spec PRs need a maintainer approval and a 3-day comment window; enforced by branch protection and review, not code.
+PRO-007: Spec and code changes in separate commits; checked in review (packaged schema copies travel with their spec change).
+PRO-008: Public API traces to a spec section; checked in review. A symbol-level link check is planned after v0.1.
+PRO-009: Breaking spec changes bump the schema version and add a migration note; checked in review. Version pinning itself is tested by LOG-018 and SCN-001.
+PRO-010: Behavior-free changes may skip the spec step; a permission, not a behavior.

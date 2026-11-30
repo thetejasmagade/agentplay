@@ -1,0 +1,219 @@
+# SPDX-License-Identifier: MIT
+"""SPEC-007 CLI conformance (CLI-001..008, 010). Error messages are pinned here."""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+import textwrap
+from pathlib import Path
+from typing import List, Tuple
+
+import pytest
+
+from agentplaykit import __version__
+from agentplaykit.cli.main import main
+from agentplaykit.core import read_log
+
+OK = textwrap.dedent(
+    """\
+    agentplay: 1
+    name: ox-cli
+    seed: 3
+    world: {use: ox}
+    agents:
+      - {id: x, use: scripted/minimax}
+      - {id: o, use: scripted/random}
+    """
+)
+
+
+def cli(capsys: pytest.CaptureFixture[str], *args: str) -> Tuple[int, str, str]:
+    code = main(list(args))
+    out, err = capsys.readouterr()
+    return code, out, err
+
+
+@pytest.fixture(autouse=True)
+def in_tmp(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+
+
+def scenario(text: str = OK, name: str = "s.yaml") -> str:
+    Path(name).write_text(text, encoding="utf-8")
+    return name
+
+
+def test_CLI_001_version(capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli(capsys, "--version")[:2] == (0, f"agentplaykit {__version__}\n")
+    r = subprocess.run(
+        [sys.executable, "-m", "agentplaykit", "--version"], capture_output=True, text=True
+    )
+    assert r.returncode == 0 and __version__ in r.stdout
+
+
+def test_CLI_002_play_scenario(capsys: pytest.CaptureFixture[str]) -> None:
+    code, out, _ = cli(capsys, "play", scenario())
+    assert code == 0 and "finished: x wins" in out
+    log = Path("runs/ox-cli-3.jsonl")
+    assert read_log(log).complete and str(log) in out
+
+
+def test_CLI_002_play_demo_without_arguments(capsys: pytest.CaptureFixture[str]) -> None:
+    code, out, _ = cli(capsys, "play")
+    assert code == 0 and "finished" in out and Path("runs/ox-demo-7.jsonl").exists()
+
+
+def test_CLI_003_check_reports_all_problems(capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli(capsys, "check", scenario()) == (0, "ok: ox-cli (world ox; agents x, o)\n", "")
+    bad = scenario(OK.replace("use: ox", "use: oxx") + "colr: 1\n", "bad.yaml")
+    code, out, err = cli(capsys, "check", bad)
+    assert code == 2 and out == "" and err.count("error:") == 2
+
+
+def test_CLI_004_env_list(capsys: pytest.CaptureFixture[str]) -> None:
+    code, out, _ = cli(capsys, "env", "list")
+    lines = out.splitlines()
+    assert code == 0 and lines[0].split() == ["NAME", "SOURCE", "DESCRIPTION"]
+    assert any(line.split()[:2] == ["ox", "builtin"] for line in lines)
+    assert any(line.split()[:2] == ["blank", "builtin"] for line in lines)
+
+
+def test_CLI_005_doctor_never_prints_key_values(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("EXAMPLE_API_KEY", "super-secret-value")
+    code, out, _ = cli(capsys, "doctor")
+    assert code == 0 and "EXAMPLE_API_KEY" in out and "super-secret-value" not in out
+    assert all(line.split()[0] in {"ok", "info", "FAIL"} for line in out.splitlines() if line)
+
+
+@pytest.mark.parametrize(
+    "world_use, expected",
+    [("ox", 0), ("crash.py", 1)],
+)
+def test_CLI_006_exit_codes(
+    capsys: pytest.CaptureFixture[str], world_use: str, expected: int
+) -> None:
+    Path("crash.py").write_text(
+        "from agentplaykit.envs.ox import OX\n"
+        "class Crash(OX):\n    def apply(self, agent, action):\n        raise RuntimeError('boom')\n"
+    )
+    assert cli(capsys, "play", scenario(OK.replace("use: ox", f"use: {world_use}")))[0] == expected
+
+
+def test_CLI_006_forfeit_is_a_completed_run(capsys: pytest.CaptureFixture[str]) -> None:
+    Path("bad_agent.py").write_text(
+        "from agentplaykit.core import Agent\n"
+        "class Bad(Agent):\n    def act(self, request):\n        return {'action': 99}\n"
+    )
+    code, out, _ = cli(capsys, "play", scenario(OK.replace("scripted/minimax", "bad_agent.py")))
+    assert code == 0 and out.startswith("forfeit: o wins")
+
+
+PINNED: List[Tuple[List[str], str]] = [
+    (
+        ["play", "nope.yaml"],
+        "error: scenario file not found (nope.yaml) -> check the path, or run "
+        "`agentplaykit play` with no arguments for a demo",
+    ),
+    (
+        ["check", "@oxx"],
+        'error: unknown world "oxx": not a file, or a local, installed or built-in name '
+        '(s.yaml:world.use) -> did you mean "ox"? run `agentplaykit env list`',
+    ),
+    (
+        ["check", "@limts"],
+        'error: unknown field "limts" (s.yaml:limts) -> did you mean "limits"?',
+    ),
+    (
+        ["check", "@yaml"],
+        "error: invalid YAML: mapping values are not allowed here (s.yaml:line 2) "
+        "-> fix the syntax near that line",
+    ),
+    (
+        ["play", "@players"],
+        "error: the world needs agents x, o but the scenario lists x (s.yaml:agents) "
+        "-> list one agent per player",
+    ),
+]
+
+
+@pytest.mark.parametrize("args, message", PINNED, ids=[p[1][7:40] for p in PINNED])
+def test_CLI_007_error_messages(
+    capsys: pytest.CaptureFixture[str], args: List[str], message: str
+) -> None:
+    """Covers CLI-007, RUN-014 (user mistakes give one line, no traceback)."""
+    variants = {
+        "@oxx": OK.replace("use: ox", "use: oxx"),
+        "@limts": OK + "limts: {max_steps: 1}\n",
+        "@yaml": "agentplay: 1\nname: a: b\n",
+        "@players": OK.replace("  - {id: o, use: scripted/random}\n", ""),
+    }
+    if args[1] in variants:
+        args = [args[0], scenario(variants[args[1]])]
+    code, out, err = cli(capsys, *args)
+    assert code == 2 and err == message + "\n"
+    assert "Traceback" not in err
+
+
+def test_CLI_007_debug_shows_traceback(capsys: pytest.CaptureFixture[str]) -> None:
+    code, _, err = cli(
+        capsys, "--debug", "play", scenario(OK.replace("  - {id: o, use: scripted/random}\n", ""))
+    )
+    assert code == 2 and "Traceback" in err
+
+
+def test_CLI_008_flags_override_and_are_logged(capsys: pytest.CaptureFixture[str]) -> None:
+    code, out, _ = cli(
+        capsys,
+        "play",
+        scenario(),
+        "--seed",
+        "11",
+        "--max-steps",
+        "2",
+        "--max-cost",
+        "0.5",
+        "--out",
+        "x/run.jsonl",
+    )
+    start = read_log("x/run.jsonl").events[0]
+    assert code == 0 and out.startswith("step_limit")
+    assert start["seed"] == 11 and start["limits"]["max_steps"] == 2
+    assert start["limits"]["max_cost_usd"] == 0.5
+
+
+def test_CLI_010_plain_output(capsys: pytest.CaptureFixture[str]) -> None:
+    _, out, err = cli(capsys, "play", scenario())
+    assert "\x1b[" not in out + err
+
+
+EXAMPLES = Path(__file__).resolve().parents[2] / "examples" / "guess"
+
+
+def test_REG_009_example_world_and_agent_are_small_and_run(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Covers REG-009, ADP-006 (an agent written as a plain Python class)."""
+    assert len((EXAMPLES / "guess_world.py").read_text().splitlines()) < 50
+    assert len((EXAMPLES / "bisect_agent.py").read_text().splitlines()) < 30
+    code, out, _ = cli(capsys, "play", str(EXAMPLES / "scenario.yaml"), "--out", "g.jsonl")
+    assert code == 0 and out.startswith("finished: player wins"), out
+    assert os.path.exists("g.jsonl")
+
+
+def test_CLI_011_play_runs_prints_summary(capsys: pytest.CaptureFixture[str]) -> None:
+    text = OK + "evaluators:\n  - {use: outcome, config: {agent: x}}\n"
+    code, out, _ = cli(capsys, "play", scenario(text), "--runs", "5", "--out", "many")
+    assert code == 0
+    assert out.splitlines()[0] == "ox-cli: 5 runs, seeds 3 to 7"
+    assert "outcome" in out and "pass rate" in out
+    assert Path("many/ox-cli-summary.json").exists() and Path("many/ox-cli-3.jsonl").exists()
+
+
+def test_CLI_002_play_prints_evaluations(capsys: pytest.CaptureFixture[str]) -> None:
+    text = OK + "evaluators:\n  - {use: outcome, config: {agent: x}}\n"
+    code, out, _ = cli(capsys, "play", scenario(text))
+    assert code == 0 and "  outcome: passed (score 1.0)" in out.splitlines()

@@ -1,0 +1,19 @@
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.6.9
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+  - repo: local
+    hooks:
+      - id: spdx
+        name: SPDX headers
+        entry: python scripts/check_spdx.py
+        language: system
+        pass_filenames: false
+      - id: boundaries
+        name: package boundaries
+        entry: python scripts/check_boundaries.py
+        language: system
+        pass_filenames: false

@@ -1,0 +1,136 @@
+# SPDX-License-Identifier: MIT
+"""Many runs of one scenario and their summary (EVL-007, EVL-008, EVL-014)."""
+
+from __future__ import annotations
+
+import dataclasses
+import json
+import statistics
+from collections import Counter
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence, Union
+
+from agentplaykit.registry import Registry
+from agentplaykit.scenario import Scenario, run_scenario
+
+
+def stats(values: Sequence[float]) -> Optional[Dict[str, float]]:
+    """Mean and spread (population standard deviation, min, max), rounded for stable files."""
+    if not values:
+        return None
+    return {
+        "mean": round(statistics.fmean(values), 6),
+        "stdev": round(statistics.pstdev(values), 6),
+        "min": round(min(values), 6),
+        "max": round(max(values), 6),
+    }
+
+
+def _outcome_key(winners: Optional[List[str]]) -> str:
+    if winners is None:
+        return "none"
+    return "+".join(winners) if winners else "draw"
+
+
+def run_many(
+    scenario: Scenario,
+    runs: int,
+    *,
+    out_dir: Union[str, Path, None] = None,
+    registry: Optional[Registry] = None,
+) -> Dict[str, Any]:
+    """Run seeds base..base+runs-1, write each log and `<name>-summary.json`, return the summary."""
+    if runs < 1:
+        raise ValueError("runs must be at least 1")
+    out = Path(out_dir or "runs")
+    rows: List[Dict[str, Any]] = []
+    for i in range(runs):
+        seed = scenario.seed + i
+        one = dataclasses.replace(
+            scenario,
+            seed=seed,
+            log_path=str(out / f"{scenario.name}-{seed}.jsonl"),
+            limits=dict(scenario.limits),
+        )
+        r = run_scenario(one, registry=registry)
+        evals: Dict[str, Dict[str, Any]] = {}
+        for res in r.evals:
+            key, n = res["name"], 2
+            while key in evals:
+                key, n = f"{res['name']}#{n}", n + 1
+            evals[key] = {k: res[k] for k in ("passed", "score", "error") if k in res}
+        rows.append(
+            {
+                "seed": seed,
+                "log": str(r.log_path),
+                "reason": r.reason,
+                "steps": r.steps,
+                "cost_usd": round(r.total_cost_usd, 10),
+                "winners": (r.outcome or {}).get("winners") if r.outcome is not None else None,
+                "evals": evals,
+            }
+        )
+
+    eval_names: List[str] = []
+    for row in rows:
+        eval_names += [n for n in row["evals"] if n not in eval_names]
+    evals_summary: Dict[str, Any] = {}
+    for name in eval_names:
+        results = [row["evals"][name] for row in rows if name in row["evals"]]
+        judged = [r for r in results if r.get("passed") is not None]
+        passed = sum(1 for r in judged if r["passed"])
+        scores = [float(r["score"]) for r in results if isinstance(r.get("score"), (int, float))]
+        evals_summary[name] = {
+            "judged": len(judged),
+            "passed": passed,
+            "pass_rate": passed / len(judged) if judged else None,
+            "score": stats(scores),
+            "errors": sum(1 for r in results if "error" in r),
+        }
+
+    costs = [row["cost_usd"] for row in rows]
+    cost_stats = stats(costs) or {}
+    summary: Dict[str, Any] = {
+        "scenario": scenario.name,
+        "scenario_sha256": scenario.sha256,
+        "runs": runs,
+        "base_seed": scenario.seed,
+        "seeds": [row["seed"] for row in rows],
+        "logs": [row["log"] for row in rows],
+        "reasons": dict(sorted(Counter(row["reason"] for row in rows).items())),
+        "outcomes": dict(sorted(Counter(_outcome_key(row["winners"]) for row in rows).items())),
+        "steps": stats([row["steps"] for row in rows]),
+        "cost_usd": {**cost_stats, "total": round(sum(costs), 10)},
+        "evals": evals_summary,
+        "rows": rows,
+    }
+    out.mkdir(parents=True, exist_ok=True)
+    with (out / f"{scenario.name}-summary.json").open("w", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(summary, indent=2) + "\n")
+    return summary
+
+
+def format_summary(summary: Dict[str, Any], path: Optional[str] = None) -> str:
+    seeds = summary["seeds"]
+    steps, cost = summary["steps"], summary["cost_usd"]
+    lines = [
+        f"{summary['scenario']}: {summary['runs']} runs, seeds {seeds[0]} to {seeds[-1]}",
+        "reasons:   " + ", ".join(f"{k} {v}" for k, v in summary["reasons"].items()),
+        "outcomes:  " + ", ".join(f"{k} {v}" for k, v in summary["outcomes"].items()),
+        f"steps:     mean {steps['mean']:.2f}, stdev {steps['stdev']:.2f}, "
+        f"min {steps['min']:g}, max {steps['max']:g}",
+        f"cost:      mean ${cost['mean']:.4f}, max ${cost['max']:.4f}, total ${cost['total']:.4f}",
+    ]
+    for name, e in summary["evals"].items():
+        if e["pass_rate"] is None:
+            line = f"{name}: no verdicts"
+        else:
+            line = f"{name}: pass rate {e['pass_rate']:.0%} ({e['passed']}/{e['judged']})"
+        if e["score"]:
+            line += f", mean score {e['score']['mean']:g}"
+        if e["errors"]:
+            line += f", {e['errors']} errors"
+        lines.append(line)
+    if path:
+        lines.append(f"summary -> {path}")
+    return "\n".join(lines)

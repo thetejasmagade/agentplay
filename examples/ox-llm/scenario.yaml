@@ -1,0 +1,38 @@
+# Play OX against a real AI model. Keep exactly one "id: x" agent: the local one is active.
+# Run with: agentplaykit play examples/ox-llm/scenario.yaml
+#
+# API keys are read from environment variables named by api_key_env; never put a key here.
+# Set "price" (USD per million tokens, from your provider's current price list) so the
+# cost cap works; without it the run uses limits.max_tokens instead (see ADR-0004).
+agentplay: 1
+name: ox-llm
+seed: 7
+world: {use: ox}
+agents:
+  # 1) A local model with Ollama (free, no key). First: ollama pull llama3.2
+  - id: x
+    use: openai_compat
+    config: {base_url: "http://localhost:11434/v1", model: "llama3.2"}
+
+  # 2) Any OpenAI-compatible API, e.g. OpenRouter. First: export OPENROUTER_API_KEY=...
+  # - id: x
+  #   use: openai_compat
+  #   config:
+  #     base_url: "https://openrouter.ai/api/v1"
+  #     model: "<provider>/<model>"
+  #     api_key_env: OPENROUTER_API_KEY
+  #     price: {input_per_mtok: 0.0, output_per_mtok: 0.0}
+
+  # 3) OpenAI: same as 2 with base_url "https://api.openai.com/v1" and api_key_env OPENAI_API_KEY.
+
+  # 4) Claude via the Anthropic SDK. First: pip install "agentplaykit[anthropic]" and
+  #    export ANTHROPIC_API_KEY=...
+  # - id: x
+  #   use: anthropic
+  #   config:
+  #     model: claude-opus-5-5
+  #     api_key_env: ANTHROPIC_API_KEY
+  #     price: {input_per_mtok: 4.0, output_per_mtok: 20.0}
+
+  - {id: o, use: scripted/random}
+limits: {max_steps: 40, max_cost_usd: 0.25}

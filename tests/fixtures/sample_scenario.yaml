@@ -1,0 +1,8 @@
+agentplay: 1
+name: ox-chat
+seed: 7
+world: {use: ox}
+agents:
+  - {id: x, use: scripted/minimax}
+  - {id: o, use: scripted/random}
+limits: {max_steps: 50}

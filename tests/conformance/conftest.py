@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: MIT
+from __future__ import annotations
+
+from typing import Callable, List
+
+import pytest
+
+from agentplaykit.core import Environment
+from agentplaykit.envs.blank import Blank
+from agentplaykit.envs.ox import OX
+from agentplaykit.envs.rps import RPS
+
+from .helpers import Counter, Duel
+
+# Every built-in world must pass the SPEC-001 conformance tests.
+WORLDS: List[Callable[[], Environment]] = [
+    OX,
+    Blank,
+    RPS,
+    lambda: RPS({"rounds": 5}),
+    lambda: Blank({"agents": ["a", "b", "c"], "turns": 7}),
+    lambda: Counter({"goal": 5}),
+    lambda: Duel({"goal": 6}),
+]
+
+
+@pytest.fixture(params=WORLDS, ids=lambda f: f().describe()["name"])
+def make_world(request: pytest.FixtureRequest) -> Callable[[], Environment]:
+    factory: Callable[[], Environment] = request.param
+    return factory

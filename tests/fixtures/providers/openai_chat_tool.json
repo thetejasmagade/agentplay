@@ -1,0 +1,6 @@
+{"id": "chatcmpl-2", "object": "chat.completion", "model": "test-model-2026",
+ "choices": [{"index": 0, "finish_reason": "tool_calls",
+   "message": {"role": "assistant", "content": null,
+     "tool_calls": [{"id": "call_1", "type": "function",
+       "function": {"name": "act", "arguments": "{\"action\": 0, \"reasoning\": \"corner\"}"}}]}}],
+ "usage": {"prompt_tokens": 140, "completion_tokens": 12, "total_tokens": 152}}

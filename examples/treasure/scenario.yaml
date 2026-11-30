@@ -1,0 +1,13 @@
+# A random walker hunts for treasure; a custom checker scores each run.
+# One run:   agentplaykit play examples/treasure/scenario.yaml
+# Many runs: agentplaykit play examples/treasure/scenario.yaml --runs 20
+# Swap scripted/random for a model (see examples/ox-llm) and compare pass rates.
+agentplay: 1
+name: treasure
+seed: 1
+world: {use: treasure_world.py, config: {size: 4}}
+agents:
+  - {id: seeker, use: scripted/random}
+evaluators:
+  - {use: treasure_checker.py, config: {within: 8}}
+limits: {max_steps: 40}
