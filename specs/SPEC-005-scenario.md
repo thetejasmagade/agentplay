@@ -25,7 +25,7 @@ A scenario is one YAML file that names a world, its agents and limits, so a run 
 - **SCN-009** A scenario MAY be a single file, or split: `world: {file: world.yaml}` and `agents: [{file: agents/x.yaml}]` with paths relative to the scenario file.
 - **SCN-010** A reference MUST resolve in this order: (1) an existing file path relative to the scenario, (2) a local name registered in the project, (3) a globally installed name, (4) a built-in name. The first match wins; a shadowed match SHOULD log a note.
 - **SCN-011** An unresolved reference MUST fail with the list of names tried and the nearest matches.
-- **SCN-012** Changing only an agent's `use` line (for example `scripted/random` to `claude/sonnet`) MUST be sufficient to swap agents, with no other edits.
+- **SCN-012** Changing only an agent's `use` line (for example `scripted/random` to `openai_compat` with a `base_url` and `model`) MUST be sufficient to swap agents, with no other edits.
 
 ### Validation
 - **SCN-013** The loader MUST NOT import plugin code (SEC-003); `check` validates structure and reference existence only.

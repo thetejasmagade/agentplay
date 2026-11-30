@@ -5,34 +5,70 @@
 - **Owners:** lead maintainer
 
 ## 1. Purpose
-Built-in agents that connect to real models: Claude API, OpenAI-compatible endpoints (OpenRouter, local servers), MCP, and scripted bots. Adapters implement SPEC-002 and add usage, cost and key handling.
+AgentPlay is **model-neutral**: any AI agent can play, hosted or local, from any vendor or none. Adapters connect agents to the Agent interface (SPEC-002) and add usage, cost and key handling. No provider is privileged by the core; specific providers are ordinary adapters that anyone can add.
 
 ## 2. Terms
-- **Adapter:** an agent plugin that wraps a provider SDK. **Fixture:** a recorded provider response used offline in tests.
+- **Adapter:** an agent plugin that connects some kind of agent. **Generic adapter:** works with any agent speaking a common protocol. **Provider adapter:** wraps one vendor's SDK.
+- **Local agent:** a model or program running on the user's machine or network, needing no cloud account.
+- **Fixture:** a recorded provider response used offline in tests.
 
 ## 3. Requirements
-- **ADP-001** Provider SDKs MUST be imported only inside their adapter and installed as extras (`agentplaykit[claude]`, `[openai]`, `[mcp]`); missing extras MUST give an error naming the extra to install.
-- **ADP-002** The framework MUST ship these adapters: `claude` (Claude API), `openai_compat` (any OpenAI-compatible base URL, covering OpenRouter and local servers), `mcp` (an MCP server exposing the move as a tool) and `scripted/*`.
-- **ADP-003** Config MUST accept `model`, `api_key_env` (the env var name), `base_url` (openai_compat), `temperature`, `max_output_tokens`, `timeout_s`, `retries`.
-- **ADP-004** Adapters MUST declare capabilities (AGT-006) and use tool calls where supported, plain-text with a strict parser otherwise; the log records which mode was used.
-- **ADP-005** Every reply MUST report `usage` and `meta.model`/`meta.provider` as the provider returns them (AGT-004, AGT-005).
-- **ADP-006** Cost MUST be computed from a price table in the repo (per model, dated); unknown models report `cost_usd: null` and the runner warns that cost caps cannot apply, and counts tokens instead (`max_tokens` cap).
-- **ADP-007** Retries MUST use exponential backoff with jitter and MUST honor `Retry-After`; each attempt MUST be reported (AGT-010).
-- **ADP-008** API keys MUST be read from the environment only, never logged, never included in error text (SEC-001, SEC-002).
-- **ADP-009** Adapters MUST tell models the rules, the legal actions and the reply format, identically for all models (fair comparison).
-- **ADP-010** Adapters MUST ship recorded fixtures so CI needs no keys or network; live tests are opt-in via an environment flag.
-- **ADP-011** Scripted bots (`scripted/random`, `scripted/minimax`) MUST be deterministic from the seed and cost nothing.
+### Neutrality
+- **ADP-001** The core MUST NOT import, name, special-case or default to any model vendor. Adapters are selected only by the scenario `use` reference (SPEC-005).
+- **ADP-002** Every adapter MUST implement the same Agent interface and receive the same Request; the same scenario MUST run with any adapter by changing only the agent's `use` line and config.
+- **ADP-003** All adapters MUST tell the agent the rules, legal actions and reply format identically, so comparisons between models are fair.
+
+### Built-in adapters
+- **ADP-004** The framework MUST ship these generic adapters, which need no vendor SDK:
+  - `openai_compat`: any OpenAI-compatible chat endpoint via `base_url`: OpenAI, OpenRouter, and local servers such as Ollama, LM Studio, vLLM and llama.cpp. Implemented over plain HTTP (standard library).
+  - `command`: runs any local program, in any language, speaking JSON over stdin and stdout: one Request line in, one Reply line out. Wraps local CLIs and models, or custom agents.
+  - `http`: POSTs the Request as JSON to any URL and reads the Reply, for agents served by other processes or machines.
+  - `scripted/random` and `scripted/minimax`: deterministic from the seed, free (ADP-013).
+- **ADP-005** The framework MUST ship these SDK-based adapters as optional extras, each one equal to any third-party adapter: `anthropic` (`agentplaykit[anthropic]`) and `mcp` (`agentplaykit[mcp]`). Further vendors (for example Gemini, Mistral, Bedrock) SHOULD be added as separate plugins through the `agentplaykit.agents` entry point (REG-002), not the core.
+- **ADP-006** A user MUST be able to write their own agent as a Python class or function (SPEC-002, AGT-011) and use it with no framework changes.
+
+### Packaging
+- **ADP-007** Provider SDKs MUST be imported only inside their own adapter module and installed as optional extras; a missing extra MUST produce an error naming the extra to install. Core and the generic adapters MUST work with no extras installed.
+
+### Config, capabilities, cost
+- **ADP-008** Adapter config MUST accept, where meaningful: `model`, `base_url`, `api_key_env` (env var name; optional, since local servers often need no key), `temperature`, `max_output_tokens`, `timeout_s`, `retries`, `command` / `url`.
+- **ADP-009** Adapters MUST declare capabilities (AGT-006) and use native tool calls where supported, otherwise plain-text prompting with a strict parser; the log records which mode was used. Small local models without tool calls MUST work through the plain-text mode.
+- **ADP-010** Replies MUST report `usage` and `meta.provider` / `meta.model` as the endpoint returns them (AGT-004, AGT-005). If an endpoint reports no token counts, `input_tokens` and `output_tokens` MAY be estimated and the estimate MUST be flagged `"estimated": true`.
+- **ADP-011** Cost MUST be computed from a dated price table or from an explicit `price` in config (USD per million input and output tokens). Local agents default to `cost_usd: 0`. An agent with unknown price reports `cost_usd: null`, the runner warns that the cost cap cannot apply to it and enforces a token cap instead.
+- **ADP-012** Retries MUST use exponential backoff with jitter and honor `Retry-After`; each attempt MUST be reported (AGT-010). Local connection failures (server not running) MUST give an error with the fix (for example "is the server at http://localhost:11434 running?").
+- **ADP-013** Scripted bots MUST be deterministic from the seed and cost nothing.
+
+### Security and testing
+- **ADP-014** API keys MUST be read from the environment only, and MUST NOT be logged or appear in error text (SEC-001, SEC-002).
+- **ADP-015** The `command` adapter runs user-chosen programs; it MUST NOT use a shell by default, MUST pass only the Request on stdin, MUST enforce `timeout_s`, and MUST NOT give the program the log or world objects (AGT-008).
+- **ADP-016** Every adapter MUST ship recorded fixtures or a local test double, so CI needs no keys, network or model; live tests are opt-in via an environment flag.
 
 ## 4. Acceptance criteria
 | Requirement | Test ID | Notes |
 | --- | --- | --- |
-| ADP-001..003 | `ADP-001`..`ADP-003` | |
-| ADP-004..007 | `ADP-004`..`ADP-007` | replay recorded Claude and OpenRouter responses |
-| ADP-008..011 | `ADP-008`..`ADP-011` | fake key never leaks |
+| ADP-001 | `ADP-001` | static check: no vendor names in `core/` |
+| ADP-002..003 | `ADP-002`, `ADP-003` | same scenario, swap `use`; identical prompts |
+| ADP-004..006 | `ADP-004`..`ADP-006` | local fake HTTP server and fake command program, no SDK installed |
+| ADP-007 | `ADP-007` | install without extras; import boundary check |
+| ADP-008..011 | `ADP-008`..`ADP-011` | recorded OpenAI-compatible and Anthropic responses; no-token-count fallback |
+| ADP-012..013 | `ADP-012`, `ADP-013` | 429 fixture, server-down message |
+| ADP-014..016 | `ADP-014`..`ADP-016` | fake key never leaks; command timeout |
 
-## 5. Open questions
-- Where the price table lives and how it is updated (data file with a date vs. fetched).
+## 5. Examples
+```yaml
+agents:
+  - {id: a, use: scripted/random}                                                  # free bot
+  - {id: b, use: openai_compat, config: {base_url: "http://localhost:11434/v1", model: llama3}}  # local
+  - {id: c, use: openai_compat, config: {base_url: "https://openrouter.ai/api/v1", model: some/model, api_key_env: OPENROUTER_API_KEY}}
+  - {id: d, use: command, config: {command: ["python", "my_agent.py"]}}            # any program
+  - {id: e, use: anthropic, config: {model: some-model, api_key_env: ANTHROPIC_API_KEY}}
+```
+
+## 6. Open questions
+- Where the price table lives and how it is updated (data file with a date vs. user-supplied only).
 - Image observations for vision models: deferred.
+- A native Ollama (non-OpenAI-compatible) adapter: only if the OpenAI-compatible mode proves insufficient.
 
-## 6. Change log
+## 7. Change log
 - 2026-11-30: Initial draft.
+- 2026-11-30: Made model-neutral: generic `openai_compat`, `command` and `http` adapters, Anthropic as one optional adapter, local-agent rules.
