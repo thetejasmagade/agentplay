@@ -8,7 +8,7 @@ import json
 import statistics
 from collections import Counter
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Union
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 from agentplaykit.registry import Registry
 from agentplaykit.scenario import Scenario, run_scenario
@@ -30,6 +30,19 @@ def _outcome_key(winners: Optional[List[str]]) -> str:
     if winners is None:
         return "none"
     return "+".join(winners) if winners else "draw"
+
+
+def _most_runs_first(item: Tuple[str, int]) -> Tuple[int, str]:
+    return -item[1], item[0]
+
+
+def _count_errors(rows: List[Dict[str, Any]]) -> Dict[str, int]:
+    """Each distinct error and how many runs it ended, most common first (EVL-015)."""
+    counts: Dict[str, int] = {}
+    for row in rows:
+        if "error" in row:
+            counts[str(row["error"])] = counts.get(str(row["error"]), 0) + 1
+    return dict(sorted(counts.items(), key=_most_runs_first))
 
 
 def run_many(
@@ -100,12 +113,7 @@ def run_many(
         "logs": [row["log"] for row in rows],
         "reasons": dict(sorted(Counter(row["reason"] for row in rows).items())),
         "outcomes": dict(sorted(Counter(_outcome_key(row["winners"]) for row in rows).items())),
-        "errors": dict(
-            sorted(
-                Counter(row["error"] for row in rows if "error" in row).items(),
-                key=lambda kv: (-kv[1], kv[0]),
-            )
-        ),
+        "errors": _count_errors(rows),
         "steps": stats([row["steps"] for row in rows]),
         "cost_usd": {**cost_stats, "total": round(sum(costs), 10)},
         "evals": evals_summary,
