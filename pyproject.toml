@@ -44,6 +44,10 @@ src = ["src", "tests"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "N"]
 
+[tool.ruff.lint.pyupgrade]
+# Runtime code must work on Python 3.8 (ADR-0002): keep typing.Dict / Optional.
+keep-runtime-typing = true
+
 [tool.ruff.lint.per-file-ignores]
 # Conformance tests are named after spec requirement IDs (e.g. test_PRO_001_...).
 "tests/conformance/*" = ["N802"]

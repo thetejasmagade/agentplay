@@ -1,0 +1,75 @@
+# SPDX-License-Identifier: MIT
+"""Scripted reference agents: free and deterministic from the seed (ADP-013)."""
+
+from __future__ import annotations
+
+import random
+from functools import lru_cache
+from typing import Any, Dict, List, Optional, Tuple
+
+from agentplaykit.core import Agent, AgentError
+
+
+class RandomAgent(Agent):
+    """Picks a uniformly random legal action from an explicit action list."""
+
+    kind = "scripted"
+
+    def reset(self, seed: int, agent_id: str) -> None:
+        self.rng = random.Random(seed)
+
+    def act(self, request: Dict[str, Any]) -> Dict[str, Any]:
+        actions = request.get("actions")
+        if not isinstance(actions, list) or not actions:
+            raise AgentError("random agent needs a non-empty list of actions")
+        if not hasattr(self, "rng"):
+            self.reset(0, request.get("agent_id", ""))
+        return {"action": self.rng.choice(actions)}
+
+
+LINES = [(0, 1, 2), (3, 4, 5), (6, 7, 8), (0, 3, 6), (1, 4, 7), (2, 5, 8), (0, 4, 8), (2, 4, 6)]
+Board = Tuple[Optional[str], ...]
+
+
+def _winner(b: Board) -> Optional[str]:
+    for x, y, z in LINES:
+        if b[x] is not None and b[x] == b[y] == b[z]:
+            return b[x]
+    return None
+
+
+@lru_cache(maxsize=None)
+def _score(b: Board, me: str, turn: str) -> int:
+    """Minimax value of board `b` for `me`, with `turn` to move: +1 win, 0 draw, -1 loss."""
+    w = _winner(b)
+    if w is not None:
+        return 1 if w == me else -1
+    empty = [i for i, c in enumerate(b) if c is None]
+    if not empty:
+        return 0
+    other = "o" if turn == "x" else "x"
+    values = [_score(b[:i] + (turn,) + b[i + 1 :], me, other) for i in empty]
+    return max(values) if turn == me else min(values)
+
+
+class MinimaxOX(Agent):
+    """Perfect OX player; breaks ties between equally good moves with its seeded RNG."""
+
+    kind = "scripted"
+
+    def reset(self, seed: int, agent_id: str) -> None:
+        self.rng = random.Random(seed)
+
+    def act(self, request: Dict[str, Any]) -> Dict[str, Any]:
+        obs = request.get("observation") or {}
+        board: Board = tuple(obs.get("board") or ())
+        me = obs.get("you") or request.get("agent_id")
+        if len(board) != 9 or me not in ("x", "o"):
+            raise AgentError("minimax agent only plays OX (needs 'board' and 'you')")
+        if not hasattr(self, "rng"):
+            self.reset(0, me)
+        other = "o" if me == "x" else "x"
+        moves: List[int] = [i for i, c in enumerate(board) if c is None]
+        scored = [(_score(board[:i] + (me,) + board[i + 1 :], me, other), i) for i in moves]
+        best = max(s for s, _ in scored)
+        return {"action": self.rng.choice([i for s, i in scored if s == best])}

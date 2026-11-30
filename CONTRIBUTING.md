@@ -24,6 +24,8 @@ ruff check . && ruff format --check . && mypy && pytest
 4. Implementation PR links the spec and test IDs. Spec and code changes go in separate commits.
 
 ## Rules
+- Schemas live in `specs/schemas/`; the package ships copies in `src/agentplaykit/schemas/`. After changing one, run `cp specs/schemas/*.json src/agentplaykit/schemas/` (a test fails if they differ).
+- If a change to the log format is intended, regenerate the golden log with `UPDATE_GOLDEN=1 pytest -k golden` and explain why in the PR.
 - Every Python file starts with `# SPDX-License-Identifier: MIT`.
 - Sign off commits (`git commit -s`) per the [Developer Certificate of Origin](https://developercertificate.org/). No CLA.
 - `core` must not import `agents`, `envs` or `evals`.
