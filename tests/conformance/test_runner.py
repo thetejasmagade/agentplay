@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import itertools
+import json
 from pathlib import Path
 from typing import Any, Dict, List
 
@@ -12,6 +13,7 @@ import pytest
 from agentplaykit.agents.scripted import MinimaxOX, RandomAgent
 from agentplaykit.core import Agent, Limits, derive_seed, run_episode
 from agentplaykit.envs.ox import OX
+from agentplaykit.envs.rps import RPS
 
 from .helpers import Counter, Duel, Raising, Scripted, bad_output, events, last, provider_down
 
@@ -37,13 +39,46 @@ def test_RUN_002_agents_must_match_world(tmp_path: Path) -> None:
         run_episode(Duel(), {"a": Scripted()}, seed=1, log_path=tmp_path / "r.jsonl")
 
 
-def test_RUN_003_simultaneous_not_yet_supported(tmp_path: Path) -> None:
-    class Sim(Counter):
-        def describe(self) -> Dict[str, Any]:
-            return {**super().describe(), "simultaneous": True}
+def test_RUN_003_simultaneous_round_collects_then_applies(tmp_path: Path) -> None:
+    log = tmp_path / "r.jsonl"
+    a, b = Scripted("rock"), Scripted("paper")
+    r = run_episode(RPS({"rounds": 2}), {"a": a, "b": b}, seed=1, log_path=log)
+    assert r.reason == "finished" and r.outcome == {
+        "winners": ["b"],
+        "scores": {"a": 0.0, "b": 2.0},
+    }
+    t = [e["type"] for e in events(log)][1:9]
+    assert t == [
+        "turn_start",
+        "observation",
+        "observation",
+        "action",
+        "usage",
+        "step_result",
+        "action",
+        "usage",
+    ]
+    assert events(log)[1]["to_act"] == ["a", "b"]
+    # b decided without seeing a's choice
+    assert "rock" not in json.dumps(b.requests[0]["observation"])
 
-    with pytest.raises(NotImplementedError, match="M3"):
-        run_episode(Sim(), {"a": Scripted()}, seed=1, log_path=tmp_path / "r.jsonl")
+
+def test_RUN_018_round_step_numbers(tmp_path: Path) -> None:
+    log = tmp_path / "r.jsonl"
+    a, b = Scripted("rock"), Scripted("paper")
+    run_episode(RPS({"rounds": 2}), {"a": a, "b": b}, seed=1, log_path=log)
+    assert [q["step"] for q in a.requests] == [0, 2] and [q["step"] for q in b.requests] == [0, 2]
+    assert [e["step"] for e in events(log) if e["type"] == "step_result"] == [0, 1, 2, 3]
+
+
+def test_RUN_018_illegal_agent_acts_again_alone(tmp_path: Path) -> None:
+    log = tmp_path / "r.jsonl"
+    a, b = Scripted("lava", "rock"), Scripted("paper")
+    r = run_episode(RPS({"rounds": 1}), {"a": a, "b": b}, seed=1, log_path=log)
+    assert r.reason == "finished" and r.outcome["winners"] == ["b"]  # type: ignore[index]
+    starts = [e["to_act"] for e in events(log) if e["type"] == "turn_start"]
+    assert starts == [["a", "b"], ["a"]]
+    assert "lava" in a.requests[1]["last_error"] and len(b.requests) == 1
 
 
 def test_RUN_004_derived_seeds(tmp_path: Path) -> None:

@@ -92,9 +92,12 @@ def test_ENV_005_to_act_empty_iff_done(make_world: Make) -> None:
 
 
 def test_ENV_006_sequential_has_one_actor(make_world: Make) -> None:
-    w = fresh(make_world)
-    assert w.describe()["simultaneous"] is False
-    assert len(w.to_act()) == 1
+    w, rng = fresh(make_world), random.Random(4)
+    simultaneous = w.describe()["simultaneous"]
+    while not w.done():
+        assert len(w.to_act()) == 1 or (simultaneous and len(w.to_act()) > 1)
+        agent = w.to_act()[0]
+        w.step(agent, legal(w, agent, rng))
 
 
 def test_ENV_007_observe_is_plain_data(make_world: Make) -> None:

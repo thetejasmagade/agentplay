@@ -14,7 +14,17 @@ from agentplaykit.envs.ox import OX
 
 from .helpers import Counter, Raising, Scripted, bad_output, events, last
 
-REQUEST_KEYS = {"agent_id", "step", "observation", "actions", "rules", "inbox", "limits"}
+REQUEST_KEYS = {
+    "agent_id",
+    "step",
+    "observation",
+    "actions",
+    "rules",
+    "inbox",
+    "limits",
+    "notes",
+    "last_error",
+}
 
 
 def test_AGT_001_act_returns_reply_with_action() -> None:

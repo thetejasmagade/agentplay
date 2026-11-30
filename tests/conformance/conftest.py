@@ -8,6 +8,7 @@ import pytest
 from agentplaykit.core import Environment
 from agentplaykit.envs.blank import Blank
 from agentplaykit.envs.ox import OX
+from agentplaykit.envs.rps import RPS
 
 from .helpers import Counter, Duel
 
@@ -15,6 +16,8 @@ from .helpers import Counter, Duel
 WORLDS: List[Callable[[], Environment]] = [
     OX,
     Blank,
+    RPS,
+    lambda: RPS({"rounds": 5}),
     lambda: Blank({"agents": ["a", "b", "c"], "turns": 7}),
     lambda: Counter({"goal": 5}),
     lambda: Duel({"goal": 6}),
