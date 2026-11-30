@@ -38,7 +38,7 @@ def write(dir_: Path, text: str, name: str = "s.yaml") -> Path:
     return path
 
 
-def problems(path: Path, reg: "Registry | None" = None) -> List[str]:
+def problems(path: Path, reg: Registry | None = None) -> List[str]:
     return [str(p) for p in check_scenario(path, registry=reg)]
 
 
