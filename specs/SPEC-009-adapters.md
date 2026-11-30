@@ -1,6 +1,6 @@
 # SPEC-009: Adapters
 
-- **Status:** Accepted (v0.2.0 presets: ADP-020 to ADP-024 not yet implemented)
+- **Status:** Implemented
 - **Milestone:** M4; presets in v0.2.0 (ADR-0005)
 - **Owners:** lead maintainer
 
@@ -105,3 +105,4 @@ agents:
 - 2026-11-30: Implemented in v0.1.0; every requirement has a test (PRO-004, PRO-011).
 - 2026-11-30: Provider presets (ADR-0005): ADP-020 to ADP-024 added; ADP-004, ADP-005, ADP-011, ADP-016 and ADP-017 updated for presets.
 - 2026-11-30: Review of the presets: hosted presets are never local for cost unless `local: true` (ADP-020), the missing-key fix names `api_key_env: null` (ADP-021), reported cost is validated (ADP-022), and the Ollama hint covers unknown hosts (ADP-024).
+- 2026-11-30: ADP-020 to ADP-024 implemented in v0.2.0.
