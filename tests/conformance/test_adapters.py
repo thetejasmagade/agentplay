@@ -207,7 +207,7 @@ def test_ADP_012_exponential_backoff_then_provider_error() -> None:
             agent.act(dict(OX_REQUEST))
     assert exc.value.retryable is True and exc.value.attempt == 3
     slept = agent.slept  # type: ignore[attr-defined]
-    assert len(slept) == 2 and 0.5 <= slept[0] < 1.5 and 1.0 <= slept[1] < 2.5
+    assert len(slept) == 2 and 1.0 <= slept[0] <= 1.5 and 2.0 <= slept[1] <= 2.5
 
 
 def test_ADP_012_client_errors_are_not_retried() -> None:
@@ -582,3 +582,16 @@ def test_ADP_013_scripted_bots_are_free_and_deterministic(tmp_path: Path) -> Non
         logs.append([e.get("action") for e in events(path) if e["type"] == "action"])
         assert read_log(path).events[-1]["total_cost_usd"] == 0
     assert logs[0] == logs[1]
+
+
+def test_AGT_010_default_is_five_retries_with_about_30_seconds_of_backoff() -> None:
+    with FakeServer((429, {}, {"error": {"message": "rate limited"}})) as srv:
+        agent = oc(srv.url)  # no "retries" in config
+        with pytest.raises(ProviderError, match="429") as exc:
+            agent.act(dict(OX_REQUEST))
+    slept = agent.slept  # type: ignore[attr-defined]
+    assert exc.value.attempt == 6 and len(slept) == 5
+    assert 31.0 <= sum(slept) <= 33.5  # 1 + 2 + 4 + 8 + 16 seconds, plus jitter
+    for name in ("openai_compat.py", "anthropic_agent.py", "http_agent.py"):
+        text = (SRC / "agents" / name).read_text(encoding="utf-8")
+        assert '"retries", 5' in text, f"{name} must default to 5 retries"

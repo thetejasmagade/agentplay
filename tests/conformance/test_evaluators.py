@@ -315,3 +315,35 @@ def test_RUN_013_a_failing_evaluator_never_changes_the_run(tmp_path: Path, reg: 
         "error"
     ]
     assert (tmp_path / "r.jsonl").read_bytes() == before
+
+
+def test_EVL_015_summary_shows_why_runs_failed(tmp_path: Path, reg: Registry) -> None:
+    from agentplaykit.evals.summary import format_summary
+
+    (tmp_path / "limited.py").write_text(
+        "from agentplaykit.core import Agent, ProviderError\n"
+        "class Limited(Agent):\n"
+        "    def act(self, request):\n"
+        "        raise ProviderError('429 from https://example.test/v1: rate limited', attempt=6)\n",
+        encoding="utf-8",
+    )
+    scenario = tmp_path / "s.yaml"
+    scenario.write_text(SCENARIO.replace("scripted/minimax", "limited.py"), encoding="utf-8")
+    summary = run_many(
+        load_scenario(scenario, registry=reg), 4, out_dir=tmp_path / "many", registry=reg
+    )
+    message = "provider failed for x: 429 from https://example.test/v1: rate limited"
+    assert summary["reasons"] == {"aborted": 4}
+    assert all(row["error"] == message for row in summary["rows"])
+    assert summary["errors"] == {message: 4}
+    text = format_summary(summary)
+    assert f"errors:    4x {message}" in text.splitlines()
+    ok = run_many(_ok(tmp_path, reg), 2, out_dir=tmp_path / "ok", registry=reg)
+    assert ok["errors"] == {} and "error" not in ok["rows"][0]
+    assert "errors:" not in format_summary(ok)
+
+
+def _ok(tmp_path: Path, reg: Registry) -> Any:
+    path = tmp_path / "ok.yaml"
+    path.write_text(SCENARIO, encoding="utf-8")
+    return load_scenario(path, registry=reg)

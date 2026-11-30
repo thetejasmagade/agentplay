@@ -217,3 +217,24 @@ def test_CLI_002_play_prints_evaluations(capsys: pytest.CaptureFixture[str]) -> 
     text = OK + "evaluators:\n  - {use: outcome, config: {agent: x}}\n"
     code, out, _ = cli(capsys, "play", scenario(text))
     assert code == 0 and "  outcome: passed (score 1.0)" in out.splitlines()
+
+
+def test_CLI_012_closed_output_pipe_exits_quietly(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import builtins
+
+    real_print = builtins.print
+    calls = {"n": 0}
+
+    def closing_print(*args: object, **kwargs: object) -> None:
+        if kwargs.get("file") is None:  # stdout only, like `| head -1`
+            calls["n"] += 1
+            if calls["n"] > 1:
+                raise BrokenPipeError(32, "Broken pipe")
+        real_print(*args, **kwargs)  # type: ignore[call-overload]
+
+    monkeypatch.setattr(builtins, "print", closing_print)
+    code = main(["doctor"])
+    _, err = capsys.readouterr()
+    assert code == 1 and "Traceback" not in err and "BrokenPipeError" not in err
