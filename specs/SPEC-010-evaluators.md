@@ -21,6 +21,10 @@ Score what happened using code outside the agent, and summarize many runs. Evalu
 - **EVL-008** A multi-run summary MUST be reproducible from its seeds and recorded replies; the summary lists seeds and log paths.
 - **EVL-009** The framework MUST ship the built-in checker `outcome` (winners and scores from `run_end`). A checker interface example: `treasure` (found the item within N steps).
 - **EVL-010** Evaluators MUST register under `agentplaykit.evaluators` (REG-002).
+- **EVL-011** The interface MUST live in `core` as the base class `Evaluator` (with `name`, `config` and `evaluate(log)`), where `log` is a read-only copy of the parsed run log: `log.events` (list of event objects) and `log.complete`. Implementations live in `evals/` or in plugins.
+- **EVL-012** Results MUST be written by `core` to `<log>.eval.json` (the log path with `.jsonl` replaced) and MUST validate against `specs/schemas/evalresult.schema.json`. A result MAY carry `error` (why the evaluator failed) and `usage` (a judge's tokens and cost).
+- **EVL-013** The built-in `judge` evaluator MUST take `agent: {use, config}` (any agent adapter, SPEC-009) and a `rubric`. It sends that agent one Request whose `observation` holds the rubric and a transcript of the log and whose `actions` is a JSON Schema for `{passed, score, reason}`. Judge usage MUST go in the result's `usage` and MUST NOT count toward the run's cost or limits.
+- **EVL-014** With `--runs N`, run `i` (from 0) MUST use seed `base + i`; logs are named `<name>-<seed>.jsonl`; a summary `<name>-summary.json` goes next to them. The summary MUST NOT contain timestamps or durations, so the same inputs give an identical file. "Spread" means the population standard deviation, minimum and maximum.
 
 ## 4. Acceptance criteria
 | Requirement | Test ID | Notes |
@@ -31,8 +35,9 @@ Score what happened using code outside the agent, and summarize many runs. Evalu
 | EVL-009..010 | `EVL-009`, `EVL-010` | |
 
 ## 5. Open questions
-- Result file format and location (`<log>.eval.json`).
+- None.
 
 ## 6. Change log
 - 2026-11-30: Initial draft.
 - 2026-11-30: Accepted by the lead maintainer.
+- 2026-11-30: Resolved the result-file question (`<log>.eval.json`); added EVL-011 to EVL-014; found while implementing M5.
