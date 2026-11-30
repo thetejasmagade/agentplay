@@ -17,6 +17,13 @@ python scripts/check_spdx.py && python scripts/check_boundaries.py
 ruff check . && ruff format --check . && mypy && pytest
 ```
 
+## More checks
+```bash
+python scripts/check_spec_links.py     # every requirement ID has a test (PRO-011)
+python scripts/check_licenses.py       # dependencies stay MIT-compatible
+pip install -e ".[docs]" && mkdocs serve   # docs site at http://127.0.0.1:8000
+```
+
 ## Workflow
 1. Open an issue (or pick `good first issue` / `world-request`).
 2. If behavior changes, open a **spec PR first** (`specs/TEMPLATE.md`, see SPEC-000). Public-interface changes get a 3-day comment window.
@@ -30,4 +37,7 @@ ruff check . && ruff format --check . && mypy && pytest
 - Sign off commits (`git commit -s`) per the [Developer Certificate of Origin](https://developercertificate.org/). No CLA.
 - `core` must not import `agents`, `envs` or `evals`.
 - Runtime code must work on Python 3.8 (no `match`, no `str.removeprefix`, no runtime `list[str]`).
-- No test may need a network connection or an API key.
+- No test may need a network connection or an API key (opt-in live tests live in `tests/live/`).
+- New requirements need a test named after their ID, or an entry in `specs/untested.yaml` with a reason.
+
+Releases follow `docs/release-checklist.md`.

@@ -2,7 +2,7 @@
 
 An MIT-licensed Python framework for putting AI agents into worlds, letting them act and talk, and scoring and logging what happens.
 
-**Status:** pre-0.1: core, scenarios, registry, CLI, messaging, model adapters and evaluation in place (M1 to M5). The plan lives in [`specs/`](specs/); the spec is the source of truth.
+**Status:** v0.1.0 release candidate. Docs: <https://thetejasmagade.github.io/agentplay/> (once Pages is enabled), or `mkdocs serve`. The specs in [`specs/`](specs/) are the source of truth; every requirement has a test.
 
 ## Install
 Python 3.8 or newer. Plain `pip` works:

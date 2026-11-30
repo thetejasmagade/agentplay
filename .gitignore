@@ -12,3 +12,4 @@ build/
 htmlcov/
 site/
 runs/
+docs/specs/
