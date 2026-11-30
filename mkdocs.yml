@@ -43,6 +43,7 @@ nav:
       - adr/0002-tooling-and-defaults.md
       - adr/0003-model-neutral.md
       - adr/0004-no-built-in-prices.md
+      - adr/0005-provider-presets.md
   - Development plan: development-plan.md
   - Release checklist: release-checklist.md
 not_in_nav: |

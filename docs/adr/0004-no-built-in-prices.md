@@ -1,5 +1,5 @@
 # ADR-0004: No built-in model price table in v0.1
-- Status: Accepted
+- Status: Accepted; amended by [ADR-0005](0005-provider-presets.md) (provider-reported cost)
 - Date: 2026-11-30
 
 ## Context
