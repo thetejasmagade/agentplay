@@ -1,0 +1,12 @@
+{"seq":0,"ts":"2026-11-30T10:00:00Z","type":"run_start","log_version":1,"run_id":"r1","seed":7,"world":{"name":"ox","version":"1"},"agents":[{"id":"x","kind":"scripted"},{"id":"o","kind":"scripted"}],"limits":{"max_steps":50},"scenario_sha256":"abc","versions":{"agentplaykit":"0.1.0","python":"3.12.0","platform":"linux"}}
+{"seq":1,"ts":"2026-11-30T10:00:01Z","type":"turn_start","step":0,"to_act":["x"]}
+{"seq":2,"ts":"2026-11-30T10:00:01Z","type":"observation","agent":"x","step":0,"data":{"board":[null,null,null,null,null,null,null,null,null]}}
+{"seq":3,"ts":"2026-11-30T10:00:01Z","type":"action","agent":"x","step":0,"action":4,"reasoning":null}
+{"seq":4,"ts":"2026-11-30T10:00:01Z","type":"usage","agent":"x","step":0,"input_tokens":0,"output_tokens":0,"cost_usd":0,"provider":null,"model":null,"total_cost_usd":0}
+{"seq":5,"ts":"2026-11-30T10:00:01Z","type":"message","from":"x","to":"*","text":"good luck","step":0}
+{"seq":6,"ts":"2026-11-30T10:00:01Z","type":"step_result","agent":"x","step":0,"ok":true,"error":null,"done":false,"rewards":{},"info":{}}
+{"seq":7,"ts":"2026-11-30T10:00:02Z","type":"provider_error","agent":"o","step":1,"message":"rate limited","attempt":1,"retryable":true}
+{"seq":8,"ts":"2026-11-30T10:00:02Z","type":"agent_error","agent":"o","step":1,"message":"could not parse a move"}
+{"seq":9,"ts":"2026-11-30T10:00:02Z","type":"forfeit","agent":"o","reason":"3 illegal moves in a row"}
+{"seq":10,"ts":"2026-11-30T10:00:02Z","type":"limit_hit","limit":"steps","value":50}
+{"seq":11,"ts":"2026-11-30T10:00:02Z","type":"run_end","reason":"forfeit","outcome":{"winners":["x"],"scores":{"x":1,"o":0}},"steps":2,"total_cost_usd":0,"duration_s":2.0}

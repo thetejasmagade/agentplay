@@ -10,7 +10,7 @@ REQ_ID = re.compile(r"\*\*([A-Z]{3}-\d{3})\*\*")
 
 
 def test_PRO_001_specs_exist() -> None:
-    assert {p.name[:8] for p in SPECS} >= {"SPEC-000", "SPEC-011"}
+    assert {p.name[:8] for p in SPECS} == {f"SPEC-{i:03d}" for i in range(12)}
 
 
 def test_PRO_002_status_present() -> None:
