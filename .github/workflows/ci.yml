@@ -37,8 +37,11 @@ jobs:
         with: { python-version: "${{ matrix.python }}" }
       - run: python -m pip install .
       - run: agentplaykit --version
-      - name: Packaged schemas load
-        run: python -c "from agentplaykit.core import load_schema; load_schema('runlog.schema.json')"
+      - name: Demo runs with no API key (v0.1 "done when" criterion)
+        run: |
+          agentplaykit play
+          agentplaykit check examples/guess/scenario.yaml
+          agentplaykit doctor
 
   dco:
     if: github.event_name == 'pull_request'

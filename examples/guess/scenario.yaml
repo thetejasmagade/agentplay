@@ -1,0 +1,9 @@
+# Run with: agentplaykit play examples/guess/scenario.yaml
+# Both the world and the agent are plain .py files next to this scenario:
+# no registration and no framework changes needed.
+agentplay: 1
+name: guess
+seed: 1
+world: {use: guess_world.py, config: {high: 100}}
+agents:
+  - {id: player, use: bisect_agent.py}

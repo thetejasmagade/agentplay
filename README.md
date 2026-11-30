@@ -2,7 +2,7 @@
 
 An MIT-licensed Python framework for putting AI agents into worlds, letting them act and talk, and scoring and logging what happens.
 
-**Status:** pre-0.1, core (M1) in place. The plan lives in [`specs/`](specs/); the spec is the source of truth.
+**Status:** pre-0.1: core, scenarios, registry and CLI in place (M1, M2). The plan lives in [`specs/`](specs/); the spec is the source of truth.
 
 ## Install
 Python 3.8 or newer. Plain `pip` works:
@@ -12,15 +12,27 @@ pip install -e ".[dev]"             # from a clone, for development
 ```
 
 ## Try it
-```python
-from agentplaykit.agents.scripted import MinimaxOX, RandomAgent
-from agentplaykit.core import run_episode
-from agentplaykit.envs.ox import OX
-
-result = run_episode(OX(), {"x": MinimaxOX(), "o": RandomAgent()}, seed=7, log_path="runs/ox.jsonl")
-print(result.reason, result.outcome)  # every move is in runs/ox.jsonl
+```bash
+pip install -e .                                   # from a clone (PyPI release pending)
+agentplaykit play                                  # built-in demo, no API key needed
+agentplaykit play examples/guess/scenario.yaml     # a custom world + agent from plain .py files
+agentplaykit check examples/guess/scenario.yaml    # validate without running
+agentplaykit env list                              # available worlds
+agentplaykit doctor                                # check your setup
 ```
-Or run `python examples/ox_demo.py`.
+Every move, message and cost lands in a JSONL log under `runs/`.
+
+A scenario is one YAML file; swap an agent by changing its `use` line:
+```yaml
+agentplay: 1
+name: ox-demo
+seed: 7
+world: {use: ox}
+agents:
+  - {id: x, use: scripted/minimax}
+  - {id: o, use: scripted/random}
+```
+A new world (`examples/guess/guess_world.py`) is under 50 lines and a new agent (`bisect_agent.py`) under 30, with no framework changes.
 
 ## Develop
 ```bash

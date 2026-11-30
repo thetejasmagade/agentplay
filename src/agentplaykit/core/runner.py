@@ -67,7 +67,9 @@ class _Episode:
         limits: Limits,
         log: RunLogWriter,
         monotonic: Callable[[], float],
+        scenario_sha256: str = "",
     ) -> None:
+        self.scenario_sha256 = scenario_sha256
         self.world = world
         self.agents = agents
         self.seed = seed
@@ -148,7 +150,7 @@ class _Episode:
                 "world": {"name": desc.get("name"), "version": str(desc.get("version"))},
                 "agents": agent_info,
                 "limits": asdict(self.limits),
-                "scenario_sha256": "",
+                "scenario_sha256": self.scenario_sha256,
                 "versions": _versions(),
             },
         )
@@ -326,8 +328,9 @@ def run_episode(
     secrets: Sequence[str] = (),
     now: Callable[[], datetime] = utc_now,
     monotonic: Callable[[], float] = time.monotonic,
+    scenario_sha256: str = "",
 ) -> RunResult:
     """Run one episode of `world` with `agents` (agent ID to Agent) and write the log."""
     with RunLogWriter(log_path, secrets=secrets, now=now) as log:
-        episode = _Episode(world, agents, seed, limits or Limits(), log, monotonic)
+        episode = _Episode(world, agents, seed, limits or Limits(), log, monotonic, scenario_sha256)
         return episode.run()

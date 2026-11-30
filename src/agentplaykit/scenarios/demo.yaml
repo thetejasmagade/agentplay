@@ -1,0 +1,8 @@
+agentplay: 1
+name: ox-demo
+description: Built-in demo, a perfect player (x) against a random one (o). No API key needed.
+seed: 7
+world: {use: ox}
+agents:
+  - {id: x, use: scripted/minimax}
+  - {id: o, use: scripted/random}
