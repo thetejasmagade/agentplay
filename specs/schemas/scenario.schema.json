@@ -78,6 +78,14 @@
         "max_illegal": {
           "type": "integer",
           "minimum": 1
+        },
+        "max_message_chars": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_messages_per_turn": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },

@@ -15,6 +15,7 @@ Define the one interface an agent (scripted bot, model adapter, human proxy) imp
 ## 3. Requirements
 - **AGT-001** An agent MUST provide `act(request: dict) -> dict` returning a Reply.
 - **AGT-002** The Request MUST contain: `agent_id`, `step` (int), `observation`, `actions` (as from `Environment.actions`), `rules` (text from `describe()`), `inbox` (messages received since the last act, see SPEC-008) and `limits` (remaining steps, seconds and cost, nullable).
+- **AGT-012** The Request MUST also contain `notes`: a list of strings telling the agent about its dropped messages (SPEC-008 MSG-011), usually empty.
 - **AGT-003** The Reply MUST contain `action` (plain data, the move). It MAY contain `say` (list of outgoing messages, SPEC-008), `usage`, `meta` and `reasoning` (free text kept for the log).
 - **AGT-004** `usage`, when present, MUST be an object with `input_tokens`, `output_tokens` (non-negative integers) and `cost_usd` (non-negative number or null if unknown). Agents that cost nothing (scripted) MAY omit it; the runner records zero.
 - **AGT-005** `meta`, when present, SHOULD name the `provider` and the `model` the provider reports it actually used, so routed or silently changed models are visible in the log.
@@ -52,3 +53,4 @@ class Random(Agent):  # a scripted agent
 ## 7. Change log
 - 2026-11-30: Initial draft.
 - 2026-11-30: Accepted by the lead maintainer.
+- 2026-11-30: Added AGT-012 (`notes` in the Request).

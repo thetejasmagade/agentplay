@@ -20,6 +20,10 @@ Let agents talk to each other while they play, with every message logged.
 - **MSG-007** Messages MUST be plain data and MUST NOT carry actions: only `step` changes world state.
 - **MSG-008** A world MAY set `chat: false` in `describe()` to disable the bus; messages are then rejected.
 - **MSG-009** Message tokens MUST count toward the agent's usage like any other output.
+- **MSG-010** A message MUST NOT be delivered to its own sender; a public message goes to every other agent.
+- **MSG-011** Every dropped message MUST be logged as a `message_dropped` event (`from`, `to`, `text` cut to `max_message_chars`, `step`, `reason`) and the sender MUST receive the reason in the `notes` list of its next Request.
+- **MSG-012** `max_message_chars` and `max_messages_per_turn` MAY be set in the scenario `limits`.
+- **MSG-013** In a simultaneous round, messages sent during the round MUST be delivered in the next round, never to agents still deciding in the same round.
 
 ## 4. Acceptance criteria
 | Requirement | Test ID | Notes |
@@ -34,3 +38,4 @@ Let agents talk to each other while they play, with every message logged.
 ## 6. Change log
 - 2026-11-30: Initial draft.
 - 2026-11-30: Accepted by the lead maintainer.
+- 2026-11-30: Added MSG-010 to MSG-013 (no self-delivery, `message_dropped` and `notes`, configurable limits, simultaneous delivery); found while implementing M3.
