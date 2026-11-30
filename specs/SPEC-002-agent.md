@@ -23,7 +23,7 @@ Define the one interface an agent (scripted bot, model adapter, human proxy) imp
 - **AGT-007** An agent MAY provide `reset(seed: int, agent_id: str) -> None`, called once per episode before the first `act`. Any randomness in a scripted agent MUST derive from that seed.
 - **AGT-008** An agent MUST NOT receive or touch world internals, the checker, other agents' observations, or the log. It sees only the Request.
 - **AGT-009** If an agent cannot produce a Reply it MUST raise `AgentError` (model failure, unparseable output) or `ProviderError` (network, rate limit, 5xx). The runner treats these differently (SPEC-004).
-- **AGT-010** An agent SHOULD retry provider errors with backoff inside the adapter, up to a configured count (default 2), before raising `ProviderError`. Each retry MUST be reported to the runner for logging.
+- **AGT-010** An agent SHOULD retry provider errors with backoff inside the adapter, up to a configured count (default 5, about 30 seconds of backoff in total), before raising `ProviderError`. Each retry MUST be reported to the runner for logging.
 - **AGT-013** An agent MAY provide `close() -> None`; the runner MUST call it once after the episode ends, whatever the reason (to stop a subprocess or close a connection).
 - **AGT-014** An agent MAY provide `secrets() -> list[str]`: values (such as its API key) the runner MUST redact from the log (SEC-002).
 - **AGT-015** Retries that happened before a successful reply MUST be reported in `meta.retries`, a list of `{attempt, message}` objects (how AGT-010 reports them).
@@ -59,3 +59,4 @@ class Random(Agent):  # a scripted agent
 - 2026-11-30: Added AGT-012 (`notes` in the Request).
 - 2026-11-30: Added AGT-013 (`close`), AGT-014 (`secrets`), AGT-015 (`meta.retries`); found while implementing M4.
 - 2026-11-30: Implemented in v0.1.0; every requirement has a test (PRO-004, PRO-011).
+- 2026-11-30: AGT-010 default retries 2 -> 5: free hosted models rate-limit often, and two quick retries aborted most runs (v0.1.1).

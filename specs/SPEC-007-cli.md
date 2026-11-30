@@ -21,6 +21,7 @@ Commands users run: `play`, `check`, `env list`, `doctor` (and `--runs N` in M5)
 - **CLI-008** Flags MUST override scenario values and the log MUST record the effective values.
 - **CLI-009** `agentplaykit test <plugin.py> [--world NAME] [--seeds N]` SHOULD check every public `Environment` and `Agent` subclass in the file without changing it: worlds against the SPEC-001 rules, determinism under seeds and log validity; agents for reply shape, capabilities and determinism while playing `--world` (default `blank`). It prints one line per check, `ok` or `FAIL`, with the requirement ID, and exits 0 only if every check passes.
 - **CLI-011** With `--runs N` (N > 1), `--out` MUST name a directory for the logs and summary (default `runs/`), and `play` MUST print the summary table (EVL-007, EVL-014).
+- **CLI-012** When its output is piped into a program that stops reading early (for example `head`), a command MUST exit with code 1 and no traceback.
 - **CLI-010** Output MUST work without color or TTY; color is optional.
 
 ## 4. Acceptance criteria
@@ -41,3 +42,4 @@ error: unknown world "oxx" (scenario.yaml:world.use) -> did you mean "ox"? run `
 - 2026-11-30: Clarified that forfeits and limit stops exit 0, since the run completed.
 - 2026-11-30: CLI-009 detailed (`--world`, `--seeds`, output); added CLI-011 (`--runs` output).
 - 2026-11-30: Implemented in v0.1.0; every requirement has a test (PRO-004, PRO-011).
+- 2026-11-30: Added CLI-012 (closed output pipe), from v0.1.0 testing.
