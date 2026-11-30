@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import platform
 import sys
@@ -11,7 +12,7 @@ import uuid
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set
 
 from agentplaykit import __version__
 from agentplaykit.core.agent import Agent, AgentError, ProviderError
@@ -31,6 +32,7 @@ class Limits:
     max_illegal: int = 3
     max_message_chars: int = 500
     max_messages_per_turn: int = 3
+    max_tokens: Optional[int] = 200_000  # applies only when an agent's cost is unknown (RUN-019)
 
 
 @dataclass
@@ -81,6 +83,8 @@ class _Episode:
         self.monotonic = monotonic
         self.steps = 0
         self.total_cost = 0.0
+        self.total_tokens = 0
+        self.cost_unknown: Set[str] = set()
         self.illegal: Dict[str, int] = {}
         self.last_error: Dict[str, Optional[str]] = {}
         self.name = "world"
@@ -182,6 +186,9 @@ class _Episode:
         if lim.max_seconds is not None and self.monotonic() - start >= lim.max_seconds:
             self.log.write("limit_hit", {"limit": "time", "value": lim.max_seconds})
             return "time_limit"
+        if self.cost_unknown and lim.max_tokens is not None and self.total_tokens > lim.max_tokens:
+            self.log.write("limit_hit", {"limit": "tokens", "value": lim.max_tokens})
+            return "budget_exceeded"
         if lim.max_cost_usd is not None and self.total_cost > lim.max_cost_usd:
             self.log.write("limit_hit", {"limit": "cost", "value": lim.max_cost_usd})
             return "budget_exceeded"
@@ -247,6 +254,17 @@ class _Episode:
                         return self.finish("forfeit", self.call("forfeit", aid), start)
 
             for aid, reply in replies:
+                for retry in (reply.get("meta") or {}).get("retries") or []:  # RUN-020
+                    self.log.write(
+                        "provider_error",
+                        {
+                            "agent": aid,
+                            "step": self.steps,
+                            "message": str(retry.get("message", "")),
+                            "attempt": max(1, int(retry.get("attempt", 1))),
+                            "retryable": True,
+                        },
+                    )
                 self.log.write(
                     "action",
                     {
@@ -292,21 +310,38 @@ class _Episode:
         usage = reply.get("usage") or {}
         meta = reply.get("meta") or {}
         cost = usage.get("cost_usd", 0)
-        if isinstance(cost, (int, float)) and not isinstance(cost, bool):
+        input_tokens = int(usage.get("input_tokens", 0) or 0)
+        output_tokens = int(usage.get("output_tokens", 0) or 0)
+        self.total_tokens += input_tokens + output_tokens
+        if cost is None:
+            if aid not in self.cost_unknown:  # RUN-019
+                self.cost_unknown.add(aid)
+                self.log.write(
+                    "warning",
+                    {
+                        "agent": aid,
+                        "message": f'agent "{aid}" reports no cost (set "price" in its '
+                        f"config); limits.max_tokens ({self.limits.max_tokens}) applies "
+                        "instead of max_cost_usd",
+                    },
+                )
+        elif isinstance(cost, (int, float)) and not isinstance(cost, bool):
             self.total_cost += cost
-        self.log.write(
-            "usage",
-            {
-                "agent": aid,
-                "step": self.steps,
-                "input_tokens": int(usage.get("input_tokens", 0)),
-                "output_tokens": int(usage.get("output_tokens", 0)),
-                "cost_usd": cost,
-                "provider": meta.get("provider"),
-                "model": meta.get("model"),
-                "total_cost_usd": round(self.total_cost, 10),
-            },
-        )
+        fields: Dict[str, Any] = {
+            "agent": aid,
+            "step": self.steps,
+            "input_tokens": input_tokens,
+            "output_tokens": output_tokens,
+            "cost_usd": cost,
+            "provider": meta.get("provider"),
+            "model": meta.get("model"),
+            "total_cost_usd": round(self.total_cost, 10),
+        }
+        if meta.get("mode") in ("tool", "text"):
+            fields["mode"] = meta["mode"]
+        if usage.get("estimated"):
+            fields["estimated"] = True
+        self.log.write("usage", fields)
 
     def count_illegal(self, aid: str, error: str) -> bool:
         """Count an illegal move; True means the agent forfeits (RUN-008..010)."""
@@ -354,6 +389,16 @@ def run_episode(
     scenario_sha256: str = "",
 ) -> RunResult:
     """Run one episode of `world` with `agents` (agent ID to Agent) and write the log."""
-    with RunLogWriter(log_path, secrets=secrets, now=now) as log:
+    redact = list(secrets)
+    for agent in agents.values():
+        redact += list(getattr(agent, "secrets", lambda: [])() or [])  # AGT-014
+    with RunLogWriter(log_path, secrets=redact, now=now) as log:
         episode = _Episode(world, agents, seed, limits or Limits(), log, monotonic, scenario_sha256)
-        return episode.run()
+        try:
+            return episode.run()
+        finally:
+            for agent in agents.values():  # RUN-021: always close, even on errors
+                close = getattr(agent, "close", None)
+                if callable(close):
+                    with contextlib.suppress(Exception):  # closing must never mask the result
+                        close()

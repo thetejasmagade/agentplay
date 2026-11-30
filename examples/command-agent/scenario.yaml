@@ -1,0 +1,12 @@
+# An agent written as a separate program (any language), talking JSON lines.
+# Run from the repository root:
+#   agentplaykit play examples/command-agent/scenario.yaml
+agentplay: 1
+name: command-agent
+seed: 7
+world: {use: ox}
+agents:
+  - id: x
+    use: command
+    config: {command: [python, examples/command-agent/my_agent.py], timeout_s: 10}
+  - {id: o, use: scripted/random, config: {say: ["Good luck!", "Hmm."]}}

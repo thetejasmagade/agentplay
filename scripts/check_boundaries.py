@@ -14,8 +14,8 @@ from pathlib import Path
 SRC = Path("src/agentplaykit")
 CORE_FORBIDDEN = {"agents", "envs", "evals"}
 SDK_OWNERS = {
-    "anthropic": "anthropic",
-    "mcp": "mcp",
+    "anthropic": "anthropic_agent",
+    "mcp": "mcp_agent",
 }  # vendor SDK -> only adapter allowed to import it
 
 

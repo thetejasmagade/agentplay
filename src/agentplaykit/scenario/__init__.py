@@ -393,7 +393,19 @@ def prepare(scenario: Scenario, registry: Optional[Registry] = None) -> Prepared
                     )
                 ]
             ) from exc
-        return cls(comp.config)
+        try:
+            return cls(comp.config)
+        except Exception as exc:  # bad config, missing key or missing extra
+            raise ScenarioError(
+                [
+                    Problem(
+                        scenario.source,
+                        f"{comp.location}.config",
+                        f'could not start {KIND_WORD[kind]} "{comp.use}": {exc}',
+                        getattr(exc, "fix", "fix its config, or run with --debug for details"),
+                    )
+                ]
+            ) from exc
 
     world: Environment = build(scenario.world, "env")
     agents: Dict[str, Agent] = {str(a.id): build(a, "agent") for a in scenario.agents}

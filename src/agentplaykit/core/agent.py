@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import abc
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 
 class AgentError(Exception):
@@ -38,6 +38,13 @@ class Agent(abc.ABC):
     @abc.abstractmethod
     def act(self, request: Dict[str, Any]) -> Dict[str, Any]:
         """Return a reply with at least {"action": ...} (AGT-001..003)."""
+
+    def close(self) -> None:  # noqa: B027 (optional hook)
+        """Called once after the episode, whatever the reason (AGT-013)."""
+
+    def secrets(self) -> List[str]:
+        """Values the runner must redact from the log, such as an API key (AGT-014)."""
+        return []
 
     def capabilities(self) -> Dict[str, bool]:
         """Capability flags (AGT-006)."""

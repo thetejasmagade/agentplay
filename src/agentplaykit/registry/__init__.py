@@ -43,6 +43,23 @@ BUILTINS: Dict[str, Dict[str, Tuple[str, str]]] = {
             "Random legal action; free",
         ),
         "scripted/minimax": ("agentplaykit.agents.scripted:MinimaxOX", "Perfect OX player; free"),
+        "openai_compat": (
+            "agentplaykit.agents.openai_compat:OpenAICompatAgent",
+            "Any OpenAI-compatible endpoint (OpenAI, OpenRouter, Ollama, LM Studio, vLLM, ...)",
+        ),
+        "anthropic": (
+            "agentplaykit.agents.anthropic_agent:AnthropicAgent",
+            "Claude models via the Anthropic SDK (extra: anthropic)",
+        ),
+        "command": (
+            "agentplaykit.agents.command:CommandAgent",
+            "Any local program speaking JSON lines on stdin/stdout",
+        ),
+        "http": ("agentplaykit.agents.http_agent:HttpAgent", "Any agent behind a URL (JSON POST)"),
+        "mcp": (
+            "agentplaykit.agents.mcp_agent:McpAgent",
+            "A tool on an MCP server (extra: mcp; Python 3.10+)",
+        ),
     },
     "evaluator": {},
 }

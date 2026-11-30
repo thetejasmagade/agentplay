@@ -4,9 +4,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 ### Changed
+- `run_start.limits` also records `max_tokens`.
 - Model-neutral adapters (any hosted or local agent, ADR-0003); package and import name set to `agentplaykit`; minimum Python lowered to 3.8; pip documented and tested in CI (ADR-0001, ADR-0002).
 
 ### Added
+- M4: model-neutral adapters `openai_compat` (stdlib HTTP), `anthropic` (SDK extra), `command`, `http`, `mcp` (SDK extra); one shared prompt and reply parser; retries with backoff and Retry-After; user-supplied prices (ADR-0004); token cap when cost is unknown; agent `close()` and `secrets()`; examples for local and hosted models (SPEC-009).
 - M3: message bus (public and private messages, ordering, size and count limits, `message_dropped` events, `notes` feedback), simultaneous rounds, `rps` world, scripted table talk (`say` config), OX chat example (SPEC-008).
 
 ### Changed
