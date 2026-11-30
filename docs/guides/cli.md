@@ -6,7 +6,7 @@
 | `agentplaykit play s.yaml --runs 20` | Run 20 seeds and print a summary |
 | `agentplaykit check s.yaml` | Report every problem in a scenario without running or importing code |
 | `agentplaykit env list` | List available worlds |
-| `agentplaykit test file.py [--world ox]` | Check a world or agent against the specs |
+| `agentplaykit test file.py [--world tic-tac-toe]` | Check a world or agent against the specs |
 | `agentplaykit doctor` | Check the installation (never prints key values) |
 
 `play` options: `--seed N`, `--out PATH` (a directory with `--runs`), `--max-steps N`,
@@ -26,5 +26,5 @@
 Every user mistake is one line that names the file, the field and the fix:
 
 ```text
-error: unknown world "oxx": not a file, or a local, installed or built-in name (s.yaml:world.use) -> did you mean "ox"? run `agentplaykit env list`
+error: unknown world "tic-tac-tow": not a file, or a local, installed or built-in name (s.yaml:world.use) -> did you mean "tic-tac-toe"? run `agentplaykit env list`
 ```

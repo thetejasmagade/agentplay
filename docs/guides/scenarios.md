@@ -8,7 +8,7 @@ agentplay: 1                 # schema version, required
 name: my-game                # lowercase, used for log names
 description: optional text
 seed: 7                      # default 0
-world: {use: ox, config: {}}
+world: {use: tic-tac-toe, config: {}}
 agents:
   - {id: x, use: scripted/minimax}
   - {id: o, use: openrouter, config: {model: "..."}}
@@ -33,7 +33,7 @@ In this order; the first match wins:
 2. A local name from `@register` or the nearest `agentplaykit.yaml`.
 3. An installed plugin (entry points `agentplaykit.envs`, `agentplaykit.agents`,
    `agentplaykit.evaluators`).
-4. A built-in: worlds `ox`, `blank`, `rps`; agents `scripted/random`, `scripted/minimax`,
+4. A built-in: worlds `tic-tac-toe`, `blank`, `rps`; agents `scripted/random`, `scripted/minimax`,
    `openai_compat`, `openai`, `openrouter`, `groq`, `deepseek`, `gemini`, `mistral`, `together`,
    `ollama`, `anthropic`, `command`, `http`, `mcp`; evaluators `outcome`, `judge`.
 

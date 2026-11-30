@@ -58,8 +58,8 @@ def _score(b: Board, me: str, turn: str) -> int:
     return max(values) if turn == me else min(values)
 
 
-class MinimaxOX(Agent):
-    """Perfect OX player; breaks ties between equally good moves with its seeded RNG."""
+class MinimaxTicTacToe(Agent):
+    """Perfect tic-tac-toe player; breaks ties between equally good moves with its seeded RNG."""
 
     kind = "scripted"
 
@@ -71,7 +71,7 @@ class MinimaxOX(Agent):
         board: Board = tuple(obs.get("board") or ())
         me = obs.get("you") or request.get("agent_id")
         if len(board) != 9 or me not in ("x", "o"):
-            raise AgentError("minimax agent only plays OX (needs 'board' and 'you')")
+            raise AgentError("minimax agent only plays tic-tac-toe (needs 'board' and 'you')")
         if not hasattr(self, "rng"):
             self.reset(0, me)
         other = "o" if me == "x" else "x"

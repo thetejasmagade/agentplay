@@ -16,7 +16,7 @@ pip install -e ".[dev]"             # from a clone, for development
 pip install agentplaykit
 agentplaykit play                                  # built-in demo, no API key needed
 agentplaykit play examples/guess/scenario.yaml     # a custom world + agent from plain .py files
-agentplaykit play examples/ox-chat/scenario.yaml   # two agents play OX and chat between moves
+agentplaykit play examples/tic-tac-toe-chat/scenario.yaml   # two agents play tic-tac-toe and chat
 agentplaykit check examples/guess/scenario.yaml    # validate without running
 agentplaykit env list                              # available worlds
 agentplaykit doctor                                # check your setup
@@ -26,9 +26,9 @@ Every move, message and cost lands in a JSONL log under `runs/`.
 A scenario is one YAML file; swap an agent by changing its `use` line:
 ```yaml
 agentplay: 1
-name: ox-demo
+name: tic-tac-toe-demo
 seed: 7
-world: {use: ox}
+world: {use: tic-tac-toe}
 agents:
   - {id: x, use: scripted/minimax}
   - {id: o, use: scripted/random}
@@ -54,7 +54,7 @@ Any model can play, hosted or local. Change the agent's `use` line:
 ```
 Keys come from environment variables, never from the scenario.
 Every call's tokens and cost are logged; runs stop at `max_cost_usd` (default $1). Set `price`
-per model for exact costs (`openrouter` reports its own). See `examples/ox-llm/scenario.yaml` and `examples/command-agent/`.
+per model for exact costs (`openrouter` reports its own). See `examples/tic-tac-toe-llm/scenario.yaml` and `examples/command-agent/`.
 
 ## Score and compare
 Add evaluators to a scenario; they read only the finished log, so agents can never touch them:
@@ -70,7 +70,7 @@ agentplaykit play examples/treasure/scenario.yaml --runs 20
 Check your own world or agent against the specs before sharing it:
 ```bash
 agentplaykit test my_world.py
-agentplaykit test my_agent.py --world ox
+agentplaykit test my_agent.py --world tic-tac-toe
 ```
 
 ## Develop

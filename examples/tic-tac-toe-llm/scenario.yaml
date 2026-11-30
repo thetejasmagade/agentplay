@@ -1,13 +1,13 @@
-# Play OX against a real AI model. Keep exactly one "id: x" agent: the local one is active.
-# Run with: agentplaykit play examples/ox-llm/scenario.yaml
+# Play tic-tac-toe against a real AI model. Keep exactly one "id: x" agent: the local one is active.
+# Run with: agentplaykit play examples/tic-tac-toe-llm/scenario.yaml
 #
 # API keys are read from environment variables named by api_key_env; never put a key here.
 # Set "price" (USD per million tokens, from your provider's current price list) so the
 # cost cap works; without it the run uses limits.max_tokens instead (see ADR-0004).
 agentplay: 1
-name: ox-llm
+name: tic-tac-toe-llm
 seed: 7
-world: {use: ox}
+world: {use: tic-tac-toe}
 agents:
   # 1) A local model with Ollama (free, no key). First: ollama pull llama3.2
   - id: x

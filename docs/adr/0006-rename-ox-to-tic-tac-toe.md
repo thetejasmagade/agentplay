@@ -16,5 +16,6 @@ name is unclear to anyone who has not read the plan; "tic-tac-toe" is understood
 
 ## Consequences
 Scenarios with `use: ox` stop working: `agentplaykit check` reports `unknown world "ox"` and
-suggests `tic-tac-toe`. Replace `use: ox` with `use: tic-tac-toe`. Old logs keep their old
+points to `agentplaykit env list`, which lists `tic-tac-toe`. Replace `use: ox` with
+`use: tic-tac-toe`. Old logs keep their old
 world name; the log format itself is unchanged.
