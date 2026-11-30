@@ -30,6 +30,7 @@ class Environment(abc.ABC):
     version: str = "0"
     rules: str = ""
     simultaneous: bool = False
+    chat: bool = True  # SPEC-008 MSG-008: False rejects all messages
 
     def __init__(self, config: Optional[Dict[str, Any]] = None) -> None:
         self.config: Dict[str, Any] = dict(config or {})
@@ -106,4 +107,5 @@ class Environment(abc.ABC):
             "version": self.version,
             "rules": self.rules,
             "simultaneous": self.simultaneous,
+            "chat": self.chat,
         }

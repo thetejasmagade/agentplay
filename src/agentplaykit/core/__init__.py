@@ -2,6 +2,7 @@
 """Core interfaces, runner and log writer. Imports nothing from agents, envs or evals."""
 
 from agentplaykit.core.agent import Agent, AgentError, ProviderError
+from agentplaykit.core.bus import MessageBus
 from agentplaykit.core.environment import Environment, step_result
 from agentplaykit.core.log import (
     LOG_VERSION,
@@ -21,6 +22,7 @@ __all__ = [
     "Environment",
     "Limits",
     "LogRead",
+    "MessageBus",
     "PlainDataError",
     "ProviderError",
     "RunLogWriter",

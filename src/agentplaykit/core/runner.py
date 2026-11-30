@@ -15,6 +15,7 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence
 
 from agentplaykit import __version__
 from agentplaykit.core.agent import Agent, AgentError, ProviderError
+from agentplaykit.core.bus import MessageBus
 from agentplaykit.core.environment import Environment
 from agentplaykit.core.log import LOG_VERSION, PathLike, RunLogWriter, utc_now
 from agentplaykit.core.plain import PlainDataError, copy_plain, ensure_plain
@@ -28,6 +29,8 @@ class Limits:
     max_seconds: Optional[float] = 600.0
     max_cost_usd: Optional[float] = 1.0
     max_illegal: int = 3
+    max_message_chars: int = 500
+    max_messages_per_turn: int = 3
 
 
 @dataclass
@@ -98,8 +101,6 @@ class _Episode:
         try:
             desc = self.call("describe")
             self.name = desc.get("name", "world")
-            if desc.get("simultaneous"):
-                raise NotImplementedError("simultaneous worlds arrive in M3 (SPEC-004 RUN-003)")
             self.call("reset", self.seed)
             world_agents: List[str] = self.call("agents")
         except _WorldError as exc:
@@ -122,6 +123,12 @@ class _Episode:
             )
             self.illegal[aid] = 0
             self.last_error[aid] = None
+        self.bus = MessageBus(
+            world_agents,
+            enabled=bool(desc.get("chat", True)),
+            max_chars=self.limits.max_message_chars,
+            max_per_turn=self.limits.max_messages_per_turn,
+        )
         self.write_start(desc, agent_info)
 
         try:
@@ -181,6 +188,8 @@ class _Episode:
         return None
 
     def loop(self, desc: Dict[str, Any], start: float) -> RunResult:
+        """One iteration per round. A sequential world has one agent per round (RUN-002);
+        a simultaneous world collects every reply before applying any (RUN-003, RUN-018)."""
         while True:
             if self.call("done"):
                 return self.finish("finished", self.call("outcome"), start)
@@ -189,64 +198,78 @@ class _Episode:
                 return self.finish(reason, None, start)
 
             to_act: List[str] = self.call("to_act")
-            self.log.write("turn_start", {"step": self.steps, "to_act": to_act})
-            aid = to_act[0]
-            obs = self.call("observe", aid)
-            actions = self.call("actions", aid)
-            self.log.write("observation", {"agent": aid, "step": self.steps, "data": obs})
-            request = {
-                "agent_id": aid,
-                "step": self.steps,
-                "observation": obs,
-                "actions": actions,
-                "rules": desc.get("rules", ""),
-                "inbox": [],
-                "limits": self.remaining(start),
-                "last_error": self.last_error[aid],
-            }
-            try:
-                reply = self.ask(aid, request)
-            except ProviderError as exc:
+            round_step = self.steps
+            self.log.write("turn_start", {"step": round_step, "to_act": to_act})
+            requests = []
+            for aid in to_act:
+                obs = self.call("observe", aid)
+                actions = self.call("actions", aid)
+                self.log.write("observation", {"agent": aid, "step": round_step, "data": obs})
+                requests.append(
+                    {
+                        "agent_id": aid,
+                        "step": round_step,
+                        "observation": obs,
+                        "actions": actions,
+                        "rules": desc.get("rules", ""),
+                        "inbox": self.bus.inbox(aid),
+                        "notes": self.bus.notes(aid),
+                        "limits": self.remaining(start),
+                        "last_error": self.last_error[aid],
+                    }
+                )
+
+            replies = []
+            for request in requests:
+                aid = request["agent_id"]
+                try:
+                    replies.append((aid, self.ask(aid, request)))
+                except ProviderError as exc:
+                    self.log.write(
+                        "provider_error",
+                        {
+                            "agent": aid,
+                            "step": self.steps,
+                            "message": str(exc),
+                            "attempt": exc.attempt,
+                            "retryable": exc.retryable,
+                        },
+                    )
+                    return self.finish(
+                        "aborted", None, start, error=f"provider failed for {aid}: {exc}"
+                    )
+                except AgentError as exc:
+                    self.log.write(
+                        "agent_error", {"agent": aid, "step": self.steps, "message": str(exc)}
+                    )
+                    self.steps += 1
+                    if self.count_illegal(aid, str(exc)):
+                        return self.finish("forfeit", self.call("forfeit", aid), start)
+
+            for aid, reply in replies:
                 self.log.write(
-                    "provider_error",
+                    "action",
                     {
                         "agent": aid,
                         "step": self.steps,
-                        "message": str(exc),
-                        "attempt": exc.attempt,
-                        "retryable": exc.retryable,
+                        "action": reply["action"],
+                        "reasoning": reply.get("reasoning"),
                     },
                 )
-                return self.finish(
-                    "aborted", None, start, error=f"provider failed for {aid}: {exc}"
-                )
-            except AgentError as exc:
-                self.log.write(
-                    "agent_error", {"agent": aid, "step": self.steps, "message": str(exc)}
-                )
+                self.record_usage(aid, reply)
+                sent, dropped = self.bus.post(aid, reply.get("say"), round_step)
+                for m in sent:
+                    self.log.write("message", m)
+                for m in dropped:
+                    self.log.write("message_dropped", m)
+                result = self.call("step", aid, reply["action"])
+                self.log.write("step_result", {"agent": aid, "step": self.steps, **result})
                 self.steps += 1
-                if self.count_illegal(aid, str(exc)):
+                if result["ok"]:
+                    self.illegal[aid] = 0
+                    self.last_error[aid] = None
+                elif self.count_illegal(aid, result["error"]):
                     return self.finish("forfeit", self.call("forfeit", aid), start)
-                continue
-
-            self.log.write(
-                "action",
-                {
-                    "agent": aid,
-                    "step": self.steps,
-                    "action": reply["action"],
-                    "reasoning": reply.get("reasoning"),
-                },
-            )
-            self.record_usage(aid, reply)
-            result = self.call("step", aid, reply["action"])
-            self.log.write("step_result", {"agent": aid, "step": self.steps, **result})
-            self.steps += 1
-            if result["ok"]:
-                self.illegal[aid] = 0
-                self.last_error[aid] = None
-            elif self.count_illegal(aid, result["error"]):
-                return self.finish("forfeit", self.call("forfeit", aid), start)
 
     def ask(self, aid: str, request: Dict[str, Any]) -> Dict[str, Any]:
         """Send a copy of the request (RUN-016) and validate the reply (AGT-003)."""

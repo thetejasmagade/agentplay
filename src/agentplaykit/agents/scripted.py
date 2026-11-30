@@ -10,6 +10,12 @@ from typing import Any, Dict, List, Optional, Tuple
 from agentplaykit.core import Agent, AgentError
 
 
+def chat(config: Dict[str, Any], request: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Optional table talk: config `say` is a list of lines, cycled one per turn, sent to all."""
+    lines = config.get("say") or []
+    return [{"to": "*", "text": str(lines[request.get("step", 0) % len(lines)])}] if lines else []
+
+
 class RandomAgent(Agent):
     """Picks a uniformly random legal action from an explicit action list."""
 
@@ -24,7 +30,7 @@ class RandomAgent(Agent):
             raise AgentError("random agent needs a non-empty list of actions")
         if not hasattr(self, "rng"):
             self.reset(0, request.get("agent_id", ""))
-        return {"action": self.rng.choice(actions)}
+        return {"action": self.rng.choice(actions), "say": chat(self.config, request)}
 
 
 LINES = [(0, 1, 2), (3, 4, 5), (6, 7, 8), (0, 3, 6), (1, 4, 7), (2, 5, 8), (0, 4, 8), (2, 4, 6)]
@@ -72,4 +78,5 @@ class MinimaxOX(Agent):
         moves: List[int] = [i for i, c in enumerate(board) if c is None]
         scored = [(_score(board[:i] + (me,) + board[i + 1 :], me, other), i) for i in moves]
         best = max(s for s, _ in scored)
-        return {"action": self.rng.choice([i for s, i in scored if s == best])}
+        move = self.rng.choice([i for s, i in scored if s == best])
+        return {"action": move, "say": chat(self.config, request)}
