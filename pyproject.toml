@@ -1,0 +1,55 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+# NOTE: "agentplay" is a placeholder; the PyPI name is taken (ADR-0001).
+name = "agentplay"
+version = "0.0.1"
+description = "A framework for putting AI agents into worlds, letting them act and talk, and scoring and logging what happens."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "AgentPlay contributors" }]
+dependencies = ["jsonschema>=4.18", "pyyaml>=6.0"]
+
+[project.optional-dependencies]
+claude = ["anthropic"]
+openai = ["openai"]
+mcp = ["mcp"]
+dev = ["pytest>=8", "pytest-cov>=5", "mypy>=1.10", "ruff>=0.5", "types-PyYAML", "types-jsonschema", "pre-commit"]
+
+[project.scripts]
+agentplay = "agentplay.cli.main:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/agentplay"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+
+[tool.coverage.run]
+source = ["agentplay"]
+
+[tool.coverage.report]
+# Floor applies to core/ only (CI runs: coverage report --include='*/agentplay/core/*' --fail-under=90).
+show_missing = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "N"]
+
+[tool.ruff.lint.per-file-ignores]
+# Conformance tests are named after spec requirement IDs (e.g. test_PRO_001_...).
+"tests/conformance/*" = ["N802"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+files = ["src/agentplay"]
