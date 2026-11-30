@@ -71,7 +71,14 @@ def test_LOG_005_run_start_fields(tmp_path: Path) -> None:
     assert s["world"] == {"name": "ox", "version": "1"}
     assert [a["id"] for a in s["agents"]] == ["x", "o"]
     assert set(s["versions"]) == {"agentplaykit", "python", "platform"}
-    assert set(s["limits"]) == {"max_steps", "max_seconds", "max_cost_usd", "max_illegal"}
+    assert set(s["limits"]) == {
+        "max_steps",
+        "max_seconds",
+        "max_cost_usd",
+        "max_illegal",
+        "max_message_chars",
+        "max_messages_per_turn",
+    }
 
 
 def test_LOG_006_to_011_turn_events(tmp_path: Path) -> None:

@@ -75,7 +75,7 @@ def test_MSG_005_size_and_count_limits() -> None:
 def test_MSG_006_unknown_or_self_rejected_move_unaffected(tmp_path: Path) -> None:
     log = tmp_path / "r.jsonl"
     a = Scripted("inc", say=[msg("zed", "?"), msg("a", "me"), msg(["b", "a"], "mixed")])
-    run_episode(Duel({"goal": 2}), {"a": a, "b": Scripted()}, seed=1, log_path=log)
+    run_episode(Duel({"goal": 3}), {"a": a, "b": Scripted()}, seed=1, log_path=log)
     reasons = [d["reason"] for d in of_type(log, "message_dropped")[:3]]
     assert reasons == [
         'unknown recipient "zed"',
