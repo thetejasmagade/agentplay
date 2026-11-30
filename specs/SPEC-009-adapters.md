@@ -1,6 +1,6 @@
 # SPEC-009: Adapters
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Milestone:** M4
 - **Owners:** lead maintainer
 
@@ -78,3 +78,4 @@ agents:
 - 2026-11-30: Resolved the price-table question (user-supplied `price`, local endpoints free, no guessed prices); added ADP-017 to ADP-019.
 - 2026-11-30: ADP-019 passes the Request as a single `request` argument, since MCP tools declare fixed parameters.
 - 2026-11-30: ADP-015 refers to SEC-010 (minimal environment for agent programs).
+- 2026-11-30: Implemented in v0.1.0; every requirement has a test (PRO-004, PRO-011).

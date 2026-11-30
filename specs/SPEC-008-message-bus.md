@@ -1,6 +1,6 @@
 # SPEC-008: Message bus
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Milestone:** M3
 - **Owners:** lead maintainer
 
@@ -39,3 +39,4 @@ Let agents talk to each other while they play, with every message logged.
 - 2026-11-30: Initial draft.
 - 2026-11-30: Accepted by the lead maintainer.
 - 2026-11-30: Added MSG-010 to MSG-013 (no self-delivery, `message_dropped` and `notes`, configurable limits, simultaneous delivery); found while implementing M3.
+- 2026-11-30: Implemented in v0.1.0; every requirement has a test (PRO-004, PRO-011).

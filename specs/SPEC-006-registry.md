@@ -1,6 +1,6 @@
 # SPEC-006: Registry
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Milestone:** M2
 - **Owners:** lead maintainer
 
@@ -39,3 +39,4 @@ Let worlds, agents and evaluators be found by name, from this repo, from the use
 - 2026-11-30: Accepted by the lead maintainer.
 - 2026-11-30: Added REG-010 (how local names are declared) and REG-011 (bare `.py` references); found while implementing M2.
 - 2026-11-30: REG-011 covers evaluators (`Evaluator` base class, SPEC-010 EVL-011).
+- 2026-11-30: Implemented in v0.1.0; every requirement has a test (PRO-004, PRO-011).

@@ -1,6 +1,6 @@
 # SPEC-005: Scenario
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Milestone:** M2
 - **Owners:** lead maintainer
 
@@ -59,3 +59,4 @@ limits: {max_steps: 50}
 - 2026-11-30: SCN-005 gains the two message limits.
 - 2026-11-30: SCN-005 gains `max_tokens`.
 - 2026-11-30: SCN-006 requires a `.jsonl` log path (SEC-011).
+- 2026-11-30: Implemented in v0.1.0; every requirement has a test (PRO-004, PRO-011).

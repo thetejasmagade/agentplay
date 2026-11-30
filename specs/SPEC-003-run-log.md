@@ -1,6 +1,6 @@
 # SPEC-003: Run log
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Milestone:** M1
 - **Owners:** lead maintainer
 
@@ -63,3 +63,4 @@ The log is the product. Everything a viewer, evaluator or report needs MUST be i
 - 2026-11-30: Accepted by the lead maintainer.
 - 2026-11-30: Added LOG-019 (`message_dropped` event). Additive; `log_version` stays 1 before the first release.
 - 2026-11-30: Added LOG-020 (`warning`) and LOG-021 (usage `mode`/`estimated`, token limit). Additive.
+- 2026-11-30: Implemented in v0.1.0; every requirement has a test (PRO-004, PRO-011).

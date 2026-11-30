@@ -1,6 +1,6 @@
 # SPEC-001: Environment
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Milestone:** M1
 - **Owners:** lead maintainer
 
@@ -96,3 +96,4 @@ Illegal OX move result: `{"ok": false, "error": "cell 4 is taken; legal cells: [
 ## 7. Change log
 - 2026-11-30: Initial draft.
 - 2026-11-30: Accepted by the lead maintainer.
+- 2026-11-30: Implemented in v0.1.0; every requirement has a test (PRO-004, PRO-011).

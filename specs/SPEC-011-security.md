@@ -1,6 +1,6 @@
 # SPEC-011: Security
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Milestone:** M0, M6
 - **Owners:** lead maintainer
 
@@ -37,3 +37,4 @@ Define how AgentPlay handles secrets, logs and third-party plugin code.
 - 2026-11-30: Initial draft.
 - 2026-11-30: Accepted by the lead maintainer.
 - 2026-11-30: M6 security review: SEC-006 made concrete (`hooks`); added SEC-008 to SEC-013. See docs/security-review.md.
+- 2026-11-30: Implemented in v0.1.0; every requirement has a test (PRO-004, PRO-011).

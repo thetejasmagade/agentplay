@@ -1,6 +1,6 @@
 # SPEC-007: CLI
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Milestone:** M2 (`doctor` extended M5)
 - **Owners:** lead maintainer
 
@@ -40,3 +40,4 @@ error: unknown world "oxx" (scenario.yaml:world.use) -> did you mean "ox"? run `
 - 2026-11-30: Accepted by the lead maintainer.
 - 2026-11-30: Clarified that forfeits and limit stops exit 0, since the run completed.
 - 2026-11-30: CLI-009 detailed (`--world`, `--seeds`, output); added CLI-011 (`--runs` output).
+- 2026-11-30: Implemented in v0.1.0; every requirement has a test (PRO-004, PRO-011).

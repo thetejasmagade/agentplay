@@ -1,6 +1,6 @@
 # SPEC-000: Specification process
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Milestone:** M0
 - **Owners:** lead maintainer
 
@@ -40,3 +40,4 @@ Propose (issue) → write spec → review and accept → conformance tests first
 - 2026-11-30: Initial draft.
 - 2026-11-30: Accepted by the lead maintainer.
 - 2026-11-30: Added PRO-011 (spec-link check in CI).
+- 2026-11-30: Implemented in v0.1.0; every requirement has a test (PRO-004, PRO-011).

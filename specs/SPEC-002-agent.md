@@ -1,6 +1,6 @@
 # SPEC-002: Agent
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Milestone:** M1
 - **Owners:** lead maintainer
 
@@ -58,3 +58,4 @@ class Random(Agent):  # a scripted agent
 - 2026-11-30: Accepted by the lead maintainer.
 - 2026-11-30: Added AGT-012 (`notes` in the Request).
 - 2026-11-30: Added AGT-013 (`close`), AGT-014 (`secrets`), AGT-015 (`meta.retries`); found while implementing M4.
+- 2026-11-30: Implemented in v0.1.0; every requirement has a test (PRO-004, PRO-011).

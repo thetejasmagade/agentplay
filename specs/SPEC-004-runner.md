@@ -1,6 +1,6 @@
 # SPEC-004: Runner
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Milestone:** M1
 - **Owners:** lead maintainer
 
@@ -62,3 +62,4 @@ Define how an episode runs: turn order, limits, illegal moves, forfeits and erro
 - 2026-11-30: Added RUN-017 (`last_error` field), already implemented in M1.
 - 2026-11-30: Added RUN-018 (step numbers in simultaneous rounds).
 - 2026-11-30: Added RUN-019 (token cap for unknown cost), RUN-020 (retries logged), RUN-021 (agents closed).
+- 2026-11-30: Implemented in v0.1.0; every requirement has a test (PRO-004, PRO-011).

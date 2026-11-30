@@ -1,6 +1,6 @@
 # SPEC-010: Evaluators
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Milestone:** M5
 - **Owners:** lead maintainer
 
@@ -41,3 +41,4 @@ Score what happened using code outside the agent, and summarize many runs. Evalu
 - 2026-11-30: Initial draft.
 - 2026-11-30: Accepted by the lead maintainer.
 - 2026-11-30: Resolved the result-file question (`<log>.eval.json`); added EVL-011 to EVL-014; found while implementing M5.
+- 2026-11-30: Implemented in v0.1.0; every requirement has a test (PRO-004, PRO-011).
