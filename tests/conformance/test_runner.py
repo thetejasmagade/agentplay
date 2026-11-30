@@ -10,9 +10,9 @@ from typing import Any, Dict, List
 
 import pytest
 
-from agentplaykit.agents.scripted import MinimaxOX, RandomAgent
+from agentplaykit.agents.scripted import MinimaxTicTacToe, RandomAgent
 from agentplaykit.core import Agent, Limits, derive_seed, run_episode
-from agentplaykit.envs.ox import OX
+from agentplaykit.envs.tic_tac_toe import TicTacToe
 from agentplaykit.envs.rps import RPS
 
 from .helpers import Counter, Duel, Raising, Scripted, bad_output, events, last, provider_down
@@ -85,7 +85,7 @@ def test_RUN_004_derived_seeds(tmp_path: Path) -> None:
     assert derive_seed(1, "x") == derive_seed(1, "x")
     assert derive_seed(1, "x") != derive_seed(1, "o") != derive_seed(2, "x")
     log = tmp_path / "r.jsonl"
-    run_episode(OX(), {"x": RandomAgent(), "o": RandomAgent()}, seed=5, log_path=log)
+    run_episode(TicTacToe(), {"x": RandomAgent(), "o": RandomAgent()}, seed=5, log_path=log)
     seeds = {a["id"]: a["seed"] for a in events(log)[0]["agents"]}
     assert seeds == {"x": derive_seed(5, "x"), "o": derive_seed(5, "o")}
 
@@ -211,10 +211,10 @@ def test_RUN_016_agent_cannot_mutate_world(tmp_path: Path) -> None:
             request["actions"].clear()
             return {"action": 4}
 
-    w = OX()
+    w = TicTacToe()
     run_episode(
         w,
-        {"x": Vandal(), "o": MinimaxOX()},
+        {"x": Vandal(), "o": MinimaxTicTacToe()},
         seed=1,
         log_path=tmp_path / "r.jsonl",
         limits=Limits(max_steps=1),
@@ -226,8 +226,8 @@ def test_RUN_full_ox_game_minimax_never_loses(tmp_path: Path) -> None:
     results: List[Any] = []
     for seed in range(10):
         r = run_episode(
-            OX(),
-            {"x": RandomAgent(), "o": MinimaxOX()},
+            TicTacToe(),
+            {"x": RandomAgent(), "o": MinimaxTicTacToe()},
             seed=seed,
             log_path=tmp_path / f"{seed}.jsonl",
         )

@@ -1,7 +1,7 @@
 agentplay: 1
-name: ox-chat
+name: tic-tac-toe-chat
 seed: 7
-world: {use: ox}
+world: {use: tic-tac-toe}
 agents:
   - {id: x, use: scripted/minimax}
   - {id: o, use: scripted/random}

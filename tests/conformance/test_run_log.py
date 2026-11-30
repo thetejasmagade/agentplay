@@ -10,18 +10,20 @@ from typing import Any, Dict, List
 
 import pytest
 
-from agentplaykit.agents.scripted import MinimaxOX, RandomAgent
+from agentplaykit.agents.scripted import MinimaxTicTacToe, RandomAgent
 from agentplaykit.core import Limits, RunLogWriter, read_log, run_episode, validate_log
-from agentplaykit.envs.ox import OX
+from agentplaykit.envs.tic_tac_toe import TicTacToe
 
 from .helpers import Counter, Raising, Scripted, events, last, provider_down, raw_lines, types
 
-GOLDEN = Path(__file__).parent.parent / "golden" / "ox_minimax_vs_random_seed7.jsonl"
+GOLDEN = Path(__file__).parent.parent / "golden" / "tic_tac_toe_minimax_vs_random_seed7.jsonl"
 VOLATILE = {"ts", "run_id", "duration_s", "versions"}
 
 
 def ox_run(path: Path, seed: int = 7) -> Path:
-    run_episode(OX(), {"x": MinimaxOX(), "o": RandomAgent()}, seed=seed, log_path=path)
+    run_episode(
+        TicTacToe(), {"x": MinimaxTicTacToe(), "o": RandomAgent()}, seed=seed, log_path=path
+    )
     return path
 
 
@@ -68,7 +70,7 @@ def test_LOG_004_every_log_validates(tmp_path: Path) -> None:
 def test_LOG_005_run_start_fields(tmp_path: Path) -> None:
     s = events(ox_run(tmp_path / "r.jsonl"))[0]
     assert s["log_version"] == 1 and s["seed"] == 7
-    assert s["world"] == {"name": "ox", "version": "1"}
+    assert s["world"] == {"name": "tic-tac-toe", "version": "1"}
     assert [a["id"] for a in s["agents"]] == ["x", "o"]
     assert set(s["versions"]) == {"agentplaykit", "python", "platform"}
     assert set(s["limits"]) == {

@@ -15,7 +15,7 @@ from agentplaykit.scenario import load_scenario, run_scenario
 
 from .helpers import Counter, Duel, Scripted, events
 
-OX_CHAT = Path(__file__).resolve().parents[2] / "examples" / "ox-chat" / "scenario.yaml"
+OX_CHAT = Path(__file__).resolve().parents[2] / "examples" / "tic-tac-toe-chat" / "scenario.yaml"
 
 
 def msg(to: Any, text: str) -> Dict[str, Any]:

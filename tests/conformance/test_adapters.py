@@ -19,7 +19,7 @@ from agentplaykit.agents.openai_compat import OpenAICompatAgent
 from agentplaykit.agents.prompting import build_prompt, parse_text_reply
 from agentplaykit.agents.scripted import RandomAgent
 from agentplaykit.core import AgentError, Limits, ProviderError, read_log, run_episode
-from agentplaykit.envs.ox import OX
+from agentplaykit.envs.tic_tac_toe import TicTacToe
 from agentplaykit.registry import Registry
 from agentplaykit.scenario import load_scenario, run_scenario
 
@@ -40,7 +40,7 @@ OX_REQUEST: Dict[str, Any] = {
     "step": 0,
     "observation": {"board": [None] * 9, "you": "x", "turn": "x"},
     "actions": list(range(9)),
-    "rules": OX.rules,
+    "rules": TicTacToe.rules,
     "inbox": [],
     "notes": [],
     "last_error": None,
@@ -122,7 +122,7 @@ def test_ADP_004_openai_compat_plays_a_full_game_against_a_local_server(tmp_path
 
     log = tmp_path / "r.jsonl"
     with FakeServer(handler=handler) as srv:
-        r = run_episode(OX(), {"x": oc(srv.url), "o": RandomAgent()}, seed=1, log_path=log)
+        r = run_episode(TicTacToe(), {"x": oc(srv.url), "o": RandomAgent()}, seed=1, log_path=log)
     assert r.reason == "finished"
     u = [e for e in events(log) if e["type"] == "usage" and e["agent"] == "x"][0]
     assert u["model"] == "local-llm" and u["provider"] == "127.0.0.1" and u["mode"] == "text"
@@ -366,7 +366,7 @@ def test_ADP_004_command_agent_keeps_one_process(program: List[str], tmp_path: P
     """Covers ADP-004, AGT-013."""
     log = tmp_path / "r.jsonl"
     agent = CommandAgent({"command": program})
-    r = run_episode(OX(), {"x": agent, "o": RandomAgent()}, seed=4, log_path=log)
+    r = run_episode(TicTacToe(), {"x": agent, "o": RandomAgent()}, seed=4, log_path=log)
     assert r.reason == "finished"
     reasons = [e["reasoning"] for e in events(log) if e["type"] == "action" and e["agent"] == "x"]
     assert reasons[0].startswith("turn 1 seed ") and reasons[1].startswith("turn 2 ")
@@ -494,7 +494,7 @@ def test_RUN_021_agents_closed_even_on_world_error(tmp_path: Path) -> None:
 
 def test_M4_exit_same_scenario_scripted_or_model_by_one_line(tmp_path: Path) -> None:
     reg = Registry(entry_points=lambda g: [])
-    base = "agentplay: 1\nname: swap\nseed: 3\nworld: {use: ox}\nagents:\n  - {id: o, use: scripted/random}\n"
+    base = "agentplay: 1\nname: swap\nseed: 3\nworld: {use: tic-tac-toe}\nagents:\n  - {id: o, use: scripted/random}\n"
 
     def handler(req: Dict[str, Any]) -> Any:
         legal = json.loads(req["json"]["messages"][1]["content"])["legal_actions"]
@@ -569,16 +569,18 @@ def test_examples_command_agent_and_llm_scenario(
     out = tmp_path / "c.jsonl"
     assert main(["play", "examples/command-agent/scenario.yaml", "--out", str(out)]) == 0
     assert capsys.readouterr().out.startswith("finished")
-    assert main(["check", "examples/ox-llm/scenario.yaml"]) == 0
+    assert main(["check", "examples/tic-tac-toe-llm/scenario.yaml"]) == 0
 
 
 def test_ADP_013_scripted_bots_are_free_and_deterministic(tmp_path: Path) -> None:
-    from agentplaykit.agents.scripted import MinimaxOX
+    from agentplaykit.agents.scripted import MinimaxTicTacToe
 
     logs = []
     for i in range(2):
         path = tmp_path / f"{i}.jsonl"
-        run_episode(OX(), {"x": MinimaxOX(), "o": RandomAgent()}, seed=11, log_path=path)
+        run_episode(
+            TicTacToe(), {"x": MinimaxTicTacToe(), "o": RandomAgent()}, seed=11, log_path=path
+        )
         logs.append([e.get("action") for e in events(path) if e["type"] == "action"])
         assert read_log(path).events[-1]["total_cost_usd"] == 0
     assert logs[0] == logs[1]

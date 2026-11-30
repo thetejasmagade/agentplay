@@ -10,7 +10,7 @@ from typing import Any, Dict, List
 import jsonschema
 import pytest
 
-from agentplaykit.agents.scripted import MinimaxOX, RandomAgent
+from agentplaykit.agents.scripted import MinimaxTicTacToe, RandomAgent
 from agentplaykit.core import (
     Agent,
     Evaluator,
@@ -21,7 +21,7 @@ from agentplaykit.core import (
     run_episode,
     run_evaluators,
 )
-from agentplaykit.envs.ox import OX
+from agentplaykit.envs.tic_tac_toe import TicTacToe
 from agentplaykit.evals.judge import JudgeEvaluator
 from agentplaykit.evals.outcome import OutcomeChecker
 from agentplaykit.evals.summary import run_many
@@ -35,7 +35,7 @@ SCENARIO = """\
 agentplay: 1
 name: evals
 seed: 5
-world: {use: ox}
+world: {use: tic-tac-toe}
 agents:
   - {id: x, use: scripted/minimax}
   - {id: o, use: scripted/random}
@@ -51,7 +51,9 @@ def reg() -> Registry:
 
 def ox_log(tmp_path: Path, seed: int = 1, name: str = "r.jsonl") -> Path:
     path = tmp_path / name
-    run_episode(OX(), {"x": MinimaxOX(), "o": RandomAgent()}, seed=seed, log_path=path)
+    run_episode(
+        TicTacToe(), {"x": MinimaxTicTacToe(), "o": RandomAgent()}, seed=seed, log_path=path
+    )
     return path
 
 

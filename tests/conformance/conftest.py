@@ -7,14 +7,14 @@ import pytest
 
 from agentplaykit.core import Environment
 from agentplaykit.envs.blank import Blank
-from agentplaykit.envs.ox import OX
+from agentplaykit.envs.tic_tac_toe import TicTacToe
 from agentplaykit.envs.rps import RPS
 
 from .helpers import Counter, Duel
 
 # Every built-in world must pass the SPEC-001 conformance tests.
 WORLDS: List[Callable[[], Environment]] = [
-    OX,
+    TicTacToe,
     Blank,
     RPS,
     lambda: RPS({"rounds": 5}),
