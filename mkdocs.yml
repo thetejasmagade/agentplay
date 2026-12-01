@@ -34,6 +34,7 @@ nav:
   - Guides:
       - Scenarios: guides/scenarios.md
       - Real AI models: guides/models.md
+      - Watch and replay: guides/viewer.md
       - The run log: guides/run-log.md
       - Command line: guides/cli.md
       - Security: security-review.md

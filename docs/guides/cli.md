@@ -4,6 +4,9 @@
 | --- | --- |
 | `agentplaykit play [scenario]` | Run a scenario; with no argument, a built-in demo |
 | `agentplaykit play s.yaml --runs 20` | Run 20 seeds and print a summary |
+| `agentplaykit play s.yaml --live` | Run it and watch live in your browser |
+| `agentplaykit view run.jsonl` | Write and open a replay page (a `-summary.json` gives the summary page) |
+| `agentplaykit view --live run.jsonl` | Follow a run another process is writing |
 | `agentplaykit check s.yaml` | Report every problem in a scenario without running or importing code |
 | `agentplaykit env list` | List available worlds |
 | `agentplaykit test file.py [--world tic-tac-toe]` | Check a world or agent against the specs |
