@@ -1,0 +1,20 @@
+# An experiment: three players in every seating, under two illegal-move limits.
+# Each cell plays 10 seeds. Runs with no key:
+#   agentplaykit experiment plan examples/experiment/tic-tac-toe.yaml
+#   agentplaykit experiment run examples/experiment/tic-tac-toe.yaml --workers 4
+#   agentplaykit report runs/tic-tac-toe-players
+# Add models as entrants, for example:
+#   - {name: qwen-3b, use: ollama, config: {model: "qwen2.5:3b"}, wrap: [format_hints]}
+agentplay: 1
+experiment: tic-tac-toe-players
+description: Minimax, random and random-with-memory in every seating.
+scenarios: [../tic-tac-toe-chat/scenario.yaml]
+entrants:
+  - {name: minimax, use: scripted/minimax}
+  - {name: random, use: scripted/random}
+  - {name: random+memory, use: scripted/random, wrap: [memory]}
+seating: all
+vary:
+  limits.max_illegal: [3, 5]
+seeds: 10
+max_total_cost_usd: 1.00

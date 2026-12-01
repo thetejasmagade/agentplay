@@ -189,12 +189,39 @@ def _summary_logs(path: Path) -> List[Path]:
     return out
 
 
+MANIFEST = "experiment.json"  # SPEC-019
+
+
+def _manifest(folder: Path) -> Dict[str, Any]:
+    try:
+        data = json.loads((folder / MANIFEST).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        raise ReportError(folder / MANIFEST, "not a readable experiment manifest") from None
+    if not isinstance(data, dict) or not isinstance(data.get("runs"), list):
+        raise ReportError(folder / MANIFEST, "not an experiment manifest: it has no runs")
+    return data
+
+
+def _experiment_logs(folder: Path) -> List[Path]:
+    """The logs an experiment's manifest lists as played, in every cell's folder (RPT-022)."""
+    out = []
+    for run in _manifest(folder)["runs"]:
+        log = run.get("log") if isinstance(run, dict) else None
+        played = run.get("state") in ("done", "failed")
+        if played and isinstance(log, str) and (folder / log).is_file():
+            out.append(folder / log)
+    return out
+
+
 def collect_logs(paths: Sequence[PathLike]) -> List[Path]:
-    """Logs named directly, listed in summaries, or directly inside folders (RPT-008)."""
+    """Logs named directly, listed in summaries, directly inside folders (RPT-008), or listed
+    by an experiment manifest in the folder (RPT-022)."""
     found: Dict[str, Path] = {}
     for raw in paths:
         p = Path(raw)
-        if p.is_dir():
+        if p.is_dir() and (p / MANIFEST).is_file():
+            candidates = _experiment_logs(p)  # RPT-022
+        elif p.is_dir():
             candidates = sorted(p.glob("*.jsonl"))
         elif p.is_file() and p.suffix == ".json":
             candidates = _summary_logs(p)
@@ -582,7 +609,11 @@ def build_report(paths: Sequence[PathLike], out_dir: Optional[PathLike] = None) 
             ", ".join(str(p) for p in paths),
             "no readable run logs: " + "; ".join(f"{s['log']}: {s['reason']}" for s in skipped),
         )
-    return _assemble(runs, skipped)
+    report = _assemble(runs, skipped)
+    experiments = experiment_sections(paths, runs)
+    if experiments:
+        report["experiments"] = experiments
+    return report
 
 
 def _load_runs(logs: Sequence[Path], base: Path) -> Tuple[List[_Run], List[Dict[str, str]]]:
@@ -618,6 +649,59 @@ def _assemble(runs: List[_Run], skipped: List[Dict[str, str]]) -> Dict[str, Any]
     }
 
 
+def experiment_sections(paths: Sequence[PathLike], runs: List[_Run]) -> List[Dict[str, Any]]:
+    """For each experiment folder among `paths`: each varied setting's values, with each
+    competitor's results per world, computed as the rest of the report (RPT-022, EXP-011)."""
+    sections = []
+    by_path = {os.path.normcase(str(r.path.resolve())): r for r in runs if r.path is not None}
+    for raw in paths:
+        folder = Path(raw)
+        if not (folder.is_dir() and (folder / MANIFEST).is_file()):
+            continue
+        manifest = _manifest(folder)
+        cells = {c["id"]: c for c in manifest.get("cells") or [] if isinstance(c, dict)}
+        cell_of: Dict[int, Dict[str, Any]] = {}
+        for run in manifest["runs"]:
+            key = os.path.normcase(str((folder / str(run.get("log", ""))).resolve()))
+            if key in by_path and run.get("cell") in cells:
+                cell_of[id(by_path[key])] = cells[run["cell"]]
+        mine = [r for r in runs if id(r) in cell_of]
+        settings = []
+        for setting, values in (manifest.get("vary") or {}).items():
+            rows = []
+            for value in values:
+                subset = [r for r in mine if cell_of[id(r)].get("vary", {}).get(setting) == value]
+                worlds = []
+                for w in _assemble(subset, [])["worlds"] if subset else []:
+                    competitors = [
+                        {
+                            "key": c["key"],
+                            "runs": c["runs"],
+                            "rating": c["rating"],
+                            "provisional": c["provisional"],
+                            "score_rate": c["score_rate"],
+                            "pass_rate": pooled_pass_rate(c),
+                            "cost_mean_usd": c["cost_usd"]["mean"],
+                            "steps_mean": c["steps_mean"],
+                        }
+                        for c in w["competitors"]
+                    ]
+                    worlds.append(
+                        {"world": w["world"], "solo": w["solo"], "competitors": competitors}
+                    )
+                rows.append({"value": value, "runs": len(subset), "worlds": worlds})
+            settings.append({"setting": setting, "values": rows})
+        sections.append(
+            {
+                "name": str(manifest.get("experiment", folder.name)),
+                "runs": len(mine),
+                "cells": len(cells),
+                "settings": settings,
+            }
+        )
+    return sections
+
+
 def write_report(
     paths: Sequence[PathLike], out: Optional[PathLike] = None, *, pages: bool = True
 ) -> Path:
@@ -647,6 +731,9 @@ def write_report(
             write_run_page(r.path, folder / name)
             r.page = name
     report = _assemble(runs, skipped)
+    experiments = experiment_sections(paths, runs)
+    if experiments:
+        report["experiments"] = experiments
     with (folder / "report.json").open("w", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
     with (folder / "report.html").open("w", encoding="utf-8", newline="\n") as f:

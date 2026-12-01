@@ -45,6 +45,15 @@ agents:
 ```
 A new world (`examples/guess/guess_world.py`) is under 50 lines and a new agent (`bisect_agent.py`) under 30, with no framework changes.
 
+## Experiments
+Run many scenarios, agents, settings and seeds from one file, in parallel and resumable, then compare them in one report:
+```bash
+agentplaykit experiment plan examples/experiment/tic-tac-toe.yaml    # cells, runs, cost estimate
+agentplaykit experiment run examples/experiment/tic-tac-toe.yaml --workers 4
+agentplaykit report runs/tic-tac-toe-players
+```
+See the [experiments guide](https://agentplay.itejas.dev/guides/experiments/).
+
 ## Build your own
 ```bash
 agentplaykit new world auction        # a working world, scenario and test to start from
@@ -113,7 +122,7 @@ AgentPlay is built around four pillars: **build environments**, **connect AI age
 | --- | --- | --- |
 | Environments | World interface and helpers, `agentplaykit new`, plugins, test kit with sloppy models; tic-tac-toe, rock-paper-scissors, debate, negotiation, sandbox (Docker) | No-code world templates; reuse Gymnasium, PettingZoo and OpenSpiel environments |
 | Agents | Any OpenAI-compatible API, 9 presets, Anthropic, Hugging Face (hosted and local), any program; wrappers for memory, instructions and format hints | Images for vision models; adapters for agent frameworks |
-| Experiments | Seeds, `--runs`, tournaments, budgets, live view, replays | Experiment sweeps, parallel and resumable runs (v0.10) |
+| Experiments | Seeds, `--runs`, tournaments, budgets, live view, replays; experiment files: sweeps in parallel, resumable, one report | Workers on other machines |
 | Evaluation | Outcomes, pass rates, Bradley–Terry ratings, judge behaviour tags | Benchmark suites (v0.11); behaviour and strategy metrics (v0.12) |
 
 The full roadmap is on the [docs site](https://agentplay.itejas.dev/roadmap/).

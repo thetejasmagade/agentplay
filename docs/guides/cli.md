@@ -9,6 +9,7 @@
 | `agentplaykit view --live run.jsonl` | Follow a run another process is writing |
 | `agentplaykit play arena.yaml` | Play a tournament (a scenario with `tournament:`), then write the report |
 | `agentplaykit report runs/` | Compare agents across logs, summaries or folders: leaderboard, ratings, costs |
+| `agentplaykit experiment plan\|run\|status ...` | Plan, run (`--workers N`, `--fresh`, `--stop-on-error`) or check on an experiment file |
 | `agentplaykit sandbox prune` | Remove leftover sandbox containers (only AgentPlay's) |
 | `agentplaykit check s.yaml` | Report every problem in a scenario without running or importing code |
 | `agentplaykit env list` | List available worlds |

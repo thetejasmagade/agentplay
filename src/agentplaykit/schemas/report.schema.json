@@ -44,6 +44,134 @@
       "items": {
         "$ref": "#/$defs/world"
       }
+    },
+    "experiments": {
+      "type": "array",
+      "description": "one section per experiment folder reported (RPT-022, SPEC-019 EXP-011)",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "runs",
+          "cells",
+          "settings"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "integer"
+          },
+          "cells": {
+            "type": "integer"
+          },
+          "settings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "setting",
+                "values"
+              ],
+              "properties": {
+                "setting": {
+                  "type": "string"
+                },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "value",
+                      "runs",
+                      "worlds"
+                    ],
+                    "properties": {
+                      "value": {},
+                      "runs": {
+                        "type": "integer"
+                      },
+                      "worlds": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "world",
+                            "solo",
+                            "competitors"
+                          ],
+                          "properties": {
+                            "world": {
+                              "type": "object"
+                            },
+                            "solo": {
+                              "type": "boolean"
+                            },
+                            "competitors": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "key",
+                                  "runs",
+                                  "rating",
+                                  "provisional",
+                                  "score_rate",
+                                  "pass_rate",
+                                  "cost_mean_usd",
+                                  "steps_mean"
+                                ],
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "runs": {
+                                    "type": "integer"
+                                  },
+                                  "rating": {
+                                    "$ref": "#/$defs/interval"
+                                  },
+                                  "provisional": {
+                                    "type": "boolean"
+                                  },
+                                  "score_rate": {
+                                    "$ref": "#/$defs/interval"
+                                  },
+                                  "pass_rate": {
+                                    "$ref": "#/$defs/interval"
+                                  },
+                                  "cost_mean_usd": {
+                                    "type": [
+                                      "number",
+                                      "null"
+                                    ]
+                                  },
+                                  "steps_mean": {
+                                    "type": [
+                                      "number",
+                                      "null"
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "$defs": {

@@ -6,6 +6,24 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-01
+
+"Experiments": many runs from one file.
+
+### Added
+- **Experiments** (SPEC-019, ADR-0011): one file lists scenarios, entrants, seatings (`fixed`,
+  `all`, `each`), settings to `vary` and seeds. `agentplaykit experiment plan` shows the cells,
+  runs and a cost estimate; `experiment run --workers N` plays them in parallel processes, with
+  at most `max_parallel_per_provider` games per hosted provider and a `max_total_cost_usd`
+  budget; `experiment status` shows progress. Every run plays exactly as `play` would.
+- Experiments resume: `experiment.json` (the manifest) is saved after every run, Ctrl+C keeps it
+  valid, finished runs are skipped next time, and changed cells go to new folders. The manifest
+  records file and scenario hashes, versions and the models that answered.
+- `agentplaykit report <experiment folder>` reads the logs from the manifest and adds an
+  experiment section with each varied setting's results per competitor (RPT-022).
+- `agentplaykit check` also validates experiment files.
+- `examples/experiment/tic-tac-toe.yaml`.
+
 ## [0.9.0] - 2026-12-01
 
 "Build your own": tools for making worlds and agents with less code.
