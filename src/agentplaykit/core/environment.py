@@ -31,6 +31,7 @@ class Environment(abc.ABC):
     rules: str = ""
     simultaneous: bool = False
     chat: bool = True  # SPEC-008 MSG-008: False rejects all messages
+    view: Optional[Dict[str, Any]] = None  # ENV-019: drawing hint for viewers (SPEC-012)
 
     def __init__(self, config: Optional[Dict[str, Any]] = None) -> None:
         self.config: Dict[str, Any] = dict(config or {})
@@ -101,11 +102,14 @@ class Environment(abc.ABC):
         return {"winners": others, "scores": {a: 0.0 if a == agent else 1.0 for a in self.agents()}}
 
     def describe(self) -> Dict[str, Any]:
-        """Name, version, rules text and turn mode (ENV-017)."""
-        return {
+        """Name, version, rules text, turn mode (ENV-017) and optional view hint (ENV-019)."""
+        description: Dict[str, Any] = {
             "name": self.name,
             "version": self.version,
             "rules": self.rules,
             "simultaneous": self.simultaneous,
             "chat": self.chat,
         }
+        if self.view is not None:
+            description["view"] = dict(self.view)
+        return description

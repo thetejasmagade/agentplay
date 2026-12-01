@@ -19,6 +19,7 @@ def winner(board: List[Optional[str]]) -> Optional[str]:
 
 class TicTacToe(Environment):
     name = "tic-tac-toe"
+    view = {"type": "grid", "key": "board", "rows": 3, "cols": 3}  # how viewers draw it
     version = "1"
     rules = (
         "Tic-tac-toe on a 3x3 board. Cells are numbered 0-8, left to right, top to bottom. "

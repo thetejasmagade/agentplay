@@ -8,6 +8,7 @@ Exit codes: 0 success (the run ended and its log was written), 1 run problem
 from __future__ import annotations
 
 import argparse
+import contextlib
 import importlib
 import os
 import pkgutil
@@ -16,7 +17,7 @@ import tempfile
 import traceback
 from importlib import metadata
 from pathlib import Path
-from typing import List, Optional
+from typing import Any, List, Optional
 
 from agentplaykit import __version__
 
@@ -34,7 +35,7 @@ def _err(message: str) -> None:
 
 
 def cmd_play(args: argparse.Namespace) -> int:
-    from agentplaykit.scenario import load_scenario, load_scenario_text, run_scenario
+    from agentplaykit.scenario import load_scenario, load_scenario_text
 
     if args.scenario:
         scenario = load_scenario(args.scenario)
@@ -51,12 +52,70 @@ def cmd_play(args: argparse.Namespace) -> int:
         scenario.limits["max_steps"] = args.max_steps
     if args.max_cost is not None:
         scenario.limits["max_cost_usd"] = args.max_cost
-    if args.runs is not None and args.runs > 1:
+    many = args.runs is not None and args.runs > 1
+    out_dir = Path(args.out or "runs")
+    if many:
+        logs = [out_dir / f"{scenario.name}-{scenario.seed + i}.jsonl" for i in range(args.runs)]
+        summary_path: Optional[Path] = out_dir / f"{scenario.name}-summary.json"
+    else:
+        logs = [Path(scenario.log_path or f"runs/{scenario.name}-{scenario.seed}.jsonl")]
+        summary_path = None
+    live = _start_live(logs, summary_path, args) if args.live else None
+    try:
+        code = _play(scenario, args, many, out_dir)
+        if live is not None:
+            _finish_live(live, logs, summary_path)
+        return code
+    finally:
+        if live is not None:
+            live.stop()
+
+
+def _start_live(logs: List[Path], summary: Optional[Path], args: argparse.Namespace) -> Any:
+    """Start the live page before the first turn (VWR-019)."""
+    from agentplaykit.viewer.live import LiveServer
+
+    # These files are about to be rewritten; remove old copies so the page never shows a
+    # previous run. Only .jsonl logs and the summary are ever removed.
+    for path in [*logs, *([summary] if summary else [])]:
+        if path.suffix in (".jsonl", ".json") and path.is_file():
+            path.unlink()
+    live = LiveServer(logs, summary=summary)
+    url = live.start()
+    print(f"live: {url}", flush=True)
+    if not args.no_open:
+        _open_in_browser(url)
+    return live
+
+
+def _finish_live(live: Any, logs: List[Path], summary: Optional[Path]) -> None:
+    """Wait for the page to get the end of the run, then write the static page(s) (VWR-022)."""
+    from agentplaykit.viewer import write_run_page, write_summary_pages
+
+    print("live: run finished; waiting for the page to catch up (Ctrl+C to stop)", flush=True)
+    with contextlib.suppress(KeyboardInterrupt):
+        live.wait_until_done()
+    if summary is not None and summary.is_file():
+        print(f"page -> {write_summary_pages(summary)}")
+    elif logs and logs[0].is_file():
+        print(f"page -> {write_run_page(logs[0])}")
+
+
+def _open_in_browser(target: str) -> None:
+    import webbrowser
+
+    with contextlib.suppress(Exception):  # a missing browser must not fail the command
+        webbrowser.open(target)
+
+
+def _play(scenario: Any, args: argparse.Namespace, many: bool, out_dir: Path) -> int:
+    from agentplaykit.scenario import run_scenario
+
+    if many:
         from agentplaykit.evals.summary import format_summary, run_many
 
-        out_dir = args.out or "runs"
         summary = run_many(scenario, args.runs, out_dir=out_dir)
-        print(format_summary(summary, str(Path(out_dir) / f"{scenario.name}-summary.json")))
+        print(format_summary(summary, str(out_dir / f"{scenario.name}-summary.json")))
         failed = {"world_error", "aborted"} & set(summary["reasons"])
         return EXIT_RUN if failed else EXIT_OK
 
@@ -84,6 +143,41 @@ def cmd_play(args: argparse.Namespace) -> int:
     if result.reason in ("world_error", "aborted"):
         _err(f"error: {result.error} ({result.log_path}) -> see the log for details")
         return EXIT_RUN
+    return EXIT_OK
+
+
+def cmd_view(args: argparse.Namespace) -> int:
+    """Write and open a replay page, or follow a running log live (SPEC-012, CLI-013)."""
+    from agentplaykit.viewer import ViewerError, is_summary, write_run_page, write_summary_pages
+
+    path = Path(args.path)
+    if args.live:
+        if is_summary(path):
+            raise ViewerError(
+                path,
+                "live mode follows a run log, not a summary",
+                "give the .jsonl log of a running game",
+            )
+        from agentplaykit.viewer.live import LiveServer
+
+        live = LiveServer([path])
+        url = live.start()
+        print(f"live: {url} (Ctrl+C to stop)", flush=True)
+        if not args.no_open:
+            _open_in_browser(url)
+        try:
+            live.wait_until_done()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            live.stop()
+        return EXIT_OK
+    page = (
+        write_summary_pages(path, args.out) if is_summary(path) else write_run_page(path, args.out)
+    )
+    print(f"page -> {page}")
+    if not args.no_open:
+        _open_in_browser(page.resolve().as_uri())
     return EXIT_OK
 
 
@@ -223,6 +317,18 @@ def build_parser() -> argparse.ArgumentParser:
     )
     play.set_defaults(func=cmd_play)
 
+    play.add_argument("--live", action="store_true", help="watch the run live in your browser")
+    play.add_argument("--no-open", action="store_true", help="with --live: print the address only")
+
+    view = sub.add_parser("view", help="replay a run log or summary in your browser")
+    view.add_argument("path", help="a run log (.jsonl) or a summary (-summary.json)")
+    view.add_argument("--out", help="where to write the page (default: next to the input, .html)")
+    view.add_argument("--no-open", action="store_true", help="write the page without opening it")
+    view.add_argument(
+        "--live", action="store_true", help="follow a log that is still being written"
+    )
+    view.set_defaults(func=cmd_view)
+
     check = sub.add_parser("check", help="validate a scenario without running or importing code")
     check.add_argument("scenario", help="scenario YAML file")
     check.set_defaults(func=cmd_check)
@@ -264,6 +370,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 def _main(argv: Optional[List[str]] = None) -> int:
     from agentplaykit.registry import RegistryError
     from agentplaykit.scenario import ScenarioError
+    from agentplaykit.viewer import ViewerError
 
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -282,6 +389,11 @@ def _main(argv: Optional[List[str]] = None) -> int:
             traceback.print_exc()
         for problem in exc.problems:
             _err(str(problem))
+        return EXIT_USAGE
+    except ViewerError as exc:
+        if args.debug:
+            traceback.print_exc()
+        _err(str(exc))
         return EXIT_USAGE
     except RegistryError as exc:
         if args.debug:
