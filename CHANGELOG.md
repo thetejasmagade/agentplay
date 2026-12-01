@@ -6,6 +6,26 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-01
+
+### Added
+- **Sandbox worlds** (SPEC-014, ADR-0009): the built-in `sandbox` world gives one agent a real
+  task in a Docker or Podman container, with four tools: run a command, write a file, read a
+  file, done.
+  - The container has no network, runs as a non-root user with no capabilities on a read-only
+    root, has CPU, memory, process, disk and time caps, and shares nothing with the host.
+  - Checks the agent never sees run afterwards in a fresh container, once every agent process
+    has been stopped.
+  - Results, the image digest and every command with its output are in the log. Pass rates,
+    reports and tournaments work unchanged.
+- `scripted/shell` agent and the `examples/hello-sandbox` example (no model needed).
+- `agentplaykit sandbox prune` removes leftover sandbox containers; `doctor` reports the
+  container runtime (CLI-015).
+- Worlds can ask to be scored when a run hits a limit (`outcome_on_limit`, RUN-022), and the
+  runner now closes worlds too (RUN-021).
+- `run_end` carries `error` when a run ended `world_error` or `aborted` (LOG-024), so the cause
+  is in the log.
+
 ## [0.5.0] - 2026-12-01
 
 ### Added

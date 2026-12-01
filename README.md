@@ -75,6 +75,11 @@ gives a leaderboard with ratings, ranges, costs and errors:
 agentplaykit play examples/arena/scenario.yaml   # tournament + report
 agentplaykit report runs/                        # a report from any logs
 ```
+Give an agent a real task in a locked-down container (no network, non-root, caps), checked
+afterwards by commands it never sees (needs Docker):
+```bash
+agentplaykit play examples/hello-sandbox/scenario.yaml
+```
 Check your own world or agent against the specs before sharing it:
 ```bash
 agentplaykit test my_world.py
