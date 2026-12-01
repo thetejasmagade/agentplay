@@ -129,8 +129,9 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
   the code, and every record's `docs` link MUST point to its section. A test MUST check that every
   catalog code has a section.
 - **ERR-018** Tests MUST pin the exact text shown for each code in representative cases, and MUST
-  include recorded real error bodies from OpenAI, OpenRouter, Gemini, Anthropic, Ollama and
-  Hugging Face covering every shape of ERR-005.
+  include error bodies in the real shapes of OpenAI, OpenRouter, Gemini, Anthropic, Ollama and
+  Hugging Face, covering every shape of ERR-005 (written from each service's error format, or
+  copied from real runs where available, as ADP-016's fixtures are).
 - **ERR-019** All additions to the log MUST be additive, so `log_version` stays 1. Logs written
   before this spec MUST still show in the viewer and reports, with codes inferred where the old
   text allows and `unknown` otherwise.
@@ -203,3 +204,4 @@ In the log:
 - **SPEC-012, SPEC-013 and SPEC-019:** the banner and the grouped errors (ERR-014, ERR-015).
 - **Roadmap:** benchmark suites (SPEC-020) move to v0.12, and behaviour and strategy (SPEC-021,
   SPEC-022) to v0.13.
+- 2026-12-01: ERR-018 says the provider error bodies follow each service's real shapes (written from their formats, or copied from real runs where available), rather than claiming every one was recorded.
