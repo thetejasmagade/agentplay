@@ -51,7 +51,10 @@ every change.
 Each release starts with a spec, as every part of AgentPlay does. The order may change with
 feedback.
 
-**v0.9: Build your own** (environments and agents)
+**v0.9: Build your own** (environments and agents) · draft specs:
+[SPEC-016 agent wrappers](specs/SPEC-016-agent-wrappers.md),
+[SPEC-017 world helpers](specs/SPEC-017-world-helpers.md),
+[SPEC-018 starters and the sloppy model](specs/SPEC-018-scaffolding-and-sloppy-model.md)
 
 - Agent wrappers: add memory, a persona or format hints to any agent with `wrap:` in a scenario.
 - World helpers: turn-based play and text moves, so a new world takes about 20 lines.
@@ -59,19 +62,23 @@ feedback.
 - A "sloppy model" test double that makes the mistakes small models make, to test worlds with.
 - Debate and negotiation example worlds, built with the helpers.
 
-**v0.10: Experiments** (run experiments)
+**v0.10: Experiments** (run experiments) · draft spec:
+[SPEC-019 experiments](specs/SPEC-019-experiments.md)
 
 - One experiment file: models × worlds × settings × seeds.
 - Parallel and resumable runs, and a cost estimate before starting.
 - One report for the whole experiment.
 
-**v0.11: Benchmarks** (evaluate intelligence)
+**v0.11: Benchmarks** (evaluate intelligence) · draft spec:
+[SPEC-020 benchmark suites](specs/SPEC-020-benchmark-suites.md)
 
 - Versioned benchmark suites: a fixed set of worlds, seeds and limits with a combined score and
   confidence intervals.
 - Leaderboards published as static pages, for example on a Hugging Face Space.
 
-**v0.12: Behaviour and strategy** (evaluate strategy and behaviour)
+**v0.12: Behaviour and strategy** (evaluate strategy and behaviour) · draft specs:
+[SPEC-021 behaviour metrics](specs/SPEC-021-behaviour-metrics.md),
+[SPEC-022 strategy analysis](specs/SPEC-022-strategy-analysis.md)
 
 - Behaviour metrics computed from logs: whether what an agent says matches what it does,
   rule-following and consistency.
