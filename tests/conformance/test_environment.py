@@ -212,7 +212,10 @@ FORBIDDEN_IMPORTS = {"socket", "urllib", "http", "requests", "logging", "subproc
 def test_ENV_018_worlds_do_not_touch_files_or_network() -> None:
     import agentplaykit.envs as envs
 
+    sandbox = {"sandbox.py", "container.py"}  # the ENV-018 exception (SPEC-014)
     for path in Path(envs.__file__).parent.rglob("*.py"):
+        if path.name in sandbox:
+            continue
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if isinstance(node, ast.Call) and getattr(node.func, "id", None) == "open":
