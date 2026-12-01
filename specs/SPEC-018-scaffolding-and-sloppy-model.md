@@ -1,6 +1,6 @@
 # SPEC-018: Starters and the sloppy model
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Milestone:** v0.9 "Build your own"
 - **Owners:** lead maintainer
 
@@ -97,6 +97,7 @@ def test_debate_survives_small_model_mistakes():
 
 ## 7. Change log
 - 2026-12-01: Initial draft.
+- 2026-12-01: Accepted by the lead maintainer for v0.9.
 
 ## Changes to other specs on acceptance
 - **SPEC-007, new CLI-017:** `agentplaykit new world|agent|wrapper` and `test --sloppy`.

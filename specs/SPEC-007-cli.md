@@ -26,6 +26,7 @@ Commands users run: `play`, `check`, `env list`, `doctor` (and `--runs N` in M5)
 - **CLI-014** `agentplaykit report <path>... [--out DIR] [--no-open] [--no-pages]` MUST behave as SPEC-013 RPT-008, RPT-009 and RPT-019; `agentplaykit play` on a tournament scenario MUST behave as RPT-004 to RPT-007.
 - **CLI-015** `agentplaykit sandbox prune` MUST behave as SPEC-014 SBX-018, and `doctor` MUST report the container runtime as SBX-017 describes, without failing when there is none (sandbox worlds are optional).
 - **CLI-016** `doctor` MUST report the Hugging Face extra, PyTorch and the available devices as SPEC-015 HFM-014 describes, without failing when they are missing, and loading a Hub model MUST print the download notice of HFM-011.
+- **CLI-017** `agentplaykit new world|agent|wrapper <name> [--dir DIR]` MUST write a working starter as SPEC-018 SCF-001 to SCF-006 describe, and `agentplaykit test <file> --sloppy` MUST report how a world copes with small-model mistakes (SCF-010).
 - **CLI-010** Output MUST work without color or TTY; color is optional.
 
 ## 4. Acceptance criteria
@@ -53,3 +54,4 @@ error: unknown world "tic-tac-tow" (scenario.yaml:world.use) -> did you mean "ti
 - 2026-12-01: Added CLI-015 (`sandbox prune`, doctor runtime lines), with SPEC-014.
 - 2026-12-01: Added CLI-016 (doctor lines for the `hf` extra, download notice), with SPEC-015.
 - 2026-12-01: CLI-009 checks text-move worlds, with SPEC-017.
+- 2026-12-01: Added CLI-017 (`new`, `test --sloppy`), with SPEC-018.
