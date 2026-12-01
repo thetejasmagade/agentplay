@@ -80,3 +80,24 @@ class MinimaxTicTacToe(Agent):
         best = max(s for s, _ in scored)
         move = self.rng.choice([i for s, i in scored if s == best])
         return {"action": move, "say": chat(self.config, request)}
+
+
+class ShellAgent(Agent):
+    """Sends the tool actions in config `actions`, in order, then `{"tool": "done"}`.
+
+    For sandbox tests and demos (SPEC-014 SBX-019): free, no model needed.
+    """
+
+    kind = "scripted"
+
+    def reset(self, seed: int, agent_id: str) -> None:
+        self.index = 0
+
+    def act(self, request: Dict[str, Any]) -> Dict[str, Any]:
+        planned = self.config.get("actions") or []
+        if not isinstance(planned, list):
+            raise AgentError('scripted/shell needs "actions": a list of tool actions')
+        index = getattr(self, "index", 0)
+        self.index = index + 1
+        action = planned[index] if index < len(planned) else {"tool": "done"}
+        return {"action": action}

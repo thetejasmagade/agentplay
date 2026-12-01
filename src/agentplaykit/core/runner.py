@@ -234,7 +234,8 @@ class _Episode:
                 return self.finish("finished", self.call("outcome"), start)
             reason = self.limit_reached(start)
             if reason:
-                return self.finish(reason, None, start)
+                outcome = self.call("outcome") if desc.get("outcome_on_limit") else None  # RUN-022
+                return self.finish(reason, outcome, start)
 
             to_act: List[str] = self.call("to_act")
             round_step = self.steps
@@ -403,6 +404,7 @@ class _Episode:
                     "steps": self.steps,
                     "total_cost_usd": round(self.total_cost, 10),
                     "duration_s": round(max(0.0, self.monotonic() - start), 6),
+                    **({"error": error} if error and reason in ("world_error", "aborted") else {}),
                 },
             )
         return RunResult(reason, outcome, self.steps, self.total_cost, self.log.path, error)
@@ -441,6 +443,10 @@ def run_episode(
                 result.error = redact(result.error, [s for s in redact_list if s])  # SEC-002
             return result
         finally:
+            close_world = getattr(world, "close", None)  # RUN-021: the world too
+            if callable(close_world):
+                with contextlib.suppress(Exception):
+                    close_world()
             for agent in agents.values():  # RUN-021: always close, even on errors
                 close = getattr(agent, "close", None)
                 if callable(close):

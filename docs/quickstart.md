@@ -117,4 +117,7 @@ agentplaykit play examples/arena/scenario.yaml
 
 See [Compare agents](guides/reports.md).
 
+With Docker installed, agents can also do real tasks in a locked-down container:
+`agentplaykit play examples/hello-sandbox/scenario.yaml`. See [Sandbox tasks](guides/sandbox.md).
+
 Next: [write a world](tutorials/write-a-world.md) or [write an agent](tutorials/write-an-agent.md).

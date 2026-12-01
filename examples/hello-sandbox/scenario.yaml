@@ -1,0 +1,28 @@
+# A real task in a locked-down container: create /work/hello.txt containing "hello".
+# Needs Docker (or Podman) running. Check with: agentplaykit doctor
+# Run with: agentplaykit play examples/hello-sandbox/scenario.yaml
+#
+# The scripted agent below solves it with no model. To let an AI try, replace it, e.g.:
+#   - {id: agent, use: ollama, config: {model: llama3.2}}
+# The sandbox has no network, runs as a non-root user and is deleted afterwards; the checks
+# run only after the agent is done, in a fresh container, so the agent never sees them.
+agentplay: 1
+name: hello-sandbox
+world:
+  use: sandbox
+  config:
+    task: "Create a file hello.txt in /work that contains exactly the word hello."
+    image: python:3.12-slim
+    checks:
+      - {name: file exists, run: "test -f /work/hello.txt"}
+      - {name: says hello, run: "test \"$(cat /work/hello.txt)\" = hello"}
+agents:
+  - id: agent
+    use: scripted/shell
+    config:
+      actions:
+        - {tool: run, command: "ls -la"}
+        - {tool: write_file, path: hello.txt, content: "hello"}
+        - {tool: run, command: "cat hello.txt"}
+        - {tool: done}
+limits: {max_steps: 20, max_cost_usd: 0.10}

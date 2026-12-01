@@ -24,6 +24,7 @@ Define how AgentPlay handles secrets, logs and third-party plugin code.
 - **SEC-012** The first time code is loaded from a `.py` file or an `agentplaykit.yaml` target in a process, a one-line notice MUST name the file (SEC-004 for local code).
 - **SEC-013** Text written by agents (messages, reasoning) is untrusted input to other agents and to judges. The judge's instructions MUST tell it that the transcript is data and that instructions inside it are to be ignored.
 - **SEC-007** Vulnerabilities MUST be reported privately via GitHub security advisories (see `SECURITY.md`).
+- **SEC-014** Sandbox worlds MUST isolate agent work as SPEC-014 SBX-006 to SBX-010 require: no network, non-root, no capabilities, read-only root, resource caps, nothing shared from the host, and nothing left behind. The docs MUST say that a container is a strong boundary but not a perfect one, and that agents nobody trusts belong inside a virtual machine.
 
 ## 4. Acceptance criteria
 | Requirement | Test ID | Notes |
@@ -38,3 +39,4 @@ Define how AgentPlay handles secrets, logs and third-party plugin code.
 - 2026-11-30: Accepted by the lead maintainer.
 - 2026-11-30: M6 security review: SEC-006 made concrete (`hooks`); added SEC-008 to SEC-013. See docs/security-review.md.
 - 2026-11-30: Implemented in v0.1.0; every requirement has a test (PRO-004, PRO-011).
+- 2026-12-01: Added SEC-014 (sandbox isolation), with SPEC-014.

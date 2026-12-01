@@ -516,6 +516,41 @@
                   "additionalProperties": {
                     "type": "number"
                   }
+                },
+                "checks": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "passed"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "passed": {
+                        "type": "boolean"
+                      },
+                      "exit_code": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "timed_out": {
+                        "type": "boolean"
+                      },
+                      "output": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "description": "sandbox checks (SPEC-014)"
+                },
+                "sandbox": {
+                  "type": "object",
+                  "description": "sandbox image, digest and end of work (SPEC-014)"
                 }
               }
             }
@@ -532,6 +567,10 @@
         "duration_s": {
           "type": "number",
           "minimum": 0
+        },
+        "error": {
+          "type": "string",
+          "description": "why the run ended world_error or aborted (LOG-024)"
         }
       },
       "required": [
