@@ -78,7 +78,10 @@ agentplaykit view runs/treasure-summary.json             # summary page linking 
 ```python
 class TicTacToe(Environment):
     def describe(self):
-        return {**super().describe(), "view": {"type": "grid", "key": "board", "rows": 3, "cols": 3}}
+        return {
+            **super().describe(),
+            "view": {"type": "grid", "key": "board", "rows": 3, "cols": 3},
+        }
 ```
 
 ## 6. Open questions
