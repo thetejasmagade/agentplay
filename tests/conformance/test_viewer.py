@@ -374,6 +374,7 @@ def write_slowly(src: Path, dst: Path, delay: float = 0.02) -> threading.Thread:
 
 
 def test_VWR_019_020_view_live_follows_a_growing_log(tmp_path: Path) -> None:
+    """Covers VWR-019, VWR-020."""
     full = ttt_log(tmp_path)
     growing = tmp_path / "growing.jsonl"
     server = LiveServer([growing], grace=5)
@@ -390,6 +391,7 @@ def test_VWR_019_020_view_live_follows_a_growing_log(tmp_path: Path) -> None:
 
 
 def test_VWR_021_022_play_live_streams_then_writes_the_page(tmp_path: Path) -> None:
+    """Covers VWR-021, VWR-022."""
     scenario = tmp_path / "s.yaml"
     scenario.write_text(
         "agentplay: 1\nname: live\nseed: 7\nworld: {use: tic-tac-toe}\nagents:\n"

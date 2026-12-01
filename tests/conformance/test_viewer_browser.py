@@ -8,6 +8,7 @@ Covers VWR-008..014, VWR-016, VWR-018 and the live page of VWR-021.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import threading
@@ -38,6 +39,8 @@ def _browser_available() -> bool:
     return probe.returncode == 0
 
 
+if not _browser_available() and os.environ.get("AGENTPLAYKIT_REQUIRE_BROWSER"):
+    raise RuntimeError("AGENTPLAYKIT_REQUIRE_BROWSER is set but node with playwright is missing")
 pytestmark = pytest.mark.skipif(
     not _browser_available(), reason="needs node with the playwright package"
 )
@@ -62,6 +65,7 @@ def ttt_run(tmp_path: Path, seed: int = 7) -> Path:
 
 
 def test_VWR_008_009_010_011_012_run_page_replays_a_game(tmp_path: Path) -> None:
+    """Covers VWR-008, VWR-009, VWR-010, VWR-011, VWR-012."""
     page = write_run_page(ttt_run(tmp_path))
     out = browse("ttt", page.as_uri())
     h, r = out["header"], out["replay"]
@@ -86,6 +90,7 @@ def test_VWR_008_009_010_011_012_run_page_replays_a_game(tmp_path: Path) -> None
 
 
 def test_VWR_012_013_simultaneous_rounds_without_a_view_hint(tmp_path: Path) -> None:
+    """Covers VWR-012, VWR-013."""
     log = tmp_path / "rps.jsonl"
     run_episode(
         RPS({"rounds": 2}), {"a": Scripted("rock"), "b": Scripted("paper")}, seed=1, log_path=log

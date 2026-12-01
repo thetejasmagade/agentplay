@@ -69,6 +69,7 @@ const modes = {
   },
   async incomplete(page, url) {
     await page.goto(url);
+    await page.keyboard.press("End");  // the unknown event belongs to the last turn
     return { header: await header(page), unknown: await page.locator("body").innerText() };
   },
   async layout(page, url) {
