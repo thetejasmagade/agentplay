@@ -1,6 +1,6 @@
 # SPEC-013: Reports, tournaments and ratings
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Milestone:** v0.5.0
 - **Owners:** lead maintainer
 
@@ -176,3 +176,4 @@ tic-tac-toe 1 · 24 rated games
 
 ## 7. Change log
 - 2026-12-01: Initial draft.
+- 2026-12-01: Accepted by the lead maintainer.

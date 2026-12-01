@@ -1,5 +1,5 @@
 # ADR-0008: Ratings are a Bradley–Terry fit over all games, shown on the Elo scale
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-01
 
 ## Context

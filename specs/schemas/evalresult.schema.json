@@ -76,6 +76,16 @@
               ]
             }
           }
+        },
+        "tags": {
+          "type": "object",
+          "description": "agent id -> behaviour tags (EVL-016)",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
         }
       },
       "additionalProperties": false

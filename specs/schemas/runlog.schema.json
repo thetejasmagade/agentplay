@@ -139,6 +139,14 @@
               },
               "capabilities": {
                 "type": "object"
+              },
+              "use": {
+                "type": "string",
+                "description": "the scenario reference as written (LOG-023)"
+              },
+              "name": {
+                "type": "string",
+                "description": "display name from the scenario (LOG-023)"
               }
             }
           }
