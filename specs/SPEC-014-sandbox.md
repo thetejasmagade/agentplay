@@ -95,8 +95,8 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
   output). The image MUST be recorded with its digest (observations and outcome), so a run can
   be repeated on the same image, and the check results are in `run_end.outcome`. A failed setup
   is visible through `run_end.error` (LOG-024).
-- **SBX-015** If the container runtime fails (image missing and cannot be pulled, runtime not
-  running, setup command fails), the run MUST end with reason `world_error` and an error that
+- **SBX-015** The run MUST end with reason `world_error` when the container runtime fails (image
+  missing and cannot be pulled, runtime not running, setup command fails), with an error that
   names the cause and the fix, for example "Docker is not running: start Docker Desktop".
 
 ### Running it
