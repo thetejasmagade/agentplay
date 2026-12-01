@@ -106,6 +106,7 @@ class _Episode:
         self.illegal: Dict[str, int] = {}
         self.last_error: Dict[str, Optional[str]] = {}
         self.name = "world"
+        self.labels: Dict[str, Dict[str, str]] = {}
 
     # -- world calls are wrapped so world bugs end the run cleanly (RUN-012, ENV-016)
     def call(self, method: str, *args: Any) -> Any:
@@ -141,6 +142,11 @@ class _Episode:
                     "model": agent.model,
                     "capabilities": agent.capabilities(),
                     "seed": agent_seed,
+                    **{
+                        k: v
+                        for k, v in self.labels.get(aid, {}).items()
+                        if k in ("use", "name") and isinstance(v, str)
+                    },
                 }
             )
             self.illegal[aid] = 0
@@ -414,8 +420,12 @@ def run_episode(
     monotonic: Callable[[], float] = time.monotonic,
     scenario_sha256: str = "",
     hooks: Optional[Hooks] = None,
+    agent_labels: Optional[Mapping[str, Mapping[str, str]]] = None,
 ) -> RunResult:
-    """Run one episode of `world` with `agents` (agent ID to Agent) and write the log."""
+    """Run one episode of `world` with `agents` (agent ID to Agent) and write the log.
+
+    `agent_labels` adds `use` and `name` to each agent's `run_start` entry (LOG-023).
+    """
     hooks = hooks or Hooks()
     world = hooks.wrap_world(world)
     agents = {aid: hooks.wrap_agent(aid, agent) for aid, agent in agents.items()}
@@ -424,6 +434,7 @@ def run_episode(
         redact_list += list(getattr(agent, "secrets", lambda: [])() or [])  # AGT-014
     with RunLogWriter(log_path, secrets=redact_list, now=now) as log:
         episode = _Episode(world, agents, seed, limits or Limits(), log, monotonic, scenario_sha256)
+        episode.labels = {k: dict(v) for k, v in (agent_labels or {}).items()}
         try:
             result = episode.run()
             if result.error:

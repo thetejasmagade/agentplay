@@ -10,6 +10,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
+from agentplaykit.core import RunResult
 from agentplaykit.registry import Registry
 from agentplaykit.scenario import Scenario, run_scenario
 
@@ -45,46 +46,30 @@ def _count_errors(rows: List[Dict[str, Any]]) -> Dict[str, int]:
     return dict(sorted(counts.items(), key=_most_runs_first))
 
 
-def run_many(
-    scenario: Scenario,
-    runs: int,
-    *,
-    out_dir: Union[str, Path, None] = None,
-    registry: Optional[Registry] = None,
-) -> Dict[str, Any]:
-    """Run seeds base..base+runs-1, write each log and `<name>-summary.json`, return the summary."""
-    if runs < 1:
-        raise ValueError("runs must be at least 1")
-    out = Path(out_dir or "runs")
-    rows: List[Dict[str, Any]] = []
-    for i in range(runs):
-        seed = scenario.seed + i
-        one = dataclasses.replace(
-            scenario,
-            seed=seed,
-            log_path=str(out / f"{scenario.name}-{seed}.jsonl"),
-            limits=dict(scenario.limits),
-        )
-        r = run_scenario(one, registry=registry)
-        evals: Dict[str, Dict[str, Any]] = {}
-        for res in r.evals:
-            key, n = res["name"], 2
-            while key in evals:
-                key, n = f"{res['name']}#{n}", n + 1
-            evals[key] = {k: res[k] for k in ("passed", "score", "error") if k in res}
-        row: Dict[str, Any] = {
-            "seed": seed,
-            "log": str(r.log_path),
-            "reason": r.reason,
-            "steps": r.steps,
-            "cost_usd": round(r.total_cost_usd, 10),
-            "winners": (r.outcome or {}).get("winners") if r.outcome is not None else None,
-            "evals": evals,
-        }
-        if r.reason in ("world_error", "aborted") and r.error:
-            row["error"] = r.error  # EVL-015: already redacted by the runner
-        rows.append(row)
+def summary_row(r: RunResult, seed: int) -> Dict[str, Any]:
+    """One row of a multi-run summary (EVL-014, EVL-015)."""
+    evals: Dict[str, Dict[str, Any]] = {}
+    for res in r.evals:
+        key, n = res["name"], 2
+        while key in evals:
+            key, n = f"{res['name']}#{n}", n + 1
+        evals[key] = {k: res[k] for k in ("passed", "score", "error") if k in res}
+    row: Dict[str, Any] = {
+        "seed": seed,
+        "log": str(r.log_path),
+        "reason": r.reason,
+        "steps": r.steps,
+        "cost_usd": round(r.total_cost_usd, 10),
+        "winners": (r.outcome or {}).get("winners") if r.outcome is not None else None,
+        "evals": evals,
+    }
+    if r.reason in ("world_error", "aborted") and r.error:
+        row["error"] = r.error  # EVL-015: already redacted by the runner
+    return row
 
+
+def summarize(scenario: Scenario, rows: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """The summary of finished runs, without timestamps (EVL-007, EVL-014)."""
     eval_names: List[str] = []
     for row in rows:
         eval_names += [n for n in row["evals"] if n not in eval_names]
@@ -107,7 +92,7 @@ def run_many(
     summary: Dict[str, Any] = {
         "scenario": scenario.name,
         "scenario_sha256": scenario.sha256,
-        "runs": runs,
+        "runs": len(rows),
         "base_seed": scenario.seed,
         "seeds": [row["seed"] for row in rows],
         "logs": [row["log"] for row in rows],
@@ -119,6 +104,31 @@ def run_many(
         "evals": evals_summary,
         "rows": rows,
     }
+    return summary
+
+
+def run_many(
+    scenario: Scenario,
+    runs: int,
+    *,
+    out_dir: Union[str, Path, None] = None,
+    registry: Optional[Registry] = None,
+) -> Dict[str, Any]:
+    """Run seeds base..base+runs-1, write each log and `<name>-summary.json`, return the summary."""
+    if runs < 1:
+        raise ValueError("runs must be at least 1")
+    out = Path(out_dir or "runs")
+    rows: List[Dict[str, Any]] = []
+    for i in range(runs):
+        seed = scenario.seed + i
+        one = dataclasses.replace(
+            scenario,
+            seed=seed,
+            log_path=str(out / f"{scenario.name}-{seed}.jsonl"),
+            limits=dict(scenario.limits),
+        )
+        rows.append(summary_row(run_scenario(one, registry=registry), seed))
+    summary = summarize(scenario, rows)
     out.mkdir(parents=True, exist_ok=True)
     with (out / f"{scenario.name}-summary.json").open("w", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(summary, indent=2) + "\n")

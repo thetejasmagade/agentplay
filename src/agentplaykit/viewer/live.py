@@ -108,6 +108,10 @@ class LiveServer:
             self._threads.append(t)
         return self.url
 
+    def only(self, count: int) -> None:
+        """Follow only the first `count` logs: the rest will never be written (RPT-005)."""
+        self.logs = self.logs[: max(0, count)]
+
     def wait_until_done(self, timeout: Optional[float] = None) -> bool:
         """Block until the run has been delivered (or the grace period passed) (VWR-025)."""
         return self._done.wait(timeout)
@@ -205,12 +209,16 @@ class LiveServer:
                 self.end_headers()
                 try:
                     self._emit(": agentplaykit live\n\n")
-                    for index, log in enumerate(live.logs):
+                    index = 0
+                    while index < len(live.logs):
+                        log = live.logs[index]
                         info = {"index": index, "count": len(live.logs), "log": log.name}
                         self._emit(f"event: run\ndata: {json.dumps(info)}\n\n")
                         last = time.monotonic()
                         for line in follow_lines(log, live._stopping, live.poll):
                             if line is None:  # idle: a comment line also detects a closed page
+                                if index >= len(live.logs):  # this run was skipped
+                                    break
                                 if time.monotonic() - last > KEEPALIVE_S:
                                     self._emit(": keepalive\n\n")
                                     last = time.monotonic()
@@ -223,6 +231,7 @@ class LiveServer:
                             last = time.monotonic()
                             if isinstance(event, dict) and event.get("type") == "run_end":
                                 break
+                        index += 1
                     if live.summary is not None:
                         while not live.summary.exists() and not live._stopping.is_set():
                             time.sleep(live.poll)

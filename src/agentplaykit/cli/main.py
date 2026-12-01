@@ -46,12 +46,14 @@ def cmd_play(args: argparse.Namespace) -> int:
     # Flags override the scenario; run_start records the effective values (CLI-008).
     if args.seed is not None:
         scenario.seed = args.seed
-    if args.out:
+    if args.out and scenario.tournament is None:
         scenario.log_path = args.out
     if args.max_steps is not None:
         scenario.limits["max_steps"] = args.max_steps
     if args.max_cost is not None:
         scenario.limits["max_cost_usd"] = args.max_cost
+    if scenario.tournament is not None:
+        return _play_tournament(scenario, args)
     many = args.runs is not None and args.runs > 1
     out_dir = Path(args.out or "runs")
     if many:
@@ -66,6 +68,41 @@ def cmd_play(args: argparse.Namespace) -> int:
         if live is not None:
             _finish_live(live, logs, summary_path)
         return code
+    finally:
+        if live is not None:
+            live.stop()
+
+
+def _play_tournament(scenario: Any, args: argparse.Namespace) -> int:
+    """Every seating of the entrants, then the summary and the report (RPT-004 to RPT-007)."""
+    from agentplaykit.evals.tournament import plan_games, run_tournament
+    from agentplaykit.scenario import Problem, ScenarioError
+
+    if args.runs is not None:
+        raise ScenarioError(
+            [
+                Problem(
+                    scenario.source,
+                    "tournament.games",
+                    "--runs does not apply to a tournament",
+                    'set "games" under tournament (games per seating) instead',
+                )
+            ]
+        )
+    out_dir = Path(args.out or "runs")
+    logs = [g.log for g in plan_games(scenario, out_dir)]
+    summary_path = out_dir / f"{scenario.name}-summary.json"
+    live = _start_live(logs, summary_path, args) if args.live else None
+    try:
+        summary = run_tournament(scenario, out_dir, echo=lambda s: print(s, flush=True))
+        if live is not None:
+            live.only(summary["tournament"]["played"])  # skipped games never come
+            _finish_live(live, [], None)
+        report = out_dir / "report.html"
+        if not args.live and not args.no_open and report.is_file():
+            _open_in_browser(report.resolve().as_uri())
+        failed = {"world_error", "aborted"} & set(summary.get("reasons", {}))
+        return EXIT_RUN if failed else EXIT_OK
     finally:
         if live is not None:
             live.stop()
@@ -181,6 +218,22 @@ def cmd_view(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_report(args: argparse.Namespace) -> int:
+    """Compare competitors across logs (SPEC-013 RPT-008, CLI-014)."""
+    import json
+
+    from agentplaykit.evals.report import format_leaderboard, write_report
+
+    folder = write_report(args.paths, args.out, pages=not args.no_pages)
+    report = json.loads((folder / "report.json").read_text(encoding="utf-8"))
+    print(format_leaderboard(report))
+    page = folder / "report.html"
+    print(f"report -> {page}")
+    if not args.no_open:
+        _open_in_browser(page.resolve().as_uri())
+    return EXIT_OK
+
+
 def cmd_test(args: argparse.Namespace) -> int:
     from agentplaykit.testkit import check_agent, check_world, load_classes, resolve_world
 
@@ -219,6 +272,10 @@ def cmd_check(args: argparse.Namespace) -> int:
     if problems:
         return EXIT_USAGE
     s = load_scenario(args.scenario)
+    if s.tournament is not None:
+        entrants = ", ".join(str(e.name) for e in s.tournament.entrants)
+        print(f"ok: {s.name} (world {s.world.use}; tournament: {entrants})")
+        return EXIT_OK
     print(f"ok: {s.name} (world {s.world.use}; agents {', '.join(str(a.id) for a in s.agents)})")
     return EXIT_OK
 
@@ -318,7 +375,11 @@ def build_parser() -> argparse.ArgumentParser:
     play.set_defaults(func=cmd_play)
 
     play.add_argument("--live", action="store_true", help="watch the run live in your browser")
-    play.add_argument("--no-open", action="store_true", help="with --live: print the address only")
+    play.add_argument(
+        "--no-open",
+        action="store_true",
+        help="with --live: print the address only; for a tournament: do not open the report",
+    )
 
     view = sub.add_parser("view", help="replay a run log or summary in your browser")
     view.add_argument("path", help="a run log (.jsonl) or a summary (-summary.json)")
@@ -328,6 +389,19 @@ def build_parser() -> argparse.ArgumentParser:
         "--live", action="store_true", help="follow a log that is still being written"
     )
     view.set_defaults(func=cmd_view)
+
+    report = sub.add_parser("report", help="compare agents across run logs (ratings, costs)")
+    report.add_argument(
+        "paths", nargs="+", help="run logs (.jsonl), -summary.json files, or folders of logs"
+    )
+    report.add_argument("--out", help="folder for report.json and report.html (default: the logs')")
+    report.add_argument(
+        "--no-open", action="store_true", help="write the report without opening it"
+    )
+    report.add_argument(
+        "--no-pages", action="store_true", help="do not write a replay page for each run"
+    )
+    report.set_defaults(func=cmd_report)
 
     check = sub.add_parser("check", help="validate a scenario without running or importing code")
     check.add_argument("scenario", help="scenario YAML file")
@@ -368,6 +442,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
 
 def _main(argv: Optional[List[str]] = None) -> int:
+    from agentplaykit.evals.report import ReportError
     from agentplaykit.registry import RegistryError
     from agentplaykit.scenario import ScenarioError
     from agentplaykit.viewer import ViewerError
@@ -390,7 +465,7 @@ def _main(argv: Optional[List[str]] = None) -> int:
         for problem in exc.problems:
             _err(str(problem))
         return EXIT_USAGE
-    except ViewerError as exc:
+    except (ViewerError, ReportError) as exc:
         if args.debug:
             traceback.print_exc()
         _err(str(exc))
