@@ -248,6 +248,8 @@ def cmd_test(args: argparse.Namespace) -> int:
             "subclass agentplaykit.core.Environment or Agent"
         )
         return EXIT_USAGE
+    if args.sloppy:
+        return _test_sloppy(path, classes, args.seeds)
     total = failures = 0
     for cls, kind in classes:
         print(f"{cls.__name__} ({kind}) from {path.name}")
@@ -261,6 +263,43 @@ def cmd_test(args: argparse.Namespace) -> int:
         failures += sum(1 for c in checks if not c.ok)
     print(f"all {total} checks passed" if not failures else f"{failures} of {total} checks failed")
     return EXIT_OK if not failures else EXIT_RUN
+
+
+def _test_sloppy(path: Path, classes: List[Any], seeds: int) -> int:
+    """Play each world against sloppy models and report what happened (SCF-010)."""
+    from agentplaykit.testkit import run_with_sloppy_models
+
+    worlds = [cls for cls, kind in classes if kind == "world"]
+    if not worlds:
+        _err(f"error: no world classes in {path.name} -> --sloppy checks worlds")
+        return EXIT_USAGE
+    failed = 0
+    for cls in worlds:
+        print(f"sloppy models vs {cls.__name__} from {path.name} ({seeds} seeds per mistake)")
+        for result in run_with_sloppy_models(cls, seeds=seeds):
+            print(str(result))
+            failed += result.failed
+    if failed:
+        print(f"{failed} games ended with a world error or an abort")
+    return EXIT_RUN if failed else EXIT_OK
+
+
+def cmd_new(args: argparse.Namespace) -> int:
+    from agentplaykit.scaffold import ScaffoldError, new
+
+    try:
+        files = new(args.kind, args.name, Path(args.dir) if args.dir else None)
+    except ScaffoldError as exc:
+        _err(f"error: {exc.what} -> {exc.fix}")
+        return EXIT_USAGE
+    for f in files:
+        print(f"wrote {f}")
+    folder = files[0].parent
+    print("next:")
+    print(f"  cd {folder}")
+    print("  agentplaykit play scenario.yaml")
+    print("  pytest")
+    return EXIT_OK
 
 
 def cmd_check(args: argparse.Namespace) -> int:
@@ -505,7 +544,16 @@ def build_parser() -> argparse.ArgumentParser:
     test.add_argument("plugin", help=".py file defining Environment or Agent subclasses")
     test.add_argument("--world", default="blank", help="world for agent checks (name or .py file)")
     test.add_argument("--seeds", type=int, default=5, help="seeds to try (default 5)")
+    test.add_argument(
+        "--sloppy", action="store_true", help="play worlds against models that make mistakes"
+    )
     test.set_defaults(func=cmd_test)
+
+    new = sub.add_parser("new", help="create a working world, agent or wrapper to start from")
+    new.add_argument("kind", choices=["world", "agent", "wrapper"], help="what to create")
+    new.add_argument("name", help="a lowercase name, such as auction")
+    new.add_argument("--dir", help="folder to create (default: the name)")
+    new.set_defaults(func=cmd_new)
 
     sandbox = sub.add_parser("sandbox", help="sandbox containers")
     sandbox_sub = sandbox.add_subparsers(dest="sandbox_command")

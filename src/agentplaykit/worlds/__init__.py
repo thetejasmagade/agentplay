@@ -170,7 +170,7 @@ class TextMoves(Moves):
         if len(text) > self._max() and not self._cut():
             return (
                 f"too long: {len(text)} characters; keep your {self.move_name} under "
-                f"{self._max()} characters"
+                f"{self._max()} characters and send it as {self._example()}"
             )
         return None
 
