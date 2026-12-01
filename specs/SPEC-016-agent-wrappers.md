@@ -64,10 +64,11 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
   are rated separately. Reports MUST list each competitor's wrappers.
 
 ### Built-in wrappers
-- **WRP-012** The framework MUST ship `memory`: before each turn it adds to the observation the
-  agent's last `turns` turns (default 10): the step, the messages it received, its action, what
-  it said and its reasoning. The observation becomes `{"now": <world observation>,
-  "memory": [...]}`.
+- **WRP-012** The framework MUST ship `memory`: before each turn it adds to the request's `notes`
+  one line, `Your last turns: [...]`, with the agent's last `turns` turns (default 10): the step,
+  the messages it received, its action, what it said, its reasoning, and why the action was
+  rejected if it was. The observation keeps its shape, so agents that read it (scripted ones
+  included) keep working.
 - **WRP-013** The framework MUST ship `instructions`: it adds its `text` to the request's `notes`
   every turn, for personas ("You are a cautious player"), talking ("Send one short message to
   the other player every turn") or house rules.
@@ -127,6 +128,7 @@ class Polite(Wrapper):
 ## 7. Change log
 - 2026-12-01: Initial draft.
 - 2026-12-01: Accepted by the lead maintainer for v0.9.
+- 2026-12-01: WRP-012: memory goes into `notes`, not the observation, found while building: changing the observation's shape broke scripted agents that read it (WRP-015).
 
 ## Changes to other specs on acceptance
 - **SPEC-003, new LOG-025:** `run_start.agents[].wrap`, `observation.seen` and `action.changed_by`
