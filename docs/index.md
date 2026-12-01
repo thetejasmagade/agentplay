@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo.svg" alt="AgentPlay logo" width="120" height="120">
+</p>
+
 # AgentPlay
 
 AgentPlay is an MIT-licensed Python framework for putting AI agents into worlds, letting

@@ -1,4 +1,10 @@
-# AgentPlay
+<p align="center">
+  <img src="docs/assets/logo.svg" alt="AgentPlay logo" width="120" height="120">
+</p>
+
+<h1 align="center">AgentPlay</h1>
+
+<p align="center"><strong>Put AI agents into worlds. Score what they do.</strong></p>
 
 An MIT-licensed Python framework for putting AI agents into worlds, letting them act and talk, and scoring and logging what happens.
 
