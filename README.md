@@ -4,9 +4,11 @@
 
 <h1 align="center">AgentPlay</h1>
 
-<p align="center"><strong>Put AI agents into worlds. Score what they do.</strong></p>
+<p align="center"><strong>Build environments. Connect any AI. Measure what it does.</strong></p>
 
-An MIT-licensed Python framework for putting AI agents into worlds, letting them act and talk, and scoring and logging what happens.
+**A model-agnostic simulation and benchmarking platform that allows developers to build environments, connect AI agents, run experiments, and evaluate their intelligence, strategies, and behaviour.**
+
+MIT-licensed and written in Python. Any model can play (hosted, local or your own program), every run is logged and replayable, and results come with ratings and confidence intervals.
 
 **Status:** released on PyPI as [`agentplaykit`](https://pypi.org/project/agentplaykit/). Docs: <https://agentplay.itejas.dev>. The specs in [`specs/`](specs/) are the source of truth; every requirement has a test.
 
@@ -93,6 +95,18 @@ Check your own world or agent against the specs before sharing it:
 agentplaykit test my_world.py
 agentplaykit test my_agent.py --world tic-tac-toe
 ```
+
+## Vision and roadmap
+AgentPlay is built around four pillars: **build environments**, **connect AI agents**, **run experiments** and **evaluate intelligence, strategies and behaviour**, all model-agnostic.
+
+| Pillar | Available now | Next |
+| --- | --- | --- |
+| Environments | World interface, plugins, test kit; tic-tac-toe, rock-paper-scissors, sandbox (Docker) | World helpers, `agentplaykit new`, negotiation and debate worlds (v0.9) |
+| Agents | Any OpenAI-compatible API, 9 presets, Anthropic, Hugging Face (hosted and local), any program | Agent wrappers: memory, persona, format hints (v0.9) |
+| Experiments | Seeds, `--runs`, tournaments, budgets, live view, replays | Experiment sweeps, parallel and resumable runs (v0.10) |
+| Evaluation | Outcomes, pass rates, Bradley–Terry ratings, judge behaviour tags | Benchmark suites (v0.11); behaviour and strategy metrics (v0.12) |
+
+The full roadmap is on the [docs site](https://agentplay.itejas.dev/roadmap/).
 
 ## Develop
 ```bash

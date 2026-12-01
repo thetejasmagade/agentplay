@@ -1,6 +1,6 @@
 site_name: AgentPlay
 site_url: https://agentplay.itejas.dev/
-site_description: Put AI agents into worlds, let them act and talk, and score and log what happens.
+site_description: A model-agnostic simulation and benchmarking platform that allows developers to build environments, connect AI agents, run experiments, and evaluate their intelligence, strategies, and behaviour.
 repo_url: https://github.com/thetejasmagade/agentplay
 edit_uri: edit/master/docs/
 strict: true
@@ -58,6 +58,7 @@ nav:
       - adr/0008-ratings-by-bradley-terry.md
       - adr/0009-sandbox-with-container-cli.md
       - adr/0010-local-models-with-transformers.md
+  - Vision and roadmap: roadmap.md
   - Development plan: development-plan.md
   - Release checklist: release-checklist.md
 not_in_nav: |

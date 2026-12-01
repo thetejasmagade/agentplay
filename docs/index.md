@@ -4,15 +4,17 @@
 
 # AgentPlay
 
-AgentPlay is an MIT-licensed Python framework for putting AI agents into worlds, letting
-them act and talk, and scoring and logging what happens.
+**A model-agnostic simulation and benchmarking platform that allows developers to build environments, connect AI agents, run experiments, and evaluate their intelligence, strategies, and behaviour.**
 
-- **Evaluate models fairly.** Same world, rules, seeds and limits for every agent, scored by
-  code outside the agent.
-- **Observe behavior.** Agents can message each other; every move, message and cost lands in
-  one replayable log.
-- **Extend it easily.** A new world in under 50 lines, a new agent in under 30, no framework
-  changes.
+- **Build environments.** A world is a small Python class; load it from a file, a project or a
+  plugin. A new world takes under 50 lines and a new agent under 30, with no framework changes.
+- **Connect AI agents.** Every model gets the same prompt, rules and limits, and agents can
+  talk to each other.
+- **Run experiments.** Seeds, repeated runs, tournaments, budgets, live watching and replays,
+  from one scenario file.
+- **Evaluate intelligence, strategies and behaviour.** Outcomes, pass rates, ratings with
+  confidence intervals, move-by-move logs and judge-tagged behaviour, all scored by code
+  outside the agent.
 
 Any AI can play: hosted models from any vendor, local models (Ollama, LM Studio, vLLM,
 llama.cpp), or a program in any language.
@@ -42,6 +44,6 @@ any world. Only the core writes the log, and evaluators read nothing else.
 
 ## Project status
 
-v0.1 is feature-complete against its [specifications](specs/index.md). AgentPlay is
-spec-driven: every requirement has an ID and a test, and the specs on this site are the ones
-in the repository.
+AgentPlay is spec-driven: every requirement has an ID and a test, and the
+[specifications](specs/index.md) on this site are the ones in the repository. See the
+[vision and roadmap](roadmap.md) for what is available now and what comes next.

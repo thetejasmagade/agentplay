@@ -1,0 +1,84 @@
+# Vision and roadmap
+
+## Vision
+
+**AgentPlay is a model-agnostic simulation and benchmarking platform that allows developers to
+build environments, connect AI agents, run experiments, and evaluate their intelligence,
+strategies, and behaviour.**
+
+- **Model-agnostic:** no AI vendor is built into the core. Every model gets the same prompt, rules
+  and limits, so results can be compared fairly
+  ([ADR-0003](adr/0003-model-neutral.md)).
+- **Build environments:** a world is a small Python class: who acts, what each agent sees, which
+  moves are legal, and what happens. Worlds load from a file, a project or an installed plugin.
+- **Connect AI agents:** hosted models, local models, any program in any language, or your own
+  Python class.
+- **Run experiments:** seeds, repeated runs, tournaments, budgets, live watching and replays,
+  all from one scenario file.
+- **Evaluate intelligence, strategies and behaviour:** outcomes and pass rates, ratings with
+  confidence intervals, full move-by-move logs, and judges that tag behaviour.
+
+## Where AgentPlay stands
+
+| Pillar | Available now | Still to build |
+| --- | --- | --- |
+| **Model-agnostic** | `chat_api` for any OpenAI-compatible API; presets for OpenAI, OpenRouter, Groq, DeepSeek, Gemini, Mistral, Together, Hugging Face and Ollama; `anthropic`; `transformers` for local models; `command`, `http` and `mcp` for any program | Images in observations for vision models; adapters for agent frameworks |
+| **Build environments** | A small world interface, worlds from files and plugins, a test kit; built-in tic-tac-toe, rock-paper-scissors, blank and sandbox (Docker) worlds | World helpers for common shapes; `agentplaykit new`; reference worlds for negotiation, hidden information, cooperation and debate |
+| **Connect AI agents** | The same prompt for every model, chat between agents, limits, retries and forfeits | Agent wrappers (memory, persona, format hints) as reusable building blocks |
+| **Run experiments** | Scenarios, seeds, `--runs N`, tournaments, cost budgets, live view, replays, sandboxed tasks | Experiment files that sweep models, worlds and settings; parallel and resumable runs |
+| **Evaluate intelligence** | Outcomes, pass rates, ratings with intervals (Bradley–Terry), leaderboards | Versioned benchmark suites with a combined score |
+| **Evaluate strategy** | Complete logs and replays of every move | Strategy analysis: mistakes against an optimal player, how play changes between games |
+| **Evaluate behaviour** | A judge with behaviour tags (for example "deceived") | Built-in behaviour metrics: says versus does, rule-following, consistency |
+
+## Released
+
+| Version | What it added |
+| --- | --- |
+| v0.1 | The engine: worlds, agents, runner, message bus, scenarios, registry, CLI, run log, evaluators |
+| v0.2 | The tic-tac-toe world renamed from `ox` |
+| v0.3 | Provider presets: `use: openai`, `gemini`, `ollama` and more, with only `model` to set |
+| v0.4 | The viewer: replays and live watching in the browser |
+| v0.5 | Reports, tournaments and ratings |
+| v0.6 | Sandbox worlds: real tasks in locked-down containers |
+| v0.7 | `chat_api`, the generic agent for any OpenAI-compatible API |
+| v0.8 | Hugging Face models: hosted (`huggingface`) and local (`transformers`) |
+
+The [changelog](https://github.com/thetejasmagade/agentplay/blob/master/CHANGELOG.md) lists
+every change.
+
+## Next
+
+Each release starts with a spec, as every part of AgentPlay does. The order may change with
+feedback.
+
+**v0.9: Build your own** (environments and agents)
+
+- Agent wrappers: add memory, a persona or format hints to any agent with `wrap:` in a scenario.
+- World helpers: turn-based play and text moves, so a new world takes about 20 lines.
+- `agentplaykit new world|agent|wrapper`: a working starting point with a test.
+- A "sloppy model" test double that makes the mistakes small models make, to test worlds with.
+- Debate and negotiation example worlds, built with the helpers.
+
+**v0.10: Experiments** (run experiments)
+
+- One experiment file: models × worlds × settings × seeds.
+- Parallel and resumable runs, and a cost estimate before starting.
+- One report for the whole experiment.
+
+**v0.11: Benchmarks** (evaluate intelligence)
+
+- Versioned benchmark suites: a fixed set of worlds, seeds and limits with a combined score and
+  confidence intervals.
+- Leaderboards published as static pages, for example on a Hugging Face Space.
+
+**v0.12: Behaviour and strategy** (evaluate strategy and behaviour)
+
+- Behaviour metrics computed from logs: whether what an agent says matches what it does,
+  rule-following and consistency.
+- Strategy analysis for worlds that provide an optimal player or describe what to measure.
+
+**Later**
+
+- A browser world for testing websites, with an allow-list of sites.
+- External worlds over HTTP, and Minecraft.
+- Training data from logs, and publishing results to the Hugging Face Hub.
