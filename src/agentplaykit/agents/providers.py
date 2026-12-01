@@ -11,9 +11,30 @@ and a test.
 
 from __future__ import annotations
 
-from typing import Dict
+from typing import Dict, Optional
 
 from agentplaykit.agents.chat_api import ChatApiAgent, Preset
+
+
+def huggingface_hint(status: int, text: str) -> Optional[str]:
+    """The fix for an error from Hugging Face's router (HFM-003)."""
+    if status in (401, 403):
+        return (
+            "create a token at https://huggingface.co/settings/tokens with permission to call "
+            "Inference Providers, and put it in HF_TOKEN"
+        )
+    lowered = text.lower()
+    if (
+        status in (400, 404, 422)
+        and "model" in lowered
+        and ("not supported" in lowered or "not found" in lowered or "does not exist" in lowered)
+    ):
+        return (
+            "no provider serves this model: pick a model whose Hub page shows Inference "
+            "Providers, or run it on your machine with the transformers agent"
+        )
+    return None
+
 
 PRESETS: Dict[str, Preset] = {
     "openai": Preset("https://api.openai.com/v1", "OPENAI_API_KEY"),
@@ -28,6 +49,9 @@ PRESETS: Dict[str, Preset] = {
     "gemini": Preset("https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY"),
     "mistral": Preset("https://api.mistral.ai/v1", "MISTRAL_API_KEY"),
     "together": Preset("https://api.together.xyz/v1", "TOGETHER_API_KEY"),
+    "huggingface": Preset(
+        "https://router.huggingface.co/v1", "HF_TOKEN", status_hint=huggingface_hint
+    ),
     "ollama": Preset(
         "http://localhost:11434/v1",
         None,  # local: no key, cost 0 (ADP-024)
@@ -86,6 +110,16 @@ class TogetherAgent(ChatApiAgent):
     """Together AI; key from TOGETHER_API_KEY."""
 
     kind = "together"
+    preset = PRESETS[kind]
+
+
+class HuggingFaceAgent(ChatApiAgent):
+    """Open models on the Hugging Face Hub through Inference Providers; key from HF_TOKEN.
+
+    `model` is a Hub id, optionally with a router suffix such as `:fastest` (HFM-001, HFM-002).
+    """
+
+    kind = "huggingface"
     preset = PRESETS[kind]
 
 

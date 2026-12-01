@@ -55,6 +55,8 @@ class Preset:
     reported_cost: bool = False  # ask for and trust the provider's per-call cost (ADP-022)
     attribution: bool = False  # app_name / app_url become X-Title / HTTP-Referer (ADP-023)
     down_hint: Optional[str] = None  # fix shown when the server cannot be reached (ADP-024)
+    # A fix for an HTTP error, from (status, error text); None keeps the generic text (HFM-003)
+    status_hint: Optional[Callable[[int, str], Optional[str]]] = None
 
     @property
     def named(self) -> bool:
@@ -159,6 +161,7 @@ class ChatApiAgent(Agent):
             secrets=self.secrets(),
             server=self.base_url,
             down_hint=preset.down_hint,
+            status_hint=preset.status_hint,
         )
         try:
             message = data["choices"][0]["message"]

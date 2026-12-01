@@ -79,6 +79,14 @@ BUILTINS: Dict[str, Dict[str, Tuple[str, str]]] = {
             "agentplaykit.agents.providers:GeminiAgent",
             "Google Gemini, OpenAI-compatible endpoint (key: GEMINI_API_KEY)",
         ),
+        "huggingface": (
+            "agentplaykit.agents.providers:HuggingFaceAgent",
+            "Open models on the Hugging Face Hub via Inference Providers (key: HF_TOKEN)",
+        ),
+        "transformers": (
+            "agentplaykit.agents.hf_local:TransformersAgent",
+            'Hub models run on this machine (pip install "agentplaykit[hf]" and PyTorch)',
+        ),
         "mistral": (
             "agentplaykit.agents.providers:MistralAgent",
             "Mistral (key: MISTRAL_API_KEY)",

@@ -133,12 +133,14 @@ def post_json(
     secrets: Sequence[str] = (),
     server: Optional[str] = None,
     down_hint: Optional[str] = None,
+    status_hint: Optional[Callable[[int, str], Optional[str]]] = None,
 ) -> Tuple[Any, List[Dict[str, Any]]]:
     """POST JSON and return (parsed JSON, retry history).
 
     `server` names the base URL in hints; `down_hint` is the fix shown when the server cannot be
     reached (connection refused or host not found), replacing the generic one. Timeouts keep
-    their own message.
+    their own message. `status_hint(status, error text)` may add a service-specific fix to an
+    HTTP error.
     """
     body = json.dumps(payload).encode("utf-8")
     all_headers = {"Content-Type": "application/json", "Accept": "application/json", **headers}
@@ -162,8 +164,12 @@ def post_json(
                 "keys are never sent to another host (set the URL to the final address)",
             )
         if isinstance(exc, _StatusError):
-            message = f"{exc.status} from {url}: {error_text(exc.body)}"
-            if exc.status in (401, 403):
+            text = error_text(exc.body)
+            message = f"{exc.status} from {url}: {text}"
+            hint = status_hint(exc.status, text) if status_hint else None
+            if hint:
+                message += f" -> {hint}"
+            elif exc.status in (401, 403):
                 message += " (check the API key)"
             retryable = exc.status in RETRYABLE_STATUS or exc.status >= 500
             return Failure(retryable, scrub(message, secrets), retry_after(exc.headers))

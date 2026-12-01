@@ -41,6 +41,7 @@ PRESETS = {
     "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY"),
     "mistral": ("https://api.mistral.ai/v1", "MISTRAL_API_KEY"),
     "together": ("https://api.together.xyz/v1", "TOGETHER_API_KEY"),
+    "huggingface": ("https://router.huggingface.co/v1", "HF_TOKEN"),
     "ollama": ("http://localhost:11434/v1", None),
 }
 HOSTED = [name for name, (_, key) in PRESETS.items() if key]

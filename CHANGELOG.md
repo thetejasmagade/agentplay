@@ -6,6 +6,22 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-01
+
+### Added
+- **Hugging Face models** (SPEC-015, ADR-0010):
+  - `huggingface` preset: open models hosted by Hugging Face's Inference Providers, with only
+    `model` to set (key in `HF_TOKEN`). Token and unsupported-model errors say how to fix them.
+  - `transformers` agent: runs Hub models in AgentPlay's own Python process on CPU, CUDA or Apple
+    GPUs, with no server. Install with `pip install "agentplaykit[hf]"` plus PyTorch (Python 3.9+).
+    Same prompt as every other model agent through the model's chat template; exact token counts;
+    cost 0; the model's commit in the log; greedy decoding by default so results repeat.
+  - One loaded copy per model, shared by players, judges and every run of `--runs N`; loading
+    happens before the game starts, with a notice before a first download.
+  - Safe by default: safetensors weights only and no repository code, unless a scenario opts in
+    with `allow_pickle` or `trust_remote_code`, which prints a warning (SEC-015).
+  - `doctor` shows the Hugging Face libraries, PyTorch and the available devices (CLI-016).
+
 ## [0.7.0] - 2026-12-01
 
 ### Changed
