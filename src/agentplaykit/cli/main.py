@@ -302,9 +302,62 @@ def cmd_new(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_experiment(args: argparse.Namespace) -> int:
+    """`agentplaykit experiment plan|run|status` (SPEC-019, CLI-018)."""
+    from agentplaykit import experiments as ex
+
+    if args.action == "status":
+        try:
+            print(ex.format_status(ex.status(args.target)))
+        except (OSError, ValueError, KeyError):
+            _err(
+                f"error: no experiment manifest in {args.target} -> "
+                "give the experiment's folder, such as runs/<experiment>"
+            )
+            return EXIT_USAGE
+        return EXIT_OK
+    try:
+        exp = ex.load_experiment(args.target)
+    except ex.ExperimentError as exc:
+        for problem in exc.problems:
+            _err(str(problem))
+        return EXIT_USAGE
+    if args.action == "plan":
+        print(ex.format_plan(ex.plan(exp, args.out)))
+        return EXIT_OK
+    problems = ex.check_experiment(args.target)
+    for problem in problems:
+        _err(str(problem))
+    if problems:
+        return EXIT_USAGE
+    try:
+        manifest = ex.run_experiment(
+            args.target,
+            out=args.out,
+            workers=max(1, args.workers),
+            stop_on_error=args.stop_on_error,
+            fresh=args.fresh,
+        )
+    except KeyboardInterrupt:
+        return 130
+    failed = any(r["state"] == "failed" for r in manifest["runs"])
+    return EXIT_RUN if failed else EXIT_OK
+
+
 def cmd_check(args: argparse.Namespace) -> int:
+    from agentplaykit.experiments import check_experiment, is_experiment_file, load_experiment
     from agentplaykit.scenario import check_scenario, load_scenario
 
+    if is_experiment_file(args.scenario):  # EXP-002
+        problems = check_experiment(args.scenario)
+        for p in problems:
+            _err(str(p))
+        if problems:
+            return EXIT_USAGE
+        exp = load_experiment(args.scenario)
+        runs = sum(len(c.seeds) for c in exp.cells)
+        print(f"ok: experiment {exp.name} ({len(exp.cells)} cells, {runs} runs)")
+        return EXIT_OK
     problems = check_scenario(args.scenario)
     for p in problems:
         _err(str(p))
@@ -548,6 +601,25 @@ def build_parser() -> argparse.ArgumentParser:
         "--sloppy", action="store_true", help="play worlds against models that make mistakes"
     )
     test.set_defaults(func=cmd_test)
+
+    experiment = sub.add_parser(
+        "experiment", help="run many scenarios, agents, settings and seeds from one file"
+    )
+    experiment.add_argument("action", choices=["plan", "run", "status"])
+    experiment.add_argument(
+        "target", help="the experiment file (plan, run) or its folder under --out (status)"
+    )
+    experiment.add_argument("--out", default="runs", help="where experiments go (default runs)")
+    experiment.add_argument(
+        "--workers", type=int, default=1, help="games played at once, in separate processes"
+    )
+    experiment.add_argument(
+        "--stop-on-error", action="store_true", help="stop starting runs after a failed run"
+    )
+    experiment.add_argument(
+        "--fresh", action="store_true", help="start over in a new folder instead of resuming"
+    )
+    experiment.set_defaults(func=cmd_experiment)
 
     new = sub.add_parser("new", help="create a working world, agent or wrapper to start from")
     new.add_argument("kind", choices=["world", "agent", "wrapper"], help="what to create")

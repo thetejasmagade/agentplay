@@ -557,6 +557,31 @@
     box.appendChild(runs);
     return box;
   }
+  // SPEC-019 EXP-011, RPT-022: how each varied setting changed each competitor's results
+  function renderExperiment(x) {
+    var box = el("section", "card");
+    box.appendChild(el("p", "eyebrow", "Experiment"));
+    box.appendChild(el("h2", null, x.name));
+    box.appendChild(el("p", "muted", x.runs + " runs in " + x.cells + " cells"));
+    if (!x.settings.length) box.appendChild(el("p", "muted", "No settings were varied: the tables above are the results."));
+    x.settings.forEach(function (s) {
+      box.appendChild(el("h3", null, s.setting));
+      var t = table(["Value", "World", "Competitor", "Runs", "Rating", "Win rate", "Pass rate", "Cost / run", "Steps"], [false, false, false, true, true, true, true, true, true]);
+      s.values.forEach(function (v) {
+        if (!v.worlds.length) { t.row([typeof v.value === "string" ? v.value : JSON.stringify(v.value), "—", "no runs", 0, null, null, null, null, null]); return; }
+        v.worlds.forEach(function (w) {
+          w.competitors.forEach(function (c) {
+            t.row([typeof v.value === "string" ? v.value : JSON.stringify(v.value), w.world.name, c.key, c.runs,
+              w.solo ? null : ratingText(c.rating, c.provisional), w.solo ? null : rateText(c.score_rate),
+              rateText(c.pass_rate), c.cost_mean_usd === null ? "unknown" : money(c.cost_mean_usd),
+              c.steps_mean === null ? null : c.steps_mean.toFixed(1)]);
+          });
+        });
+      });
+      box.appendChild(t.node);
+    });
+    return box;
+  }
   function renderReport(r) {
     show(byId("run"), false);
     show(byId("report"), true);
@@ -564,6 +589,7 @@
     (r.skipped || []).forEach(function (s) { skipped.appendChild(el("li", "warn", "Skipped " + s.log + ": " + s.reason)); });
     var holder = byId("report-worlds");
     (r.worlds || []).forEach(function (w) { holder.appendChild(renderWorld(w)); });
+    (r.experiments || []).forEach(function (x) { holder.appendChild(renderExperiment(x)); });
   }
 
   // ---------- start ----------
