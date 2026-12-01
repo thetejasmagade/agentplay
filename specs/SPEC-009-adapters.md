@@ -26,7 +26,7 @@ AgentPlay is **model-neutral**: any AI agent can play, hosted or local, from any
   - `command`: runs any local program, in any language, speaking JSON over stdin and stdout: one Request line in, one Reply line out. Wraps local CLIs and models, or custom agents.
   - `http`: POSTs the Request as JSON to any URL and reads the Reply, for agents served by other processes or machines.
   - `scripted/random` and `scripted/minimax`: deterministic from the seed, free (ADP-013).
-- **ADP-005** The framework MUST ship these SDK-based adapters as optional extras, each one equal to any third-party adapter: `anthropic` (`agentplaykit[anthropic]`) and `mcp` (`agentplaykit[mcp]`). Further vendors whose API is not OpenAI-compatible (for example Bedrock) SHOULD be added as separate plugins through the `agentplaykit.agents` entry point (REG-002); OpenAI-compatible services MAY instead be added as presets (ADP-020).
+- **ADP-005** The framework MUST ship these SDK-based adapters as optional extras, each one equal to any third-party adapter: `anthropic` (`agentplaykit[anthropic]`) `mcp` (`agentplaykit[mcp]`) and `transformers` (`agentplaykit[hf]`, SPEC-015). Further vendors whose API is not OpenAI-compatible (for example Bedrock) SHOULD be added as separate plugins through the `agentplaykit.agents` entry point (REG-002); OpenAI-compatible services MAY instead be added as presets (ADP-020).
 - **ADP-006** A user MUST be able to write their own agent as a Python class or function (SPEC-002, AGT-011) and use it with no framework changes.
 
 ### Packaging
@@ -53,6 +53,7 @@ AgentPlay is **model-neutral**: any AI agent can play, hosted or local, from any
   | `mistral` | `https://api.mistral.ai/v1` | `MISTRAL_API_KEY` |
   | `together` | `https://api.together.xyz/v1` | `TOGETHER_API_KEY` |
   | `ollama` | `http://localhost:11434/v1` | none |
+  | `huggingface` | `https://router.huggingface.co/v1` | `HF_TOKEN` |
 
   A preset only fills in missing config: any key, including `base_url` and `api_key_env`, MAY be overridden, and `api_key_env: null` sends no key. `model` stays required. Replies MUST record the preset name as `meta.provider` unless config sets `provider`. A hosted preset MUST NOT count as a local endpoint for cost (ADP-011), even when `base_url` points at the local machine (for example a proxy), unless config sets `local: true`.
 - **ADP-021** A hosted preset MUST check its key when the agent is created: if the variable is not set, it MUST raise a config error naming the variable and the service, before any request is sent. The suggested fix MUST say how to send no key (`api_key_env: null`), since removing `api_key_env` restores the default.
@@ -111,4 +112,5 @@ agents:
 - 2026-11-30: Provider presets (ADR-0005): ADP-020 to ADP-024 added; ADP-004, ADP-005, ADP-011, ADP-016 and ADP-017 updated for presets.
 - 2026-11-30: Review of the presets: hosted presets are never local for cost unless `local: true` (ADP-020), the missing-key fix names `api_key_env: null` (ADP-021), reported cost is validated (ADP-022), and the Ollama hint covers unknown hosts (ADP-024).
 - 2026-11-30: ADP-020 to ADP-024 implemented in v0.2.0.
+- 2026-12-01: Added the `huggingface` preset (ADP-020) and the `transformers` adapter (ADP-005), with SPEC-015.
 - 2026-12-01: Renamed the generic adapter `openai_compat` to `chat_api` (ADP-004, ADP-025), because the old name read like OpenAI's own service. The old name is removed, not kept as an alias, and gives an error that names the new one. Breaking; ships in v0.7.0.

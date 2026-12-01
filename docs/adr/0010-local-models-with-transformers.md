@@ -1,5 +1,5 @@
 # ADR-0010: Local models run in-process with transformers, as an optional extra
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-01
 
 ## Context

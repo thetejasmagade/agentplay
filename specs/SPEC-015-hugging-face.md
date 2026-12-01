@@ -1,6 +1,6 @@
 # SPEC-015: Hugging Face models
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Milestone:** v0.8.0
 - **Owners:** lead maintainer
 
@@ -74,13 +74,13 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
   actually loaded, so a run can be repeated with the same weights.
 - **HFM-009** With `temperature: 0` the agent MUST decode greedily, so the same model, weights,
   prompt and software versions on the same hardware give the same reply. With `temperature` above
-  0 it MUST sample from a generator seeded with the agent's seed (RUN seeds, SPEC-004), so a
-  repeated run on the same setup repeats. Bitwise equality across different hardware is not
-  promised.
+  0 it MUST seed PyTorch's random generator before every call from the agent's seed (SPEC-004)
+  and the number of calls so far, so a repeated run on the same setup repeats. Bitwise equality
+  across different hardware is not promised.
 
 ### Loading and memory
 - **HFM-010** A model MUST be loaded once and shared: agents in the same process that name the
-  same `model`, resolved revision, `device` and `dtype` (for example both players, the judge,
+  same `model`, `revision`, `device`, `dtype`, `trust_remote_code` and `allow_pickle` (for example both players, the judge,
   or every game of `--runs N` and a tournament) MUST use one loaded copy. Loading MUST happen
   when the agent is created, before `run_start`, so loading time never counts against a run's
   `max_seconds`. `agentplaykit check` MUST NOT import `transformers` or load a model (SCN-013).
@@ -172,6 +172,7 @@ What the log records for one move:
 
 ## 7. Change log
 - 2026-12-01: Initial draft.
+- 2026-12-01: Accepted by the lead maintainer. HFM-009 seeds PyTorch's generator per call; HFM-010 shares a load per model, revision as written, device, dtype and safety options.
 
 ## Changes to other specs on acceptance
 - **SPEC-009, ADP-005:** add `transformers` (`agentplaykit[hf]`) to the optional SDK-based
