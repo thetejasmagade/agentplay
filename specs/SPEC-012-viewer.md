@@ -9,8 +9,9 @@ Let anyone watch a recorded run as a replay in a web browser, step by step, with
 moves, reasoning, chat, costs and the result, instead of reading JSONL by hand. Like every other
 reader, the viewer is driven only by the run log (plan section 2: "the log is the product").
 
-The viewer is a page generator, not a server: `agentplaykit view` turns a log into one
-self-contained HTML file and opens it (ADR-0007).
+By default the viewer is a page generator, not a server: `agentplaykit view` turns a log into
+one self-contained HTML file and opens it. Live mode (`--live`) adds a small local server so the
+same page can follow a run while it is being played (ADR-0007).
 
 ## 2. Terms
 Keywords MUST, SHOULD and MAY follow RFC 2119.
@@ -20,6 +21,9 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
   events of that step.
 - **View hint:** an optional `view` object a world declares in `describe()`, telling the viewer
   how to draw its observations.
+- **Live mode:** the run page served by a local live server and updated as new log events are
+  written, while the run is still going.
+- **Live server:** the temporary HTTP server that live mode starts on the user's own machine.
 
 ## 3. Requirements
 
@@ -53,8 +57,20 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
 - **VWR-017** The viewer MUST add no runtime dependencies: the page template and script ship inside the package and the generator uses the standard library.
 - **VWR-018** A run page for a 10,000-event log SHOULD open and step smoothly in a current browser.
 
+### Live mode
+- **VWR-019** `agentplaykit play <scenario> --live` MUST open the run page in live mode before the first turn and keep it updated while the run plays. `agentplaykit view --live <log.jsonl>` MUST follow a log that another process is writing.
+- **VWR-020** Live mode MUST use the same run page as the static page, fed from the log file as it grows: the live server streams each new log event to the page (server-sent events), and the page SHOULD show it within one second of it being written. The log stays the only source; the runner is not changed and is never slowed down by a watching page.
+- **VWR-021** While live, the page MUST follow the latest step and show which agent it is waiting for (a `turn_start` with no action yet, for example "waiting for x…"). Moving to an earlier step MUST pause following; a "Live" control MUST resume it.
+- **VWR-022** When `run_end` arrives, the page MUST show the result and stop streaming, and `play --live` MUST also write the static run page of VWR-001. A page that loses its connection before `run_end` MUST say so and keep what it has shown.
+- **VWR-023** With `--runs N`, live mode MUST follow each run in turn and, after the last one, show the summary page of VWR-014.
+- **VWR-024** The live server MUST listen only on 127.0.0.1, on a free port chosen at start, and MUST require a random token of at least 128 bits in every request path. It MUST reject requests whose `Host` header is not `127.0.0.1:<port>` or `localhost:<port>`, MUST answer only GET requests for the run page and its event stream, and MUST NOT send CORS headers.
+- **VWR-025** The live server MUST stop when the run has ended and the page has received `run_end` (or 30 seconds after `run_end` if no page is connected), or when the user presses Ctrl+C. It MUST NOT keep running in the background.
+- **VWR-026** In live mode the Content-Security-Policy MUST allow connections only to the live server's own origin; every rule of VWR-006 and VWR-007 still applies to the page.
+
 ### Changes to other specs on acceptance
 - **SPEC-001, new ENV-019:** `describe()` MAY include `view` (VWR-012); it MUST be plain data.
+- **SPEC-007, new CLI-013:** the `view` command (VWR-001 to VWR-003) and the `--live` flag on
+  `play` and `view` (VWR-019).
 - **SPEC-003, new LOG-022:** `run_start.world` MUST carry the world's `view` when it declares one.
   Additive; `log_version` stays 1. Logs from earlier versions have no view and use the JSON fallback.
 
@@ -66,6 +82,8 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
 | VWR-006..007 | `VWR-006`, `VWR-007` | `</script>` and HTML payloads in reasoning and chat; no `http(s)://` loads; CSP present |
 | VWR-008..014 | `VWR-008`..`VWR-014` | real browser tests (Playwright) on tic-tac-toe, rps, chat and summary pages; skipped where no browser is installed |
 | VWR-015..018 | `VWR-015`..`VWR-018` | byte-identical output; 360 px screenshot check; dependency scan; generated 10,000-event log |
+| VWR-019..023 | `VWR-019`..`VWR-023` | a test writes a log slowly while a client follows the stream; browser test follows a live run to its end |
+| VWR-024..026 | `VWR-024`..`VWR-026` | bound address, missing or wrong token, wrong `Host`, POST and CORS checks; server exits after `run_end`; CSP in live mode |
 
 ## 5. Examples
 ```bash
@@ -73,6 +91,7 @@ agentplaykit play examples/tic-tac-toe-chat/scenario.yaml
 agentplaykit view runs/tic-tac-toe-chat-7.jsonl          # writes and opens runs/tic-tac-toe-chat-7.html
 agentplaykit play examples/treasure/scenario.yaml --runs 20
 agentplaykit view runs/treasure-summary.json             # summary page linking to 20 run pages
+agentplaykit play examples/tic-tac-toe-llm/scenario.yaml --live   # watch a model play as it happens
 ```
 
 ```python
@@ -87,7 +106,9 @@ class TicTacToe(Environment):
 ## 6. Open questions
 - More view types (for example a 2D position on a grid, as in the treasure world, or a scoreboard) after v0.4.
 - Comparing two runs side by side.
-- Watching a run live while it plays (needs a refresh or a server; out of scope for v0.4).
+- Watching from another device, or sharing a live run publicly (needs a hosted service; see
+  the roadmap). Live mode is for the user's own machine only.
 
 ## 7. Change log
 - 2026-12-01: Initial draft.
+- 2026-12-01: Added live mode (VWR-019 to VWR-026) on review.
