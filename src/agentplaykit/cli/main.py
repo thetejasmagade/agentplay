@@ -354,7 +354,7 @@ def _doctor_sandbox(line: Any) -> None:
         runtime = find_runtime("auto")
     except ContainerError:
         line(
-            "note",
+            "info",
             "no Docker or Podman: only sandbox worlds need one",
             "install Docker to use them",
         )
@@ -362,13 +362,13 @@ def _doctor_sandbox(line: Any) -> None:
     ok, info = runtime.running()
     if not ok:
         line(
-            "note", f"{runtime.name} is installed but not running ({info})", f"start {runtime.name}"
+            "info", f"{runtime.name} is installed but not running ({info})", f"start {runtime.name}"
         )
         return
     line("ok", f"{runtime.name} {info} (for sandbox worlds)")
     left = runtime.leftovers()
     if left:
-        line("note", f"{len(left)} leftover sandbox container(s)", "agentplaykit sandbox prune")
+        line("info", f"{len(left)} leftover sandbox container(s)", "agentplaykit sandbox prune")
 
 
 def cmd_sandbox_prune(args: argparse.Namespace) -> int:
