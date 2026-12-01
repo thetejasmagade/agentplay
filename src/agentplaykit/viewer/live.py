@@ -36,17 +36,24 @@ def follow_lines(path: Path, stop: threading.Event, poll: float) -> Iterator[Opt
             return
         time.sleep(poll)
         yield None
-    buffer = ""
-    with path.open("r", encoding="utf-8") as f:
+    # Read in binary from an explicit position, seeking before every read: a buffered reader
+    # that has reached the end of a file can keep reporting the end on some platforms even
+    # after more is written (seen on macOS), which froze a live page mid-run.
+    buffer = b""
+    position = 0
+    with path.open("rb") as f:
         while not stop.is_set():
-            chunk = f.readline()
+            f.seek(position)
+            chunk = f.read(65536)
             if not chunk:
                 time.sleep(poll)
                 yield None
                 continue
+            position += len(chunk)
             buffer += chunk
-            if buffer.endswith("\n"):
-                line, buffer = buffer.strip(), ""
+            *lines, buffer = buffer.split(b"\n")  # keep a partial last line for later
+            for raw in lines:
+                line = raw.decode("utf-8", "replace").strip()
                 if line:
                     yield line
 
@@ -87,6 +94,8 @@ class LiveServer:
         self._stopping = threading.Event()
         self._server: Optional[ThreadingHTTPServer] = None
         self._threads: List[threading.Thread] = []
+        self._lock = threading.Lock()
+        self._streams = 0  # pages connected right now
         self.url = ""
 
     # ---- lifecycle ----
@@ -137,14 +146,26 @@ class LiveServer:
         )
 
     def _watch_grace(self) -> None:
-        """Stop waiting for a page `grace` seconds after the run ended (VWR-025)."""
+        """After the run ended, stop once no page has been connected for `grace` seconds
+        (VWR-025). A connected page gets the whole run, however slowly it reads; its stream
+        sets `_done` when it has sent `end`. A page that stalls cannot keep the server running:
+        after 10 x `grace` it stops anyway."""
         finished_at: Optional[float] = None
+        idle_since: Optional[float] = None
         while not self._done.is_set() and not self._stopping.is_set():
+            now = time.monotonic()
             if finished_at is None and self._all_finished():
-                finished_at = time.monotonic()
-            if finished_at is not None and time.monotonic() - finished_at >= self.grace:
-                self._done.set()
-                return
+                finished_at = now
+            if finished_at is not None:
+                if self._streams > 0:
+                    idle_since = None
+                    late = now - finished_at >= self.grace * 10
+                else:
+                    idle_since = now if idle_since is None else idle_since
+                    late = now - idle_since >= self.grace
+                if late:
+                    self._done.set()
+                    return
             time.sleep(min(self.poll * 4, 0.25))
 
     # ---- HTTP ----
@@ -203,6 +224,15 @@ class LiveServer:
                     raise _Disconnected from exc
 
             def _stream(self) -> None:
+                with live._lock:
+                    live._streams += 1  # a page is connected (VWR-025)
+                try:
+                    self._send_stream()
+                finally:
+                    with live._lock:
+                        live._streams -= 1
+
+            def _send_stream(self) -> None:
                 self.send_response(200)
                 self.send_header("Content-Type", "text/event-stream; charset=utf-8")
                 self._common_headers()

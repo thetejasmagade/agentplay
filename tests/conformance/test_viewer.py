@@ -482,6 +482,46 @@ def test_VWR_025_the_live_server_stops_by_itself(tmp_path: Path) -> None:
     assert LiveServer([log]).grace == 30.0
 
 
+def test_VWR_025_grace_counts_only_while_no_page_is_connected(tmp_path: Path) -> None:
+    """A connected page is never cut off by the grace period; it only starts once no page is
+    connected, and a stalled page cannot keep the server running past 10 x grace."""
+    log = ttt_log(tmp_path)
+    server = LiveServer([log], grace=0.2)
+    server._streams = 1  # a page is connected and still reading
+    server.start()
+    try:
+        assert not server.wait_until_done(timeout=0.8)  # well past the grace period
+        server._streams = 0  # the page went away
+        assert server.wait_until_done(timeout=1.0)
+    finally:
+        server.stop()
+    stalled = LiveServer([log], grace=0.2)
+    stalled._streams = 1
+    stalled.start()
+    try:
+        start = time.perf_counter()
+        assert stalled.wait_until_done(timeout=5)
+        assert time.perf_counter() - start >= 1.8  # stopped by the 10 x grace cap
+    finally:
+        stalled.stop()
+
+
+def test_VWR_025_follow_reads_appends_after_the_end_of_file(tmp_path: Path) -> None:
+    from agentplaykit.viewer.live import follow_lines
+
+    path = tmp_path / "growing.jsonl"
+    path.write_text('{"a": 1}\n{"b":', encoding="utf-8")
+    stop = threading.Event()
+    lines = follow_lines(path, stop, 0.01)
+    assert next(lines) == '{"a": 1}'
+    assert next(lines) is None  # at the end, with half a line
+    with path.open("a", encoding="utf-8") as f:
+        f.write(' 2}\n{"c": "é"}\n')
+    got = [x for x in (next(lines) for _ in range(5)) if x is not None]
+    assert got == ['{"b": 2}', '{"c": "é"}']
+    stop.set()
+
+
 def test_VWR_026_live_page_may_only_talk_to_its_own_server(tmp_path: Path) -> None:
     server = LiveServer([ttt_log(tmp_path)], grace=5)
     url = server.start()
