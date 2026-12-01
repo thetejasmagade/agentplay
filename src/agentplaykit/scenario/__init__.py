@@ -29,7 +29,7 @@ from agentplaykit.core import (
     run_episode,
     run_evaluators,
 )
-from agentplaykit.registry import REGISTRY, Entry, Project, Registry, RegistryError
+from agentplaykit.registry import REGISTRY, RENAMED, Entry, Project, Registry, RegistryError
 
 SECRET_KEY = re.compile(r"(api[_-]?key|token|secret|password|passwd|access[_-]?key)$", re.I)
 KIND_WORD = {"env": "world", "agent": "agent", "evaluator": "evaluator"}
@@ -317,6 +317,14 @@ class _Loader:
             entry = self.registry.find(kind, ref, project)
         except RegistryError as exc:
             self.add(f"{fld}.use", str(exc), "rename or remove one of them")
+            return None
+        if entry is None and ref in RENAMED.get(kind, {}):
+            new = RENAMED[kind][ref]
+            self.add(
+                f"{fld}.use",
+                f'"{ref}" was renamed to "{new}" in AgentPlay 0.7.0',
+                f'change "use: {ref}" to "use: {new}"; nothing else changes',
+            )
             return None
         if entry is None:
             word = KIND_WORD[kind]
