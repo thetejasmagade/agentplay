@@ -18,6 +18,8 @@ agentplaykit play                                  # built-in demo, no API key n
 agentplaykit play examples/guess/scenario.yaml     # a custom world + agent from plain .py files
 agentplaykit play examples/tic-tac-toe-chat/scenario.yaml   # two agents play tic-tac-toe and chat
 agentplaykit check examples/guess/scenario.yaml    # validate without running
+agentplaykit view runs/tic-tac-toe-demo-7.jsonl      # replay a run in your browser
+agentplaykit play examples/tic-tac-toe-chat/scenario.yaml --live   # watch it live
 agentplaykit env list                              # available worlds
 agentplaykit doctor                                # check your setup
 ```

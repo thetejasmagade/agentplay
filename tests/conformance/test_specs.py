@@ -10,7 +10,9 @@ REQ_ID = re.compile(r"\*\*([A-Z]{3}-\d{3})\*\*")
 
 
 def test_PRO_001_specs_exist() -> None:
-    assert {p.name[:8] for p in SPECS} == {f"SPEC-{i:03d}" for i in range(12)}
+    numbers = sorted(p.name[:8] for p in SPECS)
+    assert numbers[:12] == [f"SPEC-{i:03d}" for i in range(12)]
+    assert numbers == [f"SPEC-{i:03d}" for i in range(len(numbers))], "spec numbers must not skip"
 
 
 def test_PRO_002_status_present() -> None:

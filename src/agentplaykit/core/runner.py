@@ -176,13 +176,21 @@ class _Episode:
                 "log_version": LOG_VERSION,
                 "run_id": uuid.uuid4().hex,
                 "seed": self.seed,
-                "world": {"name": desc.get("name"), "version": str(desc.get("version"))},
+                "world": self.world_info(desc),
                 "agents": agent_info,
                 "limits": asdict(self.limits),
                 "scenario_sha256": self.scenario_sha256,
                 "versions": _versions(),
             },
         )
+
+    @staticmethod
+    def world_info(desc: Dict[str, Any]) -> Dict[str, Any]:
+        """The run_start `world` object; carries the view hint when there is one (LOG-022)."""
+        info: Dict[str, Any] = {"name": desc.get("name"), "version": str(desc.get("version"))}
+        if isinstance(desc.get("view"), dict):
+            info["view"] = desc["view"]
+        return info
 
     def remaining(self, start: float) -> Dict[str, Optional[float]]:
         lim = self.limits

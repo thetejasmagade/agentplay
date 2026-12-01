@@ -6,6 +6,31 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-01
+
+### Added
+- **Viewer** (SPEC-012, ADR-0007): `agentplaykit view run.jsonl` writes a self-contained replay
+  page and opens it: the board, each move with its reasoning and whether it was legal, the chat,
+  costs, warnings and the result, with play/step controls, a slider and keyboard keys.
+  `agentplaykit view <name>-summary.json` writes a summary page linking to a replay of each run.
+  Pages work offline, follow the light or dark system theme and fit phone screens.
+- **Live mode:** `agentplaykit play scenario.yaml --live` opens the page before the first move and
+  follows the run as it is played ("waiting for x…" while a model thinks); `view --live` follows
+  a log another process writes; `--runs N` follows each run, then shows the summary. A temporary
+  local server (127.0.0.1 only, random key, read-only) serves it and stops when the run ends.
+- Worlds can declare a drawing hint, `view` (ENV-019); tic-tac-toe declares a 3×3 grid. Logs
+  record it in `run_start.world.view` (LOG-022; additive, `log_version` stays 1).
+
+### Fixed
+- Reading a log no longer breaks on Unicode line separators (U+2028, U+2029, U+0085) inside
+  event text. `read_log` used `str.splitlines()`, which splits on them, so a model writing one
+  in its reasoning or chat made its own log unreadable. Logs are now split on `\n` only (LOG-001).
+
+### Security
+- Viewer pages insert log text only as text, embed their data so it cannot end its script
+  element, and forbid network loads with a Content-Security-Policy (script and style pinned by
+  hash). Live mode answers only GET requests from `127.0.0.1`/`localhost` with the right key.
+
 ## [0.3.0] - 2026-11-30
 
 ### Changed (breaking)

@@ -92,7 +92,17 @@ See [Real AI models](guides/models.md) for every option.
 agentplaykit play examples/tic-tac-toe-chat/scenario.yaml
 ```
 
-## 6. Run many games and compare
+## 6. Watch the replay
+
+```bash
+agentplaykit view runs/tic-tac-toe-demo-7.jsonl
+```
+
+Step through the game in your browser, or watch the next one live:
+`agentplaykit play examples/tic-tac-toe-chat/scenario.yaml --live`. See
+[Watch and replay](guides/viewer.md).
+
+## 7. Run many games and compare
 
 ```bash
 agentplaykit play examples/treasure/scenario.yaml --runs 20

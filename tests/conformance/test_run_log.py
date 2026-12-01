@@ -11,7 +11,14 @@ from typing import Any, Dict, List
 import pytest
 
 from agentplaykit.agents.scripted import MinimaxTicTacToe, RandomAgent
-from agentplaykit.core import Limits, RunLogWriter, read_log, run_episode, validate_log
+from agentplaykit.core import (
+    Limits,
+    RunLogWriter,
+    log_lines,
+    read_log,
+    run_episode,
+    validate_log,
+)
 from agentplaykit.envs.tic_tac_toe import TicTacToe
 
 from .helpers import Counter, Raising, Scripted, events, last, provider_down, raw_lines, types
@@ -29,7 +36,7 @@ def tic_tac_toe_run(path: Path, seed: int = 7) -> Path:
 
 def normalize(path: Path) -> str:
     out = []
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in log_lines(path.read_text(encoding="utf-8")):
         e: Dict[str, Any] = json.loads(line)
         out.append(json.dumps({k: ("*" if k in VOLATILE else v) for k, v in e.items()}))
     return "\n".join(out) + "\n"
@@ -70,7 +77,11 @@ def test_LOG_004_every_log_validates(tmp_path: Path) -> None:
 def test_LOG_005_run_start_fields(tmp_path: Path) -> None:
     s = events(tic_tac_toe_run(tmp_path / "r.jsonl"))[0]
     assert s["log_version"] == 1 and s["seed"] == 7
-    assert s["world"] == {"name": "tic-tac-toe", "version": "1"}
+    assert s["world"] == {
+        "name": "tic-tac-toe",
+        "version": "1",
+        "view": {"type": "grid", "key": "board", "rows": 3, "cols": 3},  # LOG-022
+    }
     assert [a["id"] for a in s["agents"]] == ["x", "o"]
     assert set(s["versions"]) == {"agentplaykit", "python", "platform"}
     assert set(s["limits"]) == {
@@ -145,3 +156,16 @@ def test_LOG_017_golden_log(tmp_path: Path) -> None:
 def test_LOG_018_log_version(tmp_path: Path) -> None:
     starts: List[Dict[str, Any]] = [e for e in events(tic_tac_toe_run(tmp_path / "r.jsonl"))[:1]]
     assert starts[0]["log_version"] == 1
+
+
+def test_LOG_001_unicode_line_separators_stay_inside_events(tmp_path: Path) -> None:
+    """Covers LOG-001: lines are separated by \\n only, so U+2028/U+2029/U+0085 in model text
+    (which str.splitlines() would treat as line breaks) never split an event."""
+    tricky = "a b c\x85d\x0be\x1cf"
+    log = tmp_path / "r.jsonl"
+    run_episode(
+        Counter({"goal": 1}), {"a": Scripted("inc", reasoning=tricky)}, seed=1, log_path=log
+    )
+    actions = [e for e in read_log(log).events if e["type"] == "action"]
+    assert actions[0]["reasoning"] == tricky
+    assert validate_log(log) == []

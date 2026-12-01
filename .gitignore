@@ -13,3 +13,5 @@ htmlcov/
 site/
 runs/
 docs/specs/
+node_modules/
+package-lock.json

@@ -34,6 +34,7 @@ nav:
   - Guides:
       - Scenarios: guides/scenarios.md
       - Real AI models: guides/models.md
+      - Watch and replay: guides/viewer.md
       - The run log: guides/run-log.md
       - Command line: guides/cli.md
       - Security: security-review.md
@@ -45,6 +46,7 @@ nav:
       - adr/0004-no-built-in-prices.md
       - adr/0005-provider-presets.md
       - adr/0006-rename-ox-to-tic-tac-toe.md
+      - adr/0007-viewer-as-static-html.md
   - Development plan: development-plan.md
   - Release checklist: release-checklist.md
 not_in_nav: |

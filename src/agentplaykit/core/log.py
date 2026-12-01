@@ -83,13 +83,19 @@ class LogRead:
     complete: bool = False
 
 
+def log_lines(text: str) -> List[str]:
+    """Split log text into event lines on \n only (LOG-001).
+
+    str.splitlines() also breaks on U+2028, U+2029, U+0085 and other characters that may appear
+    inside JSON strings written with ensure_ascii=False (for example in model output), so it
+    must never be used to read a log.
+    """
+    return [line for line in text.split("\n") if line.strip()]
+
+
 def read_log(path: PathLike) -> LogRead:
     """Parse a run log. `complete` is False when `run_end` is missing (LOG-003)."""
-    events = [
-        json.loads(line)
-        for line in Path(path).read_text(encoding="utf-8").splitlines()
-        if line.strip()
-    ]
+    events = [json.loads(line) for line in log_lines(Path(path).read_text(encoding="utf-8"))]
     complete = bool(events) and events[-1].get("type") == "run_end"
     return LogRead(events, complete)
 

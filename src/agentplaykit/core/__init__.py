@@ -10,6 +10,7 @@ from agentplaykit.core.log import (
     LogRead,
     RunLogWriter,
     load_schema,
+    log_lines,
     read_log,
     validate_log,
 )
@@ -36,6 +37,7 @@ __all__ = [
     "eval_path",
     "eval_result",
     "load_schema",
+    "log_lines",
     "read_log",
     "run_episode",
     "run_evaluators",

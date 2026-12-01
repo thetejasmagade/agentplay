@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="{{CSP}}">
+<meta name="referrer" content="no-referrer">
+<title>{{TITLE}}</title>
+<style>{{STYLE}}</style>
+</head>
+<body>
+<main id="run" hidden>
+  <section class="card" id="overview">
+    <p class="eyebrow">AgentPlay replay</p>
+    <h1 id="world"></h1>
+    <p id="result" class="result"></p>
+    <p id="meta" class="muted"></p>
+    <div class="scroll">
+      <table class="table">
+        <thead><tr><th>Agent</th><th>Kind</th><th>Model</th><th>Provider</th></tr></thead>
+        <tbody id="agents"></tbody>
+      </table>
+    </div>
+    <div id="evals"></div>
+    <details><summary>Limits</summary><pre id="limits"></pre></details>
+  </section>
+  <p id="banner" class="banner" hidden></p>
+  <p id="live-status" class="live" hidden></p>
+  <nav id="controls" class="card controls" aria-label="Replay controls">
+    <div class="buttons">
+      <button type="button" id="first" title="First turn (Home)">&#x23EE;</button>
+      <button type="button" id="prev" title="Previous turn (Left arrow)">&#x25C0;</button>
+      <button type="button" id="play" title="Play or pause (Space)">Play</button>
+      <button type="button" id="next" title="Next turn (Right arrow)">&#x25B6;</button>
+      <button type="button" id="last" title="Last turn (End)">&#x23ED;</button>
+      <button type="button" id="follow" hidden>Live</button>
+      <label class="speed">Speed
+        <select id="speed">
+          <option value="2000">0.5&#xD7;</option>
+          <option value="1000" selected>1&#xD7;</option>
+          <option value="500">2&#xD7;</option>
+          <option value="250">4&#xD7;</option>
+        </select>
+      </label>
+    </div>
+    <input type="range" id="slider" min="0" max="0" value="0" aria-label="Turn">
+    <p id="step-label" class="step-label">Turn 0 of 0</p>
+  </nav>
+  <div class="layout">
+    <section class="card" id="turn">
+      <h2 id="turn-title">Turn</h2>
+      <div id="board" class="board" hidden></div>
+      <ul id="actions" class="list"></ul>
+      <ul id="events" class="list events"></ul>
+      <details id="observation-box"><summary id="observation-title">What they saw</summary><pre id="observation"></pre></details>
+    </section>
+    <section class="card" id="chat-box">
+      <h2>Chat</h2>
+      <ul id="chat" class="list chat"></ul>
+      <p id="chat-empty" class="muted">No messages yet.</p>
+    </section>
+  </div>
+</main>
+<main id="summary" hidden>
+  <section class="card">
+    <p class="eyebrow">AgentPlay summary</p>
+    <h1 id="summary-title"></h1>
+    <dl id="summary-stats" class="stats"></dl>
+  </section>
+  <section class="card">
+    <h2>Runs</h2>
+    <div class="scroll">
+      <table class="table">
+        <thead><tr><th>Seed</th><th>Result</th><th>Winners</th><th>Steps</th><th>Cost</th><th>Evaluations</th><th>Replay</th></tr></thead>
+        <tbody id="summary-runs"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+{{DATA}}
+<script>{{SCRIPT}}</script>
+</body>
+</html>

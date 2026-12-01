@@ -15,6 +15,13 @@ from pathlib import Path
 import yaml
 
 REQ = re.compile(r"^- \*\*([A-Z]{3}-\d{3})\*\*", re.M)
+STATUS = re.compile(r"^- \*\*Status:\*\* (\w+)", re.M)
+NEEDS_TESTS = {"Accepted", "Implemented"}  # a Draft is reviewed before its tests exist
+
+
+def needs_tests(text: str) -> bool:
+    match = STATUS.search(text)
+    return bool(match) and match.group(1) in NEEDS_TESTS
 
 
 def main() -> int:
@@ -22,6 +29,7 @@ def main() -> int:
         {
             m
             for p in Path("specs").glob("SPEC-*.md")
+            if needs_tests(p.read_text(encoding="utf-8"))
             for m in REQ.findall(p.read_text(encoding="utf-8"))
         }
     )

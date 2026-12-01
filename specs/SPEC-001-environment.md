@@ -46,6 +46,7 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
 ### Plain data and metadata
 - **ENV-016** Everything crossing the interface MUST be plain data; the core MUST reject non-serializable values with an error naming the method and field.
 - **ENV-017** An environment SHOULD expose `describe() -> dict` with `name`, `version`, a short `rules` text for agents, and `simultaneous` (bool, default false).
+- **ENV-019** `describe()` MAY include `view`, a plain-data hint telling viewers how to draw observations (SPEC-012 VWR-012).
 - **ENV-018** Environments MUST NOT read or write files, use the network, or write logs; only `core` writes the log (SEC-005).
 
 ## 4. Acceptance criteria
@@ -98,3 +99,4 @@ Illegal tic-tac-toe move result: `{"ok": false, "error": "cell 4 is taken; legal
 - 2026-11-30: Accepted by the lead maintainer.
 - 2026-11-30: Implemented in v0.1.0; every requirement has a test (PRO-004, PRO-011).
 - 2026-11-30: The reference world `ox` is renamed `tic-tac-toe` (ADR-0006); no alias.
+- 2026-12-01: Added ENV-019 (`view` in `describe()`), with SPEC-012.
