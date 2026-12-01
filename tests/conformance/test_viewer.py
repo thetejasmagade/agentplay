@@ -143,7 +143,7 @@ def test_VWR_003_bad_inputs_get_one_line_errors(
     code, _, err = cli(capsys, "view", str(not_json), "--no-open")
     assert code == 2 and err == (
         f"error: not a run log: line 1 is not JSON ({not_json}) -> "
-        "give the .jsonl log that `agentplaykit play` wrote, or a -summary.json file\n"
+        "give the .jsonl log that `agentplaykit play` wrote, or a -summary.json file [config.invalid]\n"
     )
     other = tmp_path / "data.json"
     other.write_text('{"a": 1}', encoding="utf-8")

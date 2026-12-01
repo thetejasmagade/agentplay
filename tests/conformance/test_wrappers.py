@@ -210,7 +210,7 @@ def test_WRP_007_wrapper_errors_are_agent_errors(tmp_path: Path) -> None:
         def before(self, request: Dict[str, Any]) -> Dict[str, Any]:
             raise RuntimeError("kaboom")
 
-    with pytest.raises(AgentError, match='wrapper "boom" failed: RuntimeError: kaboom'):
+    with pytest.raises(AgentError, match='wrapper "boom" failed: kaboom'):
         wrap(Echo(), [("boom", Boom())]).act(dict(REQUEST))
     log = tmp_path / "r.jsonl"
     result = run_episode(

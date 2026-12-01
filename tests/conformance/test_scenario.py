@@ -52,7 +52,7 @@ def test_SCN_001_version_and_schema(tmp_path: Path, reg: Registry) -> None:
     assert (s.name, s.seed, s.world.use) == ("tic-tac-toe-test", 7, "tic-tac-toe")
     bad = write(tmp_path, OK.replace("agentplay: 1", "agentplay: 2"))
     assert problems(bad, reg) == [
-        f'error: unsupported scenario version 2 ({bad}:agentplay) -> set "agentplay: 1"'
+        f'error: unsupported scenario version 2 ({bad}:agentplay) -> set "agentplay: 1" [config.invalid]'
     ]
 
 
@@ -61,7 +61,7 @@ def test_SCN_002_required_fields_and_defaults(tmp_path: Path, reg: Registry) -> 
     assert s.seed == 0 and s.limits == {} and s.log_path is None
     bad = write(tmp_path, "agentplay: 1\nname: x\nagents: [{id: a, use: scripted/random}]\n")
     assert problems(bad, reg) == [
-        f'error: missing field "world" ({bad}) -> add "world: {{use: <world name>}}"'
+        f'error: missing field "world" ({bad}) -> add "world: {{use: <world name>}}" [config.invalid]'
     ]
 
 
@@ -75,7 +75,7 @@ def test_SCN_003_004_config_passed_and_ids_unique(tmp_path: Path, reg: Registry)
     assert s.world.config == {"turns": 2} and s.agents[1].config == {"k": 1}
     dup = write(tmp_path, OK.replace("id: o", "id: x"))
     assert problems(dup, reg) == [
-        f'error: duplicate agent id "x" ({dup}:agents[1].id) -> give each agent a unique id'
+        f'error: duplicate agent id "x" ({dup}:agents[1].id) -> give each agent a unique id [config.invalid]'
     ]
 
 
@@ -97,7 +97,7 @@ def test_SCN_006_default_log_path(tmp_path: Path, reg: Registry) -> None:
 def test_SCN_007_unknown_field_with_suggestion(tmp_path: Path, reg: Registry) -> None:
     bad = write(tmp_path, OK + "limts: {max_steps: 3}\n")
     assert problems(bad, reg) == [
-        f'error: unknown field "limts" ({bad}:limts) -> did you mean "limits"?'
+        f'error: unknown field "limts" ({bad}:limts) -> did you mean "limits"? [config.invalid]'
     ]
 
 
@@ -112,7 +112,7 @@ def test_SCN_008_secrets_rejected(tmp_path: Path, reg: Registry) -> None:
     out = problems(bad, reg)
     assert out == [
         f"error: secret in scenario ({bad}:agents[0].config.api_key) -> remove it and set "
-        "api_key_env to the name of an environment variable that holds it"
+        "api_key_env to the name of an environment variable that holds it [config.invalid]"
     ]
     assert "sk-123" not in out[0]
 
@@ -133,7 +133,7 @@ def test_SCN_009_split_layout(tmp_path: Path, reg: Registry) -> None:
         "m.yaml",
     )
     assert problems(missing, reg) == [
-        f'error: file not found "nope.yaml" ({missing}:world.file) -> paths are relative to the scenario file'
+        f'error: file not found "nope.yaml" ({missing}:world.file) -> paths are relative to the scenario file [config.invalid]'
     ]
 
 
@@ -157,16 +157,16 @@ def test_SCN_011_unknown_reference(tmp_path: Path, reg: Registry) -> None:
     bad = write(tmp_path, OK.replace("use: tic-tac-toe", "use: tic-tac-tow"))
     assert problems(bad, reg) == [
         f'error: unknown world "tic-tac-tow": not a file, or a local, installed or built-in name '
-        f'({bad}:world.use) -> did you mean "tic-tac-toe"? run `agentplaykit env list`'
+        f'({bad}:world.use) -> did you mean "tic-tac-toe"? run `agentplaykit env list` [config.invalid]'
     ]
     bad = write(tmp_path, OK.replace("scripted/random", "scripted/randum"))
     assert problems(bad, reg) == [
         f'error: unknown agent "scripted/randum": not a file, or a local, installed or built-in '
-        f'name ({bad}:agents[1].use) -> did you mean "scripted/random"?'
+        f'name ({bad}:agents[1].use) -> did you mean "scripted/random"? [config.invalid]'
     ]
     bad = write(tmp_path, OK.replace("use: tic-tac-toe", "use: worlds/maze.py"))
     assert problems(bad, reg) == [
-        f'error: file not found "worlds/maze.py" ({bad}:world.use) -> paths are relative to the scenario file'
+        f'error: file not found "worlds/maze.py" ({bad}:world.use) -> paths are relative to the scenario file [config.invalid]'
     ]
 
 

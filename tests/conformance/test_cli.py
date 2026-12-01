@@ -123,26 +123,26 @@ PINNED: List[Tuple[List[str], str]] = [
     (
         ["play", "nope.yaml"],
         "error: scenario file not found (nope.yaml) -> check the path, or run "
-        "`agentplaykit play` with no arguments for a demo",
+        "`agentplaykit play` with no arguments for a demo [config.invalid]",
     ),
     (
         ["check", "@typo"],
         'error: unknown world "tic-tac-tow": not a file, or a local, installed or built-in name '
-        '(s.yaml:world.use) -> did you mean "tic-tac-toe"? run `agentplaykit env list`',
+        '(s.yaml:world.use) -> did you mean "tic-tac-toe"? run `agentplaykit env list` [config.invalid]',
     ),
     (
         ["check", "@limts"],
-        'error: unknown field "limts" (s.yaml:limts) -> did you mean "limits"?',
+        'error: unknown field "limts" (s.yaml:limts) -> did you mean "limits"? [config.invalid]',
     ),
     (
         ["check", "@yaml"],
         "error: invalid YAML: mapping values are not allowed here (s.yaml:line 2) "
-        "-> fix the syntax near that line",
+        "-> fix the syntax near that line [config.invalid]",
     ),
     (
         ["play", "@players"],
         "error: the world needs agents x, o but the scenario lists x (s.yaml:agents) "
-        "-> list one agent per player",
+        "-> list one agent per player [config.invalid]",
     ),
 ]
 

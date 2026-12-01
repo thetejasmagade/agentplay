@@ -432,7 +432,9 @@ def test_EXP_012_status(tmp_path: Path) -> None:
     run_experiment(write(tmp_path, text), tmp_path / "runs", echo=quiet)
     s = status(tmp_path / "runs" / "mixed")
     assert (s["runs"], s["done"], s["failed"], s["left"]) == (4, 2, 2, 0)
-    assert s["errors"] and s["errors"][0][1] == 2 and "world bug" in s["errors"][0][0]
+    (group,) = s["errors"]  # grouped by code (SPEC-023 ERR-015)
+    assert (group["code"], group["count"]) == ("world.bug", 2) and "world bug" in group["what"]
+    assert group["fix"] and group["first"].endswith(".jsonl")
 
 
 def test_EXP_013_api_returns_the_manifest(tmp_path: Path) -> None:
