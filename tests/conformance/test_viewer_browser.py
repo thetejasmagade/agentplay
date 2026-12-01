@@ -170,3 +170,32 @@ def test_VWR_021_live_page_follows_and_can_pause(tmp_path: Path) -> None:
     assert any("waiting for" in s for s in out["seen"])
     assert "finished" in out["finalResult"]
     assert out["pausedLabel"].startswith("Turn 1 of")
+
+
+def test_RPT_018_report_page_in_the_browser(tmp_path: Path) -> None:
+    """Covers RPT-018: the report page renders, stays text-only, fits a phone and follows the
+    color scheme, and links to replays."""
+    from agentplaykit.evals.report import write_report
+
+    payload = '<img src=x onerror="alert(1)">'
+    for seed in range(4):
+        log = tmp_path / f"g{seed}.jsonl"
+        x = MinimaxTicTacToe()
+        o = RandomAgent()
+        run_episode(
+            TicTacToe(),
+            {"x": x, "o": o},
+            seed=seed,
+            log_path=log,
+            agent_labels={"x": {"use": "scripted/minimax", "name": payload}, "o": {"use": "r"}},
+        )
+    folder = write_report([tmp_path], tmp_path / "out")
+    out = browse("report", (folder / "report.html").as_uri())
+    assert out["errors"] == []
+    assert out["rows"][0].split("\t")[1] == payload  # shown as text, first in the leaderboard
+    assert "tic-tac-toe" in out["body"] and "Head to head" in out["body"]
+    scroll, client = out["width"]
+    assert scroll <= client == 360
+    assert out["light"] != out["dark"] and out["bars"] == 2
+    assert out["links"] == [f"g{s}.html" for s in range(4)]
+    assert out["opened"].startswith("tic-tac-toe")

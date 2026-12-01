@@ -187,6 +187,9 @@ def test_SCN_012_swap_agent_by_one_line(tmp_path: Path, reg: Registry) -> None:
     )
     assert a.reason == b.reason == "finished"
     kinds = [e["agents"] for e in (read_log(a.log_path).events[0], read_log(b.log_path).events[0])]
+    for agents in kinds:  # LOG-023: `use` records which agent was chosen
+        for agent in agents:
+            agent.pop("use")
     assert kinds[0] == kinds[1]  # same kinds; only behavior differs
 
 
