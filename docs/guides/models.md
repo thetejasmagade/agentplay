@@ -9,6 +9,8 @@ into the core, and every model gets the same prompt.
 | `openrouter` | Hundreds of hosted models through [OpenRouter](https://openrouter.ai) | included |
 | `groq`, `deepseek`, `gemini`, `mistral`, `together` | That hosted service | included |
 | `ollama` | A local [Ollama](https://ollama.com) server | included |
+| `huggingface` | Open models on the Hugging Face Hub, hosted by Inference Providers | included |
+| `transformers` | Hugging Face models running in this Python process (CPU or GPU) | `pip install "agentplaykit[hf]"` plus PyTorch (Python 3.9+) |
 | `chat_api` | Any other chat API in the OpenAI-compatible format: DigitalOcean, Cloudflare AI Gateway, LM Studio, vLLM, llama.cpp, proxies | included |
 | `anthropic` | Claude, through the official SDK | `pip install "agentplaykit[anthropic]"` |
 | `command` | Any program speaking JSON lines | included |
@@ -29,6 +31,7 @@ all you need ([ADR-0005](../adr/0005-provider-presets.md)).
 | `gemini` | `https://generativelanguage.googleapis.com/v1beta/openai` | `GEMINI_API_KEY` |
 | `mistral` | `https://api.mistral.ai/v1` | `MISTRAL_API_KEY` |
 | `together` | `https://api.together.xyz/v1` | `TOGETHER_API_KEY` |
+| `huggingface` | `https://router.huggingface.co/v1` | `HF_TOKEN` |
 | `ollama` | `http://localhost:11434/v1` | none |
 
 ```yaml
@@ -83,6 +86,68 @@ OpenRouter gives one key for hundreds of hosted models:
 No key, and cost is 0 on this machine. If Ollama is not running, the error says to start it
 with `ollama serve`. For Ollama on another machine, set `base_url: "http://<host>:11434/v1"`
 and `local: true` to keep it free; otherwise its cost is unknown and the token cap applies.
+
+## Hugging Face
+
+Two ways to use the open models on the [Hugging Face Hub](https://huggingface.co/models)
+([SPEC-015](../specs/SPEC-015-hugging-face.md)).
+
+### Hosted: `huggingface`
+
+Hugging Face's Inference Providers run the model for you. Create a token at
+<https://huggingface.co/settings/tokens> with permission to call Inference Providers, and put it in
+`HF_TOKEN`:
+
+```yaml
+- id: x
+  use: huggingface
+  config:
+    model: "meta-llama/Llama-3.1-8B-Instruct"          # a Hub id; add :fastest or :cheapest to choose
+    price: {input_per_mtok: 0.0, output_per_mtok: 0.0} # from the provider's current prices
+```
+
+Pick a model whose Hub page shows Inference Providers. If no provider serves it, the error says so;
+run it on your own machine instead, below.
+
+### On your machine: `transformers`
+
+The model runs inside AgentPlay's own Python process: no server, no tunnel, no key for open
+models. This is the easiest way to use a GPU on Google Colab.
+
+```bash
+pip install "agentplaykit[hf]"
+pip install torch          # or the right command for your computer from pytorch.org
+agentplaykit doctor        # shows the libraries and devices (cuda, mps, cpu)
+```
+
+```yaml
+- id: x
+  use: transformers
+  config:
+    model: "Qwen/Qwen2.5-3B-Instruct"     # a Hub id, or a folder on this computer
+    revision: main                         # pin a commit hash to repeat a result exactly
+    device: auto                           # cuda, then Apple mps, then cpu
+    dtype: auto                            # float16 or bfloat16 on a GPU, float32 on cpu
+    max_output_tokens: 512
+    temperature: 0                         # 0: the same input gives the same reply
+```
+
+- **First use downloads the model** (often several GB), with a notice that says how big. Later
+  runs use the copy on your computer; `offline: true` never touches the network.
+- **One copy in memory:** both players, a judge and every game of `--runs N` share one loaded model
+  when they name the same model and settings. Loading happens before the game, so it never counts
+  against `max_seconds`.
+- **Gated models** (Llama, Gemma): accept the license on the model's Hub page and set `HF_TOKEN`.
+- **Choose a chat model:** ids often end in `-Instruct` or `-chat`. Small models (1B to 3B) make
+  more format mistakes than 7B and bigger ones; see the forfeit limits in
+  [Scenarios](scenarios.md).
+- **Safe by default:** only `.safetensors` weights are loaded, and no code from the model's
+  repository runs. `allow_pickle: true` and `trust_remote_code: true` turn these off for one model,
+  with a warning; use them only for publishers you trust.
+- The log records `provider: transformers`, exact token counts, cost 0, and the model as
+  `<id>@<commit>`, so a run can be repeated with the same weights.
+- Python 3.9 or newer. Every model gets the same prompt as the other model agents, through its own
+  chat template.
 
 ## `chat_api`
 

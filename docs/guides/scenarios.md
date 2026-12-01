@@ -35,7 +35,7 @@ In this order; the first match wins:
    `agentplaykit.evaluators`).
 4. A built-in: worlds `tic-tac-toe`, `blank`, `rps`; agents `scripted/random`, `scripted/minimax`,
    `chat_api`, `openai`, `openrouter`, `groq`, `deepseek`, `gemini`, `mistral`, `together`,
-   `ollama`, `anthropic`, `command`, `http`, `mcp`; evaluators `outcome`, `judge`.
+   `ollama`, `huggingface`, `transformers`, `anthropic`, `command`, `http`, `mcp`; evaluators `outcome`, `judge`.
 
 `agentplaykit env list` shows the worlds available from the current folder.
 
