@@ -39,6 +39,10 @@ BUILTINS: Dict[str, Dict[str, Tuple[str, str]]] = {
         ),
         "blank": ("agentplaykit.envs.blank:Blank", "Minimal world; a template for new worlds"),
         "rps": ("agentplaykit.envs.rps:RPS", "Rock-paper-scissors; both agents move at once"),
+        "sandbox": (
+            "agentplaykit.envs.sandbox:Sandbox",
+            "A real task in a locked-down container, checked afterwards (needs Docker or Podman)",
+        ),
     },
     "agent": {
         "scripted/random": (
@@ -48,6 +52,10 @@ BUILTINS: Dict[str, Dict[str, Tuple[str, str]]] = {
         "scripted/minimax": (
             "agentplaykit.agents.scripted:MinimaxTicTacToe",
             "Perfect tic-tac-toe player; free",
+        ),
+        "scripted/shell": (
+            "agentplaykit.agents.scripted:ShellAgent",
+            "Sends a fixed list of sandbox tool actions, then done; free",
         ),
         "openai_compat": (
             "agentplaykit.agents.openai_compat:OpenAICompatAgent",

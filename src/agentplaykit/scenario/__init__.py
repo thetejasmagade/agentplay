@@ -494,6 +494,8 @@ def prepare(scenario: Scenario, registry: Optional[Registry] = None) -> Prepared
             ]
         )
     world: Environment = build(scenario.world, "env")
+    if hasattr(world, "base_dir") and scenario.base_dir is not None:
+        world.base_dir = scenario.base_dir  # task folders are relative to the scenario
     agents: Dict[str, Agent] = {str(a.id): build(a, "agent") for a in scenario.agents}
     try:
         world.reset(scenario.seed)

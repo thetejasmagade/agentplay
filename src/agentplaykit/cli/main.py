@@ -342,7 +342,53 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     except OSError:
         failed = True
         line("FAIL", f"cannot write in {Path.cwd()}", "run from a writable directory, or use --out")
+    _doctor_sandbox(line)
     return EXIT_ENV if failed else EXIT_OK
+
+
+def _doctor_sandbox(line: Any) -> None:
+    """Container runtime status; never a failure, since sandbox worlds are optional (SBX-017)."""
+    from agentplaykit.envs.container import ContainerError, find_runtime
+
+    try:
+        runtime = find_runtime("auto")
+    except ContainerError:
+        line(
+            "note",
+            "no Docker or Podman: only sandbox worlds need one",
+            "install Docker to use them",
+        )
+        return
+    ok, info = runtime.running()
+    if not ok:
+        line(
+            "note", f"{runtime.name} is installed but not running ({info})", f"start {runtime.name}"
+        )
+        return
+    line("ok", f"{runtime.name} {info} (for sandbox worlds)")
+    left = runtime.leftovers()
+    if left:
+        line("note", f"{len(left)} leftover sandbox container(s)", "agentplaykit sandbox prune")
+
+
+def cmd_sandbox_prune(args: argparse.Namespace) -> int:
+    """Remove every container AgentPlay labelled, and nothing else (SBX-018, CLI-015)."""
+    from agentplaykit.envs.container import ContainerError, find_runtime
+
+    try:
+        runtime = find_runtime(args.runtime)
+        ok, info = runtime.running()
+        if not ok:
+            _err(f"error: {runtime.name} is not running ({info}) -> start it, then try again")
+            return EXIT_ENV
+        removed = runtime.prune()
+    except ContainerError as exc:
+        _err(f"error: {exc.what} -> {exc.fix}")
+        return EXIT_ENV
+    for cid in removed:
+        print(f"removed {cid[:12]}")
+    print(f"{len(removed)} sandbox container(s) removed")
+    return EXIT_OK
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -417,6 +463,14 @@ def build_parser() -> argparse.ArgumentParser:
     test.add_argument("--world", default="blank", help="world for agent checks (name or .py file)")
     test.add_argument("--seeds", type=int, default=5, help="seeds to try (default 5)")
     test.set_defaults(func=cmd_test)
+
+    sandbox = sub.add_parser("sandbox", help="sandbox containers")
+    sandbox_sub = sandbox.add_subparsers(dest="sandbox_command")
+    prune = sandbox_sub.add_parser("prune", help="remove leftover sandbox containers")
+    prune.add_argument(
+        "--runtime", default="auto", choices=["auto", "docker", "podman"], help="which runtime"
+    )
+    prune.set_defaults(func=cmd_sandbox_prune)
 
     doctor = sub.add_parser("doctor", help="check this installation")
     doctor.set_defaults(func=cmd_doctor)
