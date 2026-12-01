@@ -72,6 +72,17 @@ class Component:
     config: Dict[str, Any] = field(default_factory=dict)
     id: Optional[str] = None
     entry: Optional[Entry] = None
+    name: Optional[str] = None  # display name for reports (SCN-015)
+
+
+@dataclass
+class Tournament:
+    """Entrants to play against each other in every seating (SPEC-013 RPT-003)."""
+
+    roles: List[str]
+    entrants: List[Component]
+    games: int = 2
+    max_total_cost_usd: Optional[float] = None
 
 
 @dataclass
@@ -87,6 +98,7 @@ class Scenario:
     evaluators: List[Component]
     description: str
     sha256: str
+    tournament: Optional[Tournament] = None
 
 
 @dataclass
@@ -143,6 +155,10 @@ class _Loader:
         for key in ("agents", "evaluators"):
             if isinstance(doc.get(key), list):
                 slots += [(f"{key}[{i}]", doc[key], i) for i in range(len(doc[key]))]
+        tour = doc.get("tournament")
+        if isinstance(tour, dict) and isinstance(tour.get("entrants"), list):
+            ents = tour["entrants"]
+            slots += [(f"tournament.entrants[{i}]", ents, i) for i in range(len(ents))]
         for fld, parent, key in slots:
             comp = parent.get(key) if isinstance(parent, dict) else parent[key]
             if not isinstance(comp, dict) or "file" not in comp:
@@ -212,6 +228,35 @@ class _Loader:
 
     # -- 4. meaning (SCN-004, SCN-008)
     def semantics(self, doc: Dict[str, Any]) -> None:
+        if "agents" in doc and "tournament" in doc:  # SCN-016
+            self.add(
+                "tournament",
+                'both "agents" and "tournament" are set',
+                'keep one: "agents" for fixed players, "tournament" to compare entrants',
+            )
+        elif "agents" not in doc and "tournament" not in doc:
+            self.add("", 'missing field "agents"', MISSING_FIX["agents"])
+        tour = doc.get("tournament")
+        if isinstance(tour, dict) and isinstance(tour.get("entrants"), list):
+            names: Set[str] = set()
+            for i, ent in enumerate(tour["entrants"]):
+                name = ent.get("name") if isinstance(ent, dict) else None
+                if isinstance(name, str):
+                    if name in names:
+                        self.add(
+                            f"tournament.entrants[{i}].name",
+                            f'duplicate entrant name "{name}"',
+                            "give each entrant a unique name",
+                        )
+                    names.add(name)
+            roles = tour.get("roles")
+            if isinstance(roles, list) and len(tour["entrants"]) < len(roles):
+                self.add(
+                    "tournament",
+                    f"the tournament has {len(roles)} roles, so it needs at least as many "
+                    f"entrants as roles (it has {len(tour['entrants'])})",
+                    "add entrants, or remove roles",
+                )
         seen: Set[str] = set()
         for i, agent in enumerate(doc.get("agents") or []):
             if isinstance(agent, dict) and isinstance(agent.get("id"), str):
@@ -247,6 +292,11 @@ class _Loader:
             for i, comp in enumerate(doc.get(key) or []):
                 if isinstance(comp, dict):
                     out.append((f"{key}[{i}]", comp))
+        tour = doc.get("tournament")
+        if isinstance(tour, dict):
+            for i, comp in enumerate(tour.get("entrants") or []):
+                if isinstance(comp, dict):
+                    out.append((f"tournament.entrants[{i}]", comp))
         return out
 
     # -- 5. references (SCN-010, SCN-011)
@@ -320,12 +370,26 @@ def _load(
     def component(fld: str, raw: Any, kind: str) -> Component:
         raw = raw if isinstance(raw, dict) else {}
         comp = Component(fld, str(raw.get("use", "")), dict(raw.get("config") or {}), raw.get("id"))
+        if isinstance(raw.get("name"), str):
+            comp.name = raw["name"]
         if comp.use and not loader.skip(fld):
             comp.entry = loader.resolve(kind, comp.use, fld, project)
         return comp
 
     world = component("world", doc.get("world"), "env")
     agents = [component(f"agents[{i}]", a, "agent") for i, a in enumerate(doc.get("agents") or [])]
+    tournament: Optional[Tournament] = None
+    tour = doc.get("tournament")
+    if isinstance(tour, dict):
+        tournament = Tournament(
+            roles=[str(r) for r in tour.get("roles") or []],
+            entrants=[
+                component(f"tournament.entrants[{i}]", e, "agent")
+                for i, e in enumerate(tour.get("entrants") or [])
+            ],
+            games=int(tour.get("games", 2)),
+            max_total_cost_usd=tour.get("max_total_cost_usd"),
+        )
     evaluators = [
         component(f"evaluators[{i}]", e, "evaluator")
         for i, e in enumerate(doc.get("evaluators") or [])
@@ -347,6 +411,7 @@ def _load(
         evaluators=evaluators,
         description=str(doc.get("description", "")),
         sha256=hashlib.sha256(canonical.encode("utf-8")).hexdigest(),
+        tournament=tournament,
     )
 
 
@@ -467,6 +532,17 @@ def prepare(scenario: Scenario, registry: Optional[Registry] = None) -> Prepared
 
 def run_scenario(scenario: Scenario, registry: Optional[Registry] = None) -> RunResult:
     """Run the scenario, then its evaluators on the finished log (SPEC-010)."""
+    if scenario.tournament is not None:
+        raise ScenarioError(
+            [
+                Problem(
+                    scenario.source,
+                    "tournament",
+                    "a tournament plays many games, not one",
+                    "run it with `agentplaykit play`, or agentplaykit.evals.tournament",
+                )
+            ]
+        )
     p = prepare(scenario, registry)
     result = run_episode(
         p.world,
@@ -476,6 +552,10 @@ def run_scenario(scenario: Scenario, registry: Optional[Registry] = None) -> Run
         limits=p.limits,
         secrets=p.secrets,
         scenario_sha256=p.sha256,
+        agent_labels={  # LOG-023
+            str(a.id): {"use": a.use, **({"name": a.name} if a.name else {})}
+            for a in scenario.agents
+        },
     )
     if p.evaluators:
         result.evals = run_evaluators(result.log_path, p.evaluators, secrets=p.secrets)
@@ -488,6 +568,7 @@ __all__ = [
     "Problem",
     "Scenario",
     "ScenarioError",
+    "Tournament",
     "check_scenario",
     "load_scenario",
     "load_scenario_text",

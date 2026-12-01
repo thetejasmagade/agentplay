@@ -29,6 +29,8 @@ A scenario is one YAML file that names a world, its agents and limits, so a run 
 
 ### Validation
 - **SCN-013** The loader MUST NOT import plugin code (SEC-003); `check` validates structure and reference existence only.
+- **SCN-015** An agent MAY have `name`, a display name for reports (SPEC-013 RPT-002); it is logged in `run_start` (LOG-023).
+- **SCN-016** A scenario MUST have exactly one of `agents` and `tournament` (SPEC-013 RPT-003). A tournament's entrant names MUST be unique and it MUST have at least as many entrants as roles.
 - **SCN-014** Loading MUST compute `scenario_sha256` of the resolved content for the log.
 
 ## 4. Acceptance criteria
@@ -37,6 +39,7 @@ A scenario is one YAML file that names a world, its agents and limits, so a run 
 | SCN-001..008 | `SCN-001`..`SCN-008` | good and bad scenario fixtures |
 | SCN-009..012 | `SCN-009`..`SCN-012` | resolution order tests |
 | SCN-013..014 | `SCN-013`, `SCN-014` | |
+| SCN-015..016 | `SCN-015`, `SCN-016` | agent names; tournament fixtures |
 
 ## 5. Examples
 ```yaml
@@ -61,3 +64,4 @@ limits: {max_steps: 50}
 - 2026-11-30: SCN-006 requires a `.jsonl` log path (SEC-011).
 - 2026-11-30: Implemented in v0.1.0; every requirement has a test (PRO-004, PRO-011).
 - 2026-11-30: The reference world `ox` is renamed `tic-tac-toe` (ADR-0006); no alias.
+- 2026-12-01: Added SCN-015 (agent `name`) and SCN-016 (`tournament`), with SPEC-013.

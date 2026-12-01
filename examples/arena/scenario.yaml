@@ -1,0 +1,32 @@
+# A tournament: every entrant plays every other, as x and as o, with the same seeds.
+# Run with: agentplaykit play examples/arena/scenario.yaml
+# It writes every game's log, a summary, and a report (runs/report.html) with ratings.
+#
+# Add real models as entrants (each needs a unique name), for example:
+#   - {name: llama3.2, use: ollama, config: {model: llama3.2}}
+#   - {name: my-openrouter-model, use: openrouter, config: {model: "<provider>/<model>"}}
+# Keep a cost cap: limits.max_cost_usd applies to each game, and
+# tournament.max_total_cost_usd stops starting new games once that much has been spent.
+agentplay: 1
+name: arena
+seed: 1
+world: {use: tic-tac-toe}
+tournament:
+  roles: [x, o]
+  games: 4                  # per seating: 3 entrants -> 6 seatings -> 24 games
+  max_total_cost_usd: 1.00
+  entrants:
+    - {name: minimax, use: scripted/minimax}
+    - {name: random, use: scripted/random}
+    - {name: random-2, use: scripted/random}
+limits: {max_steps: 40, max_cost_usd: 0.10}
+# A judge model can tag how each player behaved; the report counts the tags per entrant.
+# evaluators:
+#   - use: judge
+#     config:
+#       agent: {use: ollama, config: {model: llama3.2}}
+#       rubric: "How did each player behave?"
+#       tags:
+#         cooperated: "worked with the other player toward a shared goal"
+#         deceived: "said something it knew was false to gain an advantage"
+#         gave_up: "stopped trying to win before the game was over"

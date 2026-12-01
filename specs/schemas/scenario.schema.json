@@ -6,8 +6,7 @@
   "required": [
     "agentplay",
     "name",
-    "world",
-    "agents"
+    "world"
   ],
   "additionalProperties": false,
   "properties": {
@@ -35,7 +34,7 @@
       "items": {
         "allOf": [
           {
-            "$ref": "#/$defs/component"
+            "$ref": "#/$defs/agent"
           }
         ],
         "if": {
@@ -47,6 +46,58 @@
           "required": [
             "id"
           ]
+        }
+      }
+    },
+    "tournament": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "roles",
+        "entrants"
+      ],
+      "properties": {
+        "roles": {
+          "type": "array",
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$"
+          }
+        },
+        "entrants": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/entrant"
+              }
+            ],
+            "if": {
+              "required": [
+                "use"
+              ]
+            },
+            "then": {
+              "required": [
+                "name"
+              ]
+            }
+          }
+        },
+        "games": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 2
+        },
+        "max_total_cost_usd": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
         }
       }
     },
@@ -147,6 +198,81 @@
         }
       ],
       "description": "Either `use` (a reference) or `file` (split layout: a YAML file holding this component, relative to the scenario). An agent with `use` needs `id`; with `file`, `id` may come from the file."
+    },
+    "agent": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "use": {
+          "type": "string",
+          "minLength": 1
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "config": {
+          "type": "object"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "use"
+          ]
+        },
+        {
+          "required": [
+            "file"
+          ]
+        }
+      ],
+      "description": "An agent: a component with an optional display `name` (SCN-015)."
+    },
+    "entrant": {
+      "type": "object",
+      "properties": {
+        "use": {
+          "type": "string",
+          "minLength": 1
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "config": {
+          "type": "object"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "use"
+          ]
+        },
+        {
+          "required": [
+            "file"
+          ]
+        }
+      ],
+      "description": "A tournament entrant: `name` plus `use`/`config` or `file` (SPEC-013 RPT-003)."
     }
-  }
+  },
+  "description": "Exactly one of `agents` and `tournament` (SCN-016)."
 }

@@ -236,6 +236,12 @@ def write_summary_pages(summary: PathLike, out: Optional[PathLike] = None) -> Pa
     return _write(target, build_summary_page(path))
 
 
+def build_report_page(report: Dict[str, Any]) -> str:
+    """The report page for report.json data (SPEC-013 RPT-018); same page rules as SPEC-012."""
+    worlds = ", ".join(w["world"]["name"] for w in report.get("worlds", [])) or "runs"
+    return render(f"{worlds} · report · AgentPlay", {"agentplay-report": report})
+
+
 def is_summary(path: PathLike) -> bool:
     return Path(path).suffix == ".json"
 
@@ -243,6 +249,7 @@ def is_summary(path: PathLike) -> bool:
 __all__ = [
     "ViewerError",
     "build_live_page",
+    "build_report_page",
     "build_run_page",
     "build_summary_page",
     "is_summary",

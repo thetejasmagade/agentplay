@@ -108,4 +108,13 @@ Step through the game in your browser, or watch the next one live:
 agentplaykit play examples/treasure/scenario.yaml --runs 20
 ```
 
+To rank several agents against each other, run a tournament: every agent plays every other on
+both sides, and you get a leaderboard with ratings.
+
+```bash
+agentplaykit play examples/arena/scenario.yaml
+```
+
+See [Compare agents](guides/reports.md).
+
 Next: [write a world](tutorials/write-a-world.md) or [write an agent](tutorials/write-an-agent.md).

@@ -417,7 +417,152 @@
     });
   }
 
+  // ---------- report page (SPEC-013 RPT-018) ----------
+  function pct(x) { return Math.round(x * 100) + "%"; }
+  function rateText(iv) { return iv ? pct(iv.value) + " (" + pct(iv.low) + "–" + pct(iv.high) + ")" : "—"; }
+  function ratingText(iv, provisional) { return iv ? Math.round(iv.value) + (provisional ? "*" : "") + " (" + Math.round(iv.low) + "–" + Math.round(iv.high) + ")" : "—"; }
+  function costText(c) {
+    var t = c.mean === null ? "unknown" : money(c.mean);
+    return t + (c.unknown_runs && c.mean !== null ? " (" + c.unknown_runs + " unknown)" : "");
+  }
+  function table(headers, numeric) {
+    var wrap = el("div", "scroll");
+    var t = el("table", "table");
+    var tr = el("tr");
+    headers.forEach(function (h, i) { tr.appendChild(el("th", numeric && numeric[i] ? "num" : null, h)); });
+    var thead = el("thead"); thead.appendChild(tr); t.appendChild(thead);
+    var tbody = el("tbody"); t.appendChild(tbody);
+    wrap.appendChild(t);
+    return { node: wrap, row: function (cells) {
+      var r = el("tr");
+      cells.forEach(function (c, i) {
+        var td = el("td", numeric && numeric[i] ? "num" : null);
+        if (c && c.nodeType) td.appendChild(c); else td.textContent = c === null || c === undefined ? "—" : String(c);
+        r.appendChild(td);
+      });
+      tbody.appendChild(r);
+    } };
+  }
+  function rangeBar(iv, lo, hi) {
+    var box = el("div", "range");
+    if (!iv || !(hi > lo)) return box;
+    var at = function (x) { return ((x - lo) / (hi - lo) * 100).toFixed(2) + "%"; };
+    var span = el("span"); span.style.left = at(iv.low); span.style.width = ((iv.high - iv.low) / (hi - lo) * 100).toFixed(2) + "%";
+    var mark = el("i"); mark.style.left = "calc(" + at(iv.value) + " - 1px)";
+    box.appendChild(span); box.appendChild(mark);
+    return box;
+  }
+  function pooled(c) {
+    var judged = 0, passed = 0;
+    Object.keys(c.evals || {}).forEach(function (k) { judged += c.evals[k].judged; passed += c.evals[k].passed; });
+    return judged ? { judged: judged, passed: passed } : null;
+  }
+  function renderWorld(w) {
+    var box = el("section", "card");
+    box.appendChild(el("p", "eyebrow", w.solo ? "Single-agent world" : "Head-to-head world"));
+    box.appendChild(el("h2", null, w.world.name + (w.world.version ? " " + w.world.version : "")));
+    box.appendChild(el("p", "muted", w.run_count + " runs" + (w.solo ? "" : " · " + w.rated_games + " rated games") + (w.judge_cost_usd ? " · judge cost " + money(w.judge_cost_usd) + " (not in the costs below)" : "")));
+    if (w.notes.length) {
+      var notes = el("ul", "list notes");
+      w.notes.forEach(function (n) { notes.appendChild(el("li", null, n)); });
+      box.appendChild(notes);
+    }
+    var ratings = [];
+    w.competitors.forEach(function (c) { if (c.rating) ratings.push(c.rating.low, c.rating.high); });
+    var lo = Math.min.apply(null, ratings), hi = Math.max.apply(null, ratings);
+    var lb;
+    if (w.solo) {
+      lb = table(["#", "Competitor", "Runs", "Pass rate (95%)", "Steps", "Cost/run", "Illegal/run", "Errors"], [1, 0, 1, 0, 1, 1, 1, 1]);
+      w.competitors.forEach(function (c) {
+        var p = pooled(c);
+        lb.row([c.rank, c.key, c.runs, p ? pct(p.passed / p.judged) + " (" + p.passed + "/" + p.judged + ")" : "—", c.steps_mean, costText(c.cost_usd), c.illegal_per_run, c.errors]);
+      });
+    } else {
+      lb = table(["#", "Competitor", "Games", "W–D–L", "Score rate (95%)", "Rating (95%)", "Cost/game", "Illegal/run", "Forfeits", "Errors"], [1, 0, 1, 1, 0, 0, 1, 1, 1, 1]);
+      w.competitors.forEach(function (c) {
+        var cell = el("div");
+        cell.appendChild(el("div", null, ratingText(c.rating, c.provisional)));
+        if (c.rating) cell.appendChild(rangeBar(c.rating, lo, hi));
+        lb.row([c.rank, c.key, c.rated_games, c.wins + "–" + c.draws + "–" + c.losses, rateText(c.score_rate), cell, costText(c.cost_usd), c.illegal_per_run, c.forfeits, c.errors]);
+      });
+    }
+    box.appendChild(el("h3", null, "Leaderboard"));
+    box.appendChild(lb.node);
+    if (w.competitors.some(function (c) { return c.provisional; })) box.appendChild(el("p", "muted", "* provisional: fewer than 10 rated games"));
+
+    var evalNames = [];
+    w.competitors.forEach(function (c) { Object.keys(c.evals || {}).forEach(function (k) { if (evalNames.indexOf(k) < 0) evalNames.push(k); }); });
+    if (evalNames.length) {
+      var et = table(["Competitor"].concat(evalNames.map(function (k) { return k + " pass rate"; })));
+      w.competitors.forEach(function (c) {
+        et.row([c.key].concat(evalNames.map(function (k) {
+          var e = c.evals[k];
+          if (!e || !e.pass_rate) return "—";
+          return rateText(e.pass_rate) + " · " + e.passed + "/" + e.judged + (e.score_mean !== null ? " · mean score " + e.score_mean : "");
+        })));
+      });
+      box.appendChild(el("h3", null, "Evaluations"));
+      box.appendChild(et.node);
+    }
+
+    var tagged = w.competitors.filter(function (c) { return Object.keys(c.tags || {}).length; });
+    if (tagged.length) {
+      var tt = table(["Competitor", "Behaviour (judged runs)"]);
+      tagged.forEach(function (c) {
+        var cell = el("div");
+        Object.keys(c.tags).forEach(function (k) { var t = c.tags[k]; cell.appendChild(el("span", "tag", k + " " + t.count + "/" + t.judged)); });
+        tt.row([c.key, cell]);
+      });
+      box.appendChild(el("h3", null, "Behaviour tags"));
+      box.appendChild(tt.node);
+    }
+
+    if (w.head_to_head.length) {
+      var ht = table(["Pair", "Games", "W–D–L", "Score rate", "By seating"], [0, 1, 1, 1, 0]);
+      w.head_to_head.forEach(function (p) {
+        var seats = el("div");
+        p.by_seating.forEach(function (s) {
+          var roles = Object.keys(s.roles).map(function (r) { return r + "=" + s.roles[r]; }).join(", ");
+          seats.appendChild(el("div", null, roles + ": " + p.a + " scores " + pct(s.score_rate) + " in " + s.games));
+        });
+        ht.row([p.a + " vs " + p.b, p.games, p.wins + "–" + p.draws + "–" + p.losses, pct(p.score_rate), seats]);
+      });
+      box.appendChild(el("h3", null, "Head to head"));
+      box.appendChild(ht.node);
+      var roleNames = Object.keys(w.roles || {});
+      if (roleNames.length) {
+        box.appendChild(el("p", "muted", "By role: " + roleNames.map(function (r) { var x = w.roles[r]; return r + " scores " + (x.score_rate === null ? "—" : pct(x.score_rate)) + " in " + x.games; }).join(" · ")));
+      }
+    }
+
+    var rt = table(["Log", "Seed", "Players", "Result", "Winners", "Replay"]);
+    w.runs.forEach(function (r) {
+      var players = Object.keys(r.agents).map(function (k) { return k + "=" + r.agents[k]; }).join(", ");
+      var link = el("span", null, "—");
+      if (typeof r.page === "string" && /^[A-Za-z0-9_.-]+\.html$/.test(r.page)) {
+        link = el("a", null, "replay");
+        link.setAttribute("href", r.page);
+      }
+      rt.row([r.log, r.seed, players, r.reason, r.winners === null ? "—" : r.winners.length ? r.winners.join(", ") : "draw", link]);
+    });
+    var runs = el("details");
+    runs.appendChild(el("summary", null, "All runs (" + w.runs.length + ")"));
+    runs.appendChild(rt.node);
+    box.appendChild(runs);
+    return box;
+  }
+  function renderReport(r) {
+    show(byId("run"), false);
+    show(byId("report"), true);
+    var skipped = byId("report-skipped");
+    (r.skipped || []).forEach(function (s) { skipped.appendChild(el("li", "warn", "Skipped " + s.log + ": " + s.reason)); });
+    var holder = byId("report-worlds");
+    (r.worlds || []).forEach(function (w) { holder.appendChild(renderWorld(w)); });
+  }
+
   // ---------- start ----------
+  var report = data("agentplay-report");
+  if (report) { renderReport(report); return; }
   var summary = data("agentplay-summary");
   if (summary) { renderSummary(summary, false); return; }
   wire();

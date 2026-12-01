@@ -67,6 +67,26 @@ const modes = {
     await page.waitForLoadState();
     return { links, body, opened: await text(page, "#world") };
   },
+  async report(page, url) {
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    page.on("dialog", (d) => { errors.push("dialog: " + d.message()); d.dismiss(); });
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto(url);
+    const rows = await page.locator("#report-worlds section").first().locator("table").first().locator("tbody tr").allInnerTexts();
+    const body = await page.locator("body").innerText();
+    const width = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+    const light = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    await page.emulateMedia({ colorScheme: "dark" });
+    const dark = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    const bars = await count(page, ".range span");
+    await page.locator("#report-worlds details summary").first().click();
+    const links = await page.locator("#report-worlds a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+    await page.locator("#report-worlds a").first().click();
+    await page.waitForLoadState();
+    return { rows, body, width, light, dark, bars, links, opened: await text(page, "#world"), errors };
+  },
   async incomplete(page, url) {
     await page.goto(url);
     await page.keyboard.press("End");  // the unknown event belongs to the last turn

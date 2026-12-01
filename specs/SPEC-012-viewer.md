@@ -1,6 +1,6 @@
 # SPEC-012: Viewer
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Milestone:** v0.4.0
 - **Owners:** lead maintainer
 
@@ -113,3 +113,4 @@ class TicTacToe(Environment):
 - 2026-12-01: Initial draft.
 - 2026-12-01: Added live mode (VWR-019 to VWR-026) on review.
 - 2026-12-01: Accepted by the lead maintainer.
+- 2026-12-01: Implemented in v0.4.0.
