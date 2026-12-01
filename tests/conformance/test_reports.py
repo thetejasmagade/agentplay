@@ -773,3 +773,12 @@ def test_RPT_021_tags_and_judge_cost_in_the_report(tmp_path: Path) -> None:
     assert a["tags"]["gave_up"]["count"] == 1 and b["tags"]["gave_up"]["count"] == 0
     assert w["judge_cost_usd"] == pytest.approx(0.3)
     assert a["cost_usd"]["total"] == pytest.approx(0.01)  # judge cost kept apart
+
+
+def test_RPT_004_the_arena_example_runs(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    example = Path(__file__).resolve().parents[2] / "examples" / "arena" / "scenario.yaml"
+    code, out, err = cli(capsys, "play", str(example), "--out", str(tmp_path), "--no-open")
+    assert code == 0, err
+    assert "6 seatings x 4 games = 24 games" in out and "report ->" in out
+    report = json.loads((tmp_path / "report.json").read_text(encoding="utf-8"))
+    assert world_of(report, "tic-tac-toe")["competitors"][0]["key"] == "minimax"
