@@ -1,6 +1,6 @@
 # SPEC-016: Agent wrappers
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Milestone:** v0.9 "Build your own"
 - **Owners:** lead maintainer
 
@@ -126,10 +126,11 @@ class Polite(Wrapper):
 
 ## 7. Change log
 - 2026-12-01: Initial draft.
+- 2026-12-01: Accepted by the lead maintainer for v0.9.
 
 ## Changes to other specs on acceptance
 - **SPEC-003, new LOG-025:** `run_start.agents[].wrap`, `observation.seen` and `action.changed_by`
   (additive; `log_version` stays 1).
-- **SPEC-005, new SCN-016:** the `wrap:` key on agent entries.
-- **SPEC-006, new REG-0xx:** the entry-point group `agentplaykit.wrappers` and built-in wrappers.
+- **SPEC-005, new SCN-017:** the `wrap:` key on agent entries and tournament entrants.
+- **SPEC-006, new REG-012:** the entry-point group `agentplaykit.wrappers` and built-in wrappers.
 - **SPEC-013, RPT-002:** competitor keys include wrappers (WRP-011).

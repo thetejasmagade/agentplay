@@ -32,6 +32,7 @@ A scenario is one YAML file that names a world, its agents and limits, so a run 
 - **SCN-015** An agent MAY have `name`, a display name for reports (SPEC-013 RPT-002); it is logged in `run_start` (LOG-023).
 - **SCN-016** A scenario MUST have exactly one of `agents` and `tournament` (SPEC-013 RPT-003). A tournament's entrant names MUST be unique and it MUST have at least as many entrants as roles.
 - **SCN-014** Loading MUST compute `scenario_sha256` of the resolved content for the log.
+- **SCN-017** An agent entry or tournament entrant MAY have `wrap`: a list of wrapper references, each a name or a one-key map `{name: config}`, resolved like agents (SPEC-016 WRP-009).
 
 ## 4. Acceptance criteria
 | Requirement | Test ID | Notes |
@@ -65,3 +66,4 @@ limits: {max_steps: 50}
 - 2026-11-30: Implemented in v0.1.0; every requirement has a test (PRO-004, PRO-011).
 - 2026-11-30: The reference world `ox` is renamed `tic-tac-toe` (ADR-0006); no alias.
 - 2026-12-01: Added SCN-015 (agent `name`) and SCN-016 (`tournament`), with SPEC-013.
+- 2026-12-01: Added SCN-017 (`wrap` on agents and entrants), with SPEC-016.
