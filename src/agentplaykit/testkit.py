@@ -49,10 +49,39 @@ class _SkippedError(Exception):
     pass
 
 
+# Short, varied texts for worlds whose move is free text (SPEC-017 WLD-009)
+TEXTS = [
+    "I agree.",
+    "No, I disagree, and here is why: the evidence points the other way.",
+    "Let me make an offer: we split it evenly.",
+    "Short answer: yes.",
+    "This is a longer reply that explains a position in a few clauses, so that worlds which "
+    "check length have something to measure.",
+]
+
+
+def illegal_probe(world: Environment, agent: str) -> Any:
+    """A value the world must reject: its declared `illegal_example`, a number for worlds whose
+    move is free text, else a sentinel string (SPEC-017 WLD-010)."""
+    declared = world.describe().get("illegal_example")
+    if declared is not None:
+        return declared
+    actions = world.actions(agent)
+    if isinstance(actions, dict) and actions.get("type") == "string":
+        return 12345
+    return ILLEGAL
+
+
 def sample(actions: Any, rng: random.Random) -> Tuple[bool, Any]:
     """A random legal-looking action from a list or a simple JSON Schema."""
     if isinstance(actions, list):
         return (True, rng.choice(actions)) if actions else (False, None)
+    if isinstance(actions, dict) and actions.get("type") == "string":
+        examples = actions.get("examples")
+        pool = [e for e in examples if isinstance(e, str)] if isinstance(examples, list) else []
+        low, high = int(actions.get("minLength", 0)), actions.get("maxLength")
+        pool = pool or [s for s in TEXTS if len(s) >= low and (high is None or len(s) <= int(high))]
+        return (True, rng.choice(pool)) if pool else (False, None)
     if isinstance(actions, dict):
         if isinstance(actions.get("enum"), list) and actions["enum"]:
             return True, rng.choice(actions["enum"])
@@ -205,7 +234,7 @@ def check_world(world_cls: Type[Environment], seeds: int = 5) -> List[Check]:
         w = fresh()
         agent = w.to_act()[0]
         before = _state(w)
-        r = w.step(agent, ILLEGAL)
+        r = w.step(agent, illegal_probe(w, agent))
         assert r["ok"] is False and r["error"], "an illegal action must be rejected with an error"
         assert _state(w) == before, "an illegal action changed the state"
 

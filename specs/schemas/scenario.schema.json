@@ -144,6 +144,10 @@
             "null"
           ],
           "minimum": 1
+        },
+        "count_rejected_steps": {
+          "type": "boolean",
+          "description": "false: max_steps counts only accepted moves (RUN-023)"
         }
       }
     },

@@ -34,6 +34,7 @@ class Limits:
     max_message_chars: int = 500
     max_messages_per_turn: int = 3
     max_tokens: Optional[int] = 200_000  # applies only when an agent's cost is unknown (RUN-019)
+    count_rejected_steps: bool = True  # False: max_steps counts accepted moves only (RUN-023)
 
 
 def _same_world(world: Environment) -> Environment:
@@ -101,6 +102,7 @@ class _Episode:
         self.log = log
         self.monotonic = monotonic
         self.steps = 0
+        self.counted = 0  # steps that count toward max_steps (RUN-023)
         self.total_cost = 0.0
         self.total_tokens = 0
         self.cost_unknown: Set[str] = set()
@@ -188,11 +190,19 @@ class _Episode:
                 "seed": self.seed,
                 "world": self.world_info(desc),
                 "agents": agent_info,
-                "limits": asdict(self.limits),
+                "limits": self.limits_info(),
                 "scenario_sha256": self.scenario_sha256,
                 "versions": _versions(),
             },
         )
+
+    def limits_info(self) -> Dict[str, Any]:
+        """The run_start `limits`; `count_rejected_steps` only when it is off, so logs of runs
+        with the default stay exactly as before (RUN-023)."""
+        info = asdict(self.limits)
+        if info.get("count_rejected_steps", True):
+            info.pop("count_rejected_steps", None)
+        return info
 
     @staticmethod
     def world_info(desc: Dict[str, Any]) -> Dict[str, Any]:
@@ -205,7 +215,7 @@ class _Episode:
     def remaining(self, start: float) -> Dict[str, Optional[float]]:
         lim = self.limits
         return {
-            "steps_left": None if lim.max_steps is None else lim.max_steps - self.steps,
+            "steps_left": None if lim.max_steps is None else lim.max_steps - self.counted,
             "seconds_left": None
             if lim.max_seconds is None
             else max(0.0, lim.max_seconds - (self.monotonic() - start)),
@@ -216,7 +226,7 @@ class _Episode:
 
     def limit_reached(self, start: float) -> Optional[str]:
         lim = self.limits
-        if lim.max_steps is not None and self.steps >= lim.max_steps:
+        if lim.max_steps is not None and self.counted >= lim.max_steps:
             self.log.write("limit_hit", {"limit": "steps", "value": lim.max_steps})
             return "step_limit"
         if lim.max_seconds is not None and self.monotonic() - start >= lim.max_seconds:
@@ -296,7 +306,7 @@ class _Episode:
                     self.log.write(
                         "agent_error", {"agent": aid, "step": self.steps, "message": str(exc)}
                     )
-                    self.steps += 1
+                    self.advance(False)
                     if self.count_illegal(aid, str(exc)):
                         return self.finish("forfeit", self.call("forfeit", aid), start)
 
@@ -330,12 +340,19 @@ class _Episode:
                     self.log.write("message_dropped", m)
                 result = self.call("step", aid, reply["action"])
                 self.log.write("step_result", {"agent": aid, "step": self.steps, **result})
-                self.steps += 1
+                self.advance(bool(result["ok"]))
                 if result["ok"]:
                     self.illegal[aid] = 0
                     self.last_error[aid] = None
                 elif self.count_illegal(aid, result["error"]):
                     return self.finish("forfeit", self.call("forfeit", aid), start)
+
+    def advance(self, accepted: bool) -> None:
+        """One more step in the log; it counts toward max_steps unless it was rejected and
+        the scenario says rejected steps do not count (RUN-023)."""
+        self.steps += 1
+        if accepted or self.limits.count_rejected_steps:
+            self.counted += 1
 
     def ask(self, aid: str, request: Dict[str, Any]) -> Dict[str, Any]:
         """Send a copy of the request (RUN-016) and validate the reply (AGT-003)."""
