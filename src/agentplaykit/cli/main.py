@@ -343,7 +343,50 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         failed = True
         line("FAIL", f"cannot write in {Path.cwd()}", "run from a writable directory, or use --out")
     _doctor_sandbox(line)
+    _doctor_hf(line)
     return EXIT_ENV if failed else EXIT_OK
+
+
+def _doctor_hf(line: Any) -> None:
+    """Hugging Face extra, PyTorch and devices; never a failure (HFM-014). Loads no model."""
+    from agentplaykit.agents.hf_local import EXTRA_FIX, TORCH_FIX
+
+    def version(dist: str) -> Optional[str]:
+        try:
+            return metadata.version(dist)
+        except metadata.PackageNotFoundError:
+            return None
+
+    libs = {d: version(d) for d in ("transformers", "huggingface_hub")}
+    if all(libs.values()):
+        found = ", ".join(f"{d} {v}" for d, v in libs.items())
+        line("info", f"optional extra hf: installed ({found})")
+    else:
+        line(
+            "info",
+            "optional extra hf: not installed (only the transformers agent needs it)",
+            EXTRA_FIX,
+        )
+    torch_version = version("torch")
+    if not torch_version:
+        line("info", "PyTorch: not installed (only the transformers agent needs it)", TORCH_FIX)
+        return
+    try:
+        torch = importlib.import_module("torch")
+        devices = []
+        if torch.cuda.is_available():
+            devices.append(f"cuda ({torch.cuda.get_device_name(0)})")
+        mps = getattr(getattr(torch, "backends", None), "mps", None)
+        if mps is not None and mps.is_available():
+            devices.append("mps (Apple GPU)")
+        devices.append("cpu")
+        line("info", f"PyTorch {torch_version}: devices {', '.join(devices)}")
+    except Exception as exc:  # a broken install must not break doctor
+        line(
+            "info",
+            f"PyTorch {torch_version}: cannot start ({type(exc).__name__}: {exc})",
+            TORCH_FIX,
+        )
 
 
 def _doctor_sandbox(line: Any) -> None:
