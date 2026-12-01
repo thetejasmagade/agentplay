@@ -1,0 +1,35 @@
+# The same debate entirely inside Google Colab (or any machine with a GPU), with the models
+# loaded by the transformers agent: no Ollama, no tunnel. Part B of docs/tutorials/debate.md.
+#   pip install "agentplaykit[hf]"
+#   agentplaykit play examples/debate/scenario-transformers.yaml
+agentplay: 1
+name: im-better-than-you
+description: Qwen2.5 and Llama 3.2 debate which of them is better, loaded with transformers.
+seed: 5
+world:
+  use: debate_world.py:Debate
+  config:
+    topic: "Which AI model is better: qwen2.5 or llama3.2?"
+    sides:
+      qwen: "You are qwen2.5. Argue that you are better than llama3.2."
+      llama: "You are llama3.2. Argue that you are better than qwen2.5."
+    rounds: 8
+    max_chars: 600
+    too_long: cut
+
+agents:
+  - id: qwen
+    use: transformers
+    config: {model: "Qwen/Qwen2.5-3B-Instruct", max_output_tokens: 400, temperature: 0.3}
+  - id: llama
+    use: transformers
+    # Gated: accept the license on its Hub page and set HF_TOKEN. Or use any open model,
+    # for example HuggingFaceTB/SmolLM2-1.7B-Instruct.
+    config: {model: "meta-llama/Llama-3.2-3B-Instruct", max_output_tokens: 400, temperature: 0.3}
+
+limits:
+  max_seconds: 1800
+  max_steps: 40
+  max_illegal: 5
+
+log: {path: runs/im-better-than-you.jsonl}
