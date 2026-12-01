@@ -44,6 +44,7 @@ nav:
       - Real AI models: guides/models.md
       - Watch and replay: guides/viewer.md
       - Compare agents: guides/reports.md
+      - Wrappers: guides/wrappers.md
       - Sandbox tasks: guides/sandbox.md
       - The run log: guides/run-log.md
       - Command line: guides/cli.md
