@@ -6,13 +6,19 @@ edit_uri: edit/master/docs/
 strict: true
 theme:
   name: material
+  logo: assets/logo.svg
+  favicon: assets/logo.svg
   features: [content.code.copy, navigation.sections, navigation.top]
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
+      primary: deep purple
+      accent: deep purple
       toggle: {icon: material/brightness-7, name: Dark mode}
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
+      primary: deep purple
+      accent: deep purple
       toggle: {icon: material/brightness-4, name: Light mode}
 hooks:
   - scripts/mkdocs_hooks.py

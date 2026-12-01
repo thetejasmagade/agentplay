@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="AgentPlay logo">
+  <title>AgentPlay</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7c5cff"/>
+      <stop offset="1" stop-color="#4f2fd1"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="url(#bg)"/>
+  <path d="M48 37 L48 91 L93 64 Z" fill="none" stroke="#fff" stroke-width="10" stroke-linejoin="round"/>
+  <circle cx="62" cy="64" r="7" fill="#fff"/>
+  <path d="M97 22 L100.5 31.5 L110 35 L100.5 38.5 L97 48 L93.5 38.5 L84 35 L93.5 31.5 Z" fill="#fff"/>
+</svg>
