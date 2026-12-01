@@ -320,8 +320,9 @@ and external worlds (item 5).
 | --- | --- | --- | --- |
 | v0.9 Build your own | Environments and agents | Agent wrappers; world helpers; `agentplaykit new`; sloppy-model test double | A debate world takes about 20 lines with the helpers and survives the sloppy model; memory works on any agent through `wrap:` |
 | v0.10 Experiments | Run experiments | Experiment files; parallel and resumable runs; experiment reports | One file runs models × worlds × seeds in parallel, resumes after Ctrl+C, and produces one report |
-| v0.11 Benchmarks | Evaluate intelligence | Versioned suites; combined scores; publishing | A named suite version gives the same scores on rerun, with intervals, published as a static leaderboard |
-| v0.12 Behaviour and strategy | Evaluate strategy and behaviour | Behaviour metrics from logs; strategy analysis | Says-versus-does, rule-following and consistency metrics appear in reports for any world |
+| v0.11 Errors and diagnostics | Every pillar | One error record with codes; provider error reading; run explanations; Troubleshooting page | Every problem in a real run shows a code, a plain sentence and a fix in the terminal, log, replay and reports |
+| v0.12 Benchmarks | Evaluate intelligence | Versioned suites; combined scores; publishing | A named suite version gives the same scores on rerun, with intervals, published as a static leaderboard |
+| v0.13 Behaviour and strategy | Evaluate strategy and behaviour | Behaviour metrics from logs; strategy analysis | Says-versus-does, rule-following and consistency metrics appear in reports for any world |
 
 The browser world, external worlds, training data from logs, and publishing to the Hugging Face
 Hub follow these. The [roadmap page](roadmap.md) is kept up to date as milestones ship.
