@@ -17,7 +17,13 @@ from __future__ import annotations
 import time
 from typing import Any, Callable, Dict, List, Optional
 
-from agentplaykit.agents._http import Failure, call_with_retries, retry_after, scrub
+from agentplaykit.agents._http import (
+    Failure,
+    call_with_retries,
+    provider_fix,
+    retry_after,
+    scrub,
+)
 from agentplaykit.agents.config import ConfigError, check_price, read_key, require
 from agentplaykit.agents.pricing import cost_usd
 from agentplaykit.agents.prompting import (
@@ -28,6 +34,7 @@ from agentplaykit.agents.prompting import (
     reply_from,
 )
 from agentplaykit.core import Agent, AgentError
+from agentplaykit.core.errors import clean, status_code
 
 
 class AnthropicAgent(Agent):
@@ -82,14 +89,28 @@ class AnthropicAgent(Agent):
             text = getattr(exc, "message", None) or str(exc)
             headers = getattr(getattr(exc, "response", None), "headers", None) or {}
             retryable = status in (408, 409, 429) or status >= 500
+            code = status_code(status, str(text))  # 529 "overloaded" is provider.unavailable
+            fix = provider_fix(code, "https://api.anthropic.com/v1", {"model": self.model})
             return Failure(
                 retryable,
-                scrub(f"{status} from the Anthropic API: {text}", self.secrets()),
+                scrub(f"{status} from the Anthropic API: {clean(text)}", self.secrets()),
                 retry_after(headers),
+                code=code,
+                fix=fix,
             )
         name = type(exc).__name__
-        if "Connection" in name or "Timeout" in name:
-            return Failure(True, scrub(f"cannot reach the Anthropic API: {exc}", self.secrets()))
+        if "Timeout" in name:
+            return Failure(
+                True,
+                scrub(f"no response from the Anthropic API: {exc}", self.secrets()),
+                code="provider.timeout",
+            )
+        if "Connection" in name:
+            return Failure(
+                True,
+                scrub(f"cannot reach the Anthropic API: {exc}", self.secrets()),
+                code="provider.unreachable",
+            )
         return None
 
     def act(self, request: Dict[str, Any]) -> Dict[str, Any]:

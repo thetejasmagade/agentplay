@@ -11,9 +11,12 @@ from urllib.parse import urlparse
 class ConfigError(ValueError):
     """A problem in an agent's config. `fix` tells the user what to do."""
 
-    def __init__(self, message: str, fix: str = "fix the agent's config") -> None:
+    def __init__(
+        self, message: str, fix: str = "fix the agent's config", code: str = "config.invalid"
+    ) -> None:
         super().__init__(message)
         self.fix = fix
+        self.code = code  # SPEC-023: config.invalid, config.missing_key or config.missing_extra
 
 
 def require(config: Dict[str, Any], key: str, adapter: str, example: str = "...") -> str:
@@ -40,6 +43,7 @@ def read_key(env_name: Optional[str], adapter: Optional[str] = None) -> Optional
         raise ConfigError(
             f"environment variable {env_name} is not set{needed}",
             f"export {env_name}=<your key>, or {no_key} for servers that need no key",
+            "config.missing_key",
         )
     return value
 

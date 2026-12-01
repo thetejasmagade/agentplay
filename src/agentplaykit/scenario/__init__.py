@@ -48,16 +48,18 @@ PathLike = Union[str, Path]
 
 @dataclass(frozen=True)
 class Problem:
-    """One user-facing problem, printed as `error: <what> (<file>:<field>) -> <fix>` (CLI-007)."""
+    """One user-facing problem, printed as `error: <what> (<file>:<field>) -> <fix> [<code>]`
+    (CLI-007, SPEC-023)."""
 
     file: str
     field: str
     what: str
     fix: str
+    code: str = "config.invalid"
 
     def __str__(self) -> str:
         where = f"{self.file}:{self.field}" if self.field else self.file
-        return f"error: {self.what} ({where}) -> {self.fix}"
+        return f"error: {self.what} ({where}) -> {self.fix} [{self.code}]"
 
 
 class ScenarioError(Exception):
@@ -497,6 +499,9 @@ def prepare(scenario: Scenario, registry: Optional[Registry] = None) -> Prepared
         try:
             return cls(comp.config)
         except Exception as exc:  # bad config, missing key or missing extra
+            code = getattr(exc, "code", None)
+            if not isinstance(code, str):
+                code = "config.missing_extra" if isinstance(exc, ImportError) else "config.invalid"
             raise ScenarioError(
                 [
                     Problem(
@@ -504,6 +509,7 @@ def prepare(scenario: Scenario, registry: Optional[Registry] = None) -> Prepared
                         f"{comp.location}.config",
                         f'could not start {KIND_WORD[kind]} "{comp.use}": {exc}',
                         getattr(exc, "fix", "fix its config, or run with --debug for details"),
+                        code,
                     )
                 ]
             ) from exc

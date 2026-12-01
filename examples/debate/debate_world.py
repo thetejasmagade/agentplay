@@ -29,6 +29,7 @@ class Debate(TurnBased, TextMoves):
     name = "debate"
     version = "2"
     move_name = "argument"
+    decided_by = "judge"  # no rule-based winner: a judge decides (ENV-020)
 
     def sides(self) -> Dict[str, str]:
         default = {"a": "for", "b": "against"}

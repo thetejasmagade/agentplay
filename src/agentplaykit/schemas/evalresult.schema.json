@@ -86,6 +86,14 @@
               "type": "string"
             }
           }
+        },
+        "code": {
+          "type": "string",
+          "description": "the error code when the evaluator failed (SPEC-023 ERR-012)"
+        },
+        "fix": {
+          "type": "string",
+          "description": "what to do about the failure (SPEC-023)"
         }
       },
       "additionalProperties": false

@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple, Union
 
 from agentplaykit.core import eval_path, log_lines
+from agentplaykit.core.errors import group_errors, run_problem
 
 PathLike = Union[str, Path]
 Interval = Dict[str, float]
@@ -34,7 +35,7 @@ class ReportError(ValueError):
     """A user-facing problem, printed as `error: <what> (<file>) -> <fix>` (CLI-007)."""
 
     def __init__(self, file: PathLike, what: str, fix: str = FIX_INPUTS) -> None:
-        super().__init__(f"error: {what} ({file}) -> {fix}")
+        super().__init__(f"error: {what} ({file}) -> {fix} [config.invalid]")
 
 
 # ---------------- statistics ----------------
@@ -641,11 +642,22 @@ def _assemble(runs: List[_Run], skipped: List[Dict[str, str]]) -> Dict[str, Any]
     for key in sorted(by_world):
         group = by_world[key]
         worlds.append(_world_report(group[0].world, group))
+    items = []
+    for r in runs:  # ERR-015: problems grouped by code, with the first log of each
+        end = r.events[-1] if r.events and r.events[-1].get("type") == "run_end" else None
+        rec = run_problem(end) if end else None
+        if rec:
+            items.append((rec, r.log))
+        for res in r.evals:
+            if isinstance(res, dict) and res.get("code"):
+                what = f"{res.get('name')}: {res.get('error', '')}"
+                items.append(({"code": res["code"], "what": what, "fix": res.get("fix")}, r.log))
     return {
         "report_version": 1,
         "logs": [r.log for r in runs],
         "skipped": skipped,
         "worlds": worlds,
+        "problems": group_errors(items),
     }
 
 
@@ -797,6 +809,11 @@ def format_leaderboard(report: Dict[str, Any]) -> str:
         if w["judge_cost_usd"]:
             lines.append(f"  judge cost (not counted above): ${w['judge_cost_usd']:.4f}")
         lines.append("")
+    for g in report.get("problems") or []:  # ERR-015
+        lines.append(f"problem: {g['count']}x [{g['code']}] {g['what']}")
+        if g["fix"]:
+            lines.append(f"  try: {g['fix']}")
+        lines.append(f"  first: {g['first']}")
     for s in report["skipped"]:
         lines.append(f"skipped {s['log']}: {s['reason']}")
     return "\n".join(lines).rstrip("\n")

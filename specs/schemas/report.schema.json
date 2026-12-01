@@ -172,6 +172,39 @@
           }
         }
       }
+    },
+    "problems": {
+      "type": "array",
+      "description": "problems grouped by code (SPEC-023 ERR-015)",
+      "items": {
+        "type": "object",
+        "required": [
+          "code",
+          "count",
+          "what",
+          "fix",
+          "first"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "what": {
+            "type": "string"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "first": {
+            "type": "string"
+          }
+        }
+      }
     }
   },
   "$defs": {

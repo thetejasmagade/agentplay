@@ -8,16 +8,35 @@ from typing import Any, Dict, List, Optional
 
 
 class AgentError(Exception):
-    """The agent could not produce a valid reply (counts as an illegal move, RUN-010)."""
+    """The agent could not produce a valid reply (counts as an illegal move, RUN-010).
+
+    `code` and `fix` follow SPEC-023: `agent.format` for a reply that cannot be read,
+    `agent.crashed` for agent code that failed.
+    """
+
+    def __init__(self, message: str, *, code: str = "agent.format", fix: Optional[str] = None):
+        super().__init__(message)
+        self.code = code
+        self.fix = fix
 
 
 class ProviderError(Exception):
     """The agent's backend failed (network, rate limit, server down). Never a forfeit (RUN-011)."""
 
-    def __init__(self, message: str, *, retryable: bool = True, attempt: int = 1) -> None:
+    def __init__(
+        self,
+        message: str,
+        *,
+        retryable: bool = True,
+        attempt: int = 1,
+        code: str = "provider.unavailable",
+        fix: Optional[str] = None,
+    ) -> None:
         super().__init__(message)
         self.retryable = retryable
         self.attempt = attempt
+        self.code = code  # a provider.* code (SPEC-023 ERR-006)
+        self.fix = fix
 
 
 class Agent(abc.ABC):

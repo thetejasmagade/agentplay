@@ -73,7 +73,9 @@ def modules() -> Tuple[Any, Any, Any]:
         torch = importlib.import_module("torch")
     except ImportError as exc:
         raise ConfigError(
-            "the transformers agent needs PyTorch, which is not installed", TORCH_FIX
+            "the transformers agent needs PyTorch, which is not installed",
+            TORCH_FIX,
+            "config.missing_extra",
         ) from exc
     try:
         transformers = importlib.import_module("transformers")
@@ -82,6 +84,7 @@ def modules() -> Tuple[Any, Any, Any]:
         raise ConfigError(
             "the transformers agent needs the Hugging Face libraries, which are not installed",
             EXTRA_FIX,
+            "config.missing_extra",
         ) from exc
     return torch, transformers, hub
 

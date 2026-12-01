@@ -108,6 +108,7 @@
       result = mode.live && !liveDone ? "running…" : "no result yet";
     }
     byId("result").textContent = result;
+    renderWhy(e);
     var cost = e && typeof e.total_cost_usd === "number" ? e.total_cost_usd : (model.cost.length ? model.cost[model.cost.length - 1] : 0);
     var meta = ["seed " + (s.seed === undefined ? "?" : s.seed), (e ? e.steps : model.frames.length) + " steps", "cost " + money(cost)];
     if (e && typeof e.duration_s === "number") meta.push(e.duration_s.toFixed(1) + " s");
@@ -185,10 +186,31 @@
     for (var i = 0; i < frame.usage.length; i++) if (frame.usage[i].agent === agent) return frame.usage[i];
     return null;
   }
+  // SPEC-023 ERR-014: every error shows its code and what to try
+  function tryText(e) { return (e.fix ? " → try: " + e.fix : "") + (e.code ? " [" + e.code + "]" : ""); }
+  var DOCS = "https://agentplay.itejas.dev/troubleshooting/";
+  function renderWhy(e) {
+    var box = byId("why");
+    clear(box);
+    var x = e && e.explanation;
+    var winners = e && e.outcome && e.outcome.winners && e.outcome.winners.length;
+    if (!x || (e.reason === "finished" && (winners || !x.fix))) { show(box, false); return; }
+    var p = el("p", null, x.what);
+    if (x.code) { p.appendChild(document.createTextNode(" ")); p.appendChild(el("span", "code", "[" + x.code + "]")); }
+    box.appendChild(p);
+    if (x.fix) box.appendChild(el("p", null, "Try: " + x.fix));
+    if (typeof x.docs === "string" && x.docs.indexOf(DOCS) === 0) {
+      var a = el("a", null, "How to fix this");
+      a.setAttribute("href", x.docs);
+      a.setAttribute("rel", "noopener noreferrer");
+      var d = el("p"); d.appendChild(a); box.appendChild(d);
+    }
+    show(box, true);
+  }
   function describeEvent(e) {
     switch (e.type) {
-      case "provider_error": return ["bad", (e.agent || "") + ": provider error (attempt " + e.attempt + (e.retryable ? ", retried" : "") + "): " + e.message];
-      case "agent_error": return ["bad", (e.agent || "") + ": agent error: " + e.message];
+      case "provider_error": return ["bad", (e.agent || "") + ": provider error (attempt " + e.attempt + (e.retryable ? ", retried" : "") + "): " + e.message + tryText(e)];
+      case "agent_error": return ["bad", (e.agent || "") + ": agent error: " + e.message + tryText(e)];
       case "warning": return ["warn", "warning" + (e.agent ? " (" + e.agent + ")" : "") + ": " + e.message];
       case "forfeit": return ["bad", e.agent + " forfeits: " + e.reason];
       case "limit_hit": return ["warn", "limit reached: " + e.limit + " = " + e.value];
@@ -222,7 +244,7 @@
       li.appendChild(el("span", null, " plays "));
       li.appendChild(el("span", "code", brief(a.action)));
       var r = resultFor(frame, a.agent);
-      if (r) li.appendChild(el("span", r.ok ? "ok" : "bad", r.ok ? "  ✓ legal" : "  ✗ rejected: " + r.error));
+      if (r) li.appendChild(el("span", r.ok ? "ok" : "bad", r.ok ? "  ✓ legal" : "  ✗ rejected: " + r.error + (r.code ? " [" + r.code + "]" : "")));
       if (a.changed_by) li.appendChild(el("span", "reason", "action changed by wrapper " + a.changed_by));
       if (a.reasoning) li.appendChild(el("span", "reason", "“" + a.reasoning + "”"));
       var u = usageFor(frame, a.agent);
@@ -391,6 +413,7 @@
     stat(dl, "Results", counts(s.reasons));
     stat(dl, "Winners", counts(s.outcomes));
     Object.keys(s.errors || {}).forEach(function (msg) { stat(dl, "Errors", s.errors[msg] + "× " + msg); });
+    (s.problems || []).forEach(function (g) { stat(dl, "Problem", g.count + "× [" + g.code + "] " + g.what + (g.fix ? " → try: " + g.fix : "")); });
     stat(dl, "Steps", spread(s.steps));
     stat(dl, "Cost", spread(s.cost_usd, "$") + (s.cost_usd ? ", total " + money(s.cost_usd.total) : ""));
     Object.keys(s.evals || {}).forEach(function (name) {
@@ -590,6 +613,15 @@
     var holder = byId("report-worlds");
     (r.worlds || []).forEach(function (w) { holder.appendChild(renderWorld(w)); });
     (r.experiments || []).forEach(function (x) { holder.appendChild(renderExperiment(x)); });
+    if ((r.problems || []).length) {  // SPEC-023 ERR-015
+      var box = el("section", "card");
+      box.appendChild(el("p", "eyebrow", "Problems"));
+      box.appendChild(el("h2", null, "What went wrong, and what to try"));
+      var t = table(["Runs", "Code", "What happened", "Try", "First seen"], [true, false, false, false, false]);
+      r.problems.forEach(function (g) { t.row([g.count, g.code, g.what, g.fix, g.first]); });
+      box.appendChild(t.node);
+      holder.appendChild(box);
+    }
   }
 
   // ---------- start ----------

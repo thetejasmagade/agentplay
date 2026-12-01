@@ -32,6 +32,7 @@ class Environment(abc.ABC):
     simultaneous: bool = False
     chat: bool = True  # SPEC-008 MSG-008: False rejects all messages
     view: Optional[Dict[str, Any]] = None  # ENV-019: drawing hint for viewers (SPEC-012)
+    decided_by: Optional[str] = None  # ENV-020: "judge" when no rule-based winner exists
 
     def __init__(self, config: Optional[Dict[str, Any]] = None) -> None:
         self.config: Dict[str, Any] = dict(config or {})
@@ -112,4 +113,6 @@ class Environment(abc.ABC):
         }
         if self.view is not None:
             description["view"] = dict(self.view)
+        if self.decided_by is not None:
+            description["decided_by"] = self.decided_by
         return description

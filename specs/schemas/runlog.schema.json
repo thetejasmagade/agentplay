@@ -299,6 +299,10 @@
         },
         "info": {
           "type": "object"
+        },
+        "code": {
+          "type": "string",
+          "description": "error code (SPEC-023, LOG-026)"
         }
       },
       "required": [
@@ -433,6 +437,14 @@
         },
         "retryable": {
           "type": "boolean"
+        },
+        "code": {
+          "type": "string",
+          "description": "error code (SPEC-023, LOG-026)"
+        },
+        "fix": {
+          "type": "string",
+          "description": "what to do about it (SPEC-023, LOG-026)"
         }
       },
       "required": [
@@ -456,6 +468,14 @@
         },
         "message": {
           "type": "string"
+        },
+        "code": {
+          "type": "string",
+          "description": "error code (SPEC-023, LOG-026)"
+        },
+        "fix": {
+          "type": "string",
+          "description": "what to do about it (SPEC-023, LOG-026)"
         }
       },
       "required": [
@@ -597,6 +617,30 @@
         "error": {
           "type": "string",
           "description": "why the run ended world_error or aborted (LOG-024)"
+        },
+        "explanation": {
+          "type": "object",
+          "required": [
+            "what"
+          ],
+          "description": "why the run ended: an error record (code, what, fix, docs, where) or a note (what, fix) (SPEC-023 ERR-008, LOG-026)",
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "what": {
+              "type": "string"
+            },
+            "fix": {
+              "type": "string"
+            },
+            "docs": {
+              "type": "string"
+            },
+            "where": {
+              "type": "object"
+            }
+          }
         }
       },
       "required": [

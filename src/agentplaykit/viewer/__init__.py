@@ -28,7 +28,7 @@ class ViewerError(ValueError):
     """A user-facing problem, printed as `error: <what> (<file>) -> <fix>` (CLI-007)."""
 
     def __init__(self, file: PathLike, what: str, fix: str = FIX_LOG) -> None:
-        super().__init__(f"error: {what} ({file}) -> {fix}")
+        super().__init__(f"error: {what} ({file}) -> {fix} [config.invalid]")
         self.file, self.what, self.fix = str(file), what, fix
 
 

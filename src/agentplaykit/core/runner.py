@@ -8,16 +8,19 @@ import hashlib
 import platform
 import sys
 import time
+import traceback
 import uuid
+from collections import Counter
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
 from agentplaykit import __version__
 from agentplaykit.core.agent import Agent, AgentError, ProviderError
 from agentplaykit.core.bus import MessageBus
 from agentplaykit.core.environment import Environment
+from agentplaykit.core.errors import CATALOG, record
 from agentplaykit.core.log import LOG_VERSION, PathLike, RunLogWriter, redact, utc_now
 from agentplaykit.core.plain import PlainDataError, copy_plain, ensure_plain
 from agentplaykit.core.wrapper import WrappedAgent, seen_changes
@@ -63,10 +66,35 @@ class RunResult:
     log_path: Path
     error: Optional[str] = None
     evals: List[Dict[str, Any]] = field(default_factory=list)  # filled by run_scenario
+    explanation: Optional[Dict[str, Any]] = None  # why the run ended (SPEC-023 ERR-008)
 
 
 class _WorldError(Exception):
-    pass
+    """A world failed; `where` names the file and line of the failure when known (ERR-008)."""
+
+    def __init__(
+        self, message: str, where: Optional[Dict[str, Any]] = None, what: str = ""
+    ) -> None:
+        super().__init__(message)  # the technical text, kept in run_end.error
+        self.where = where
+        self.what = what or message  # the plain sentence shown to people (ERR-003)
+
+
+def _failure_place(exc: BaseException) -> Optional[Dict[str, Any]]:
+    """The file and line where an exception was raised: the deepest frame of its traceback."""
+    frames = traceback.extract_tb(exc.__traceback__)
+    if not frames:
+        return None
+    last = frames[-1]
+    return {"file": last.filename, "line": last.lineno}
+
+
+_LAST_LOG: List[Path] = []  # the log of the run in progress, for crash reports (ERR-013)
+
+
+def last_log() -> Optional[Path]:
+    """The log of the most recent run started in this process, if any."""
+    return _LAST_LOG[-1] if _LAST_LOG else None
 
 
 def derive_seed(seed: int, agent_id: str) -> int:
@@ -103,6 +131,11 @@ class _Episode:
         self.monotonic = monotonic
         self.steps = 0
         self.counted = 0  # steps that count toward max_steps (RUN-023)
+        self.rejections: Dict[str, List[Tuple[str, str]]] = {}  # the current streak per agent
+        self.limit: Optional[str] = None  # the limit.* code reached, if any
+        self.desc: Dict[str, Any] = {}
+        self.start = 0.0
+        self.ended = False
         self.total_cost = 0.0
         self.total_tokens = 0
         self.cost_unknown: Set[str] = set()
@@ -121,18 +154,30 @@ class _Episode:
         except PlainDataError as exc:
             raise _WorldError(str(exc)) from exc
         except Exception as exc:
-            raise _WorldError(f"{self.name}.{method} raised {type(exc).__name__}: {exc}") from exc
+            raise _WorldError(
+                f"{self.name}.{method} raised {type(exc).__name__}: {exc}",
+                _failure_place(exc),
+                f"the world's {method}() failed: {exc}",
+            ) from exc
         return value
 
     def run(self) -> RunResult:
         start = self.monotonic()
+        self.start = start
         try:
             desc = self.call("describe")
             self.name = desc.get("name", "world")
             self.call("reset", self.seed)
             world_agents: List[str] = self.call("agents")
         except _WorldError as exc:
-            return self.finish("world_error", None, start, error=str(exc), started=False)
+            return self.finish(
+                "world_error",
+                None,
+                start,
+                error=str(exc),
+                started=False,
+                explanation=record("world.bug", exc.what, None, exc.where),
+            )
         self.check_agents(world_agents)
 
         agent_info = []
@@ -165,10 +210,17 @@ class _Episode:
         )
         self.write_start(desc, agent_info)
 
+        self.desc = desc
         try:
             return self.loop(desc, start)
         except _WorldError as exc:
-            return self.finish("world_error", None, start, error=str(exc))
+            return self.finish(
+                "world_error",
+                None,
+                start,
+                error=str(exc),
+                explanation=record("world.bug", exc.what, None, exc.where),
+            )
 
     def check_agents(self, world_agents: Sequence[str]) -> None:
         missing = [a for a in world_agents if a not in self.agents]
@@ -227,15 +279,19 @@ class _Episode:
     def limit_reached(self, start: float) -> Optional[str]:
         lim = self.limits
         if lim.max_steps is not None and self.counted >= lim.max_steps:
+            self.limit = "limit.steps"
             self.log.write("limit_hit", {"limit": "steps", "value": lim.max_steps})
             return "step_limit"
         if lim.max_seconds is not None and self.monotonic() - start >= lim.max_seconds:
+            self.limit = "limit.time"
             self.log.write("limit_hit", {"limit": "time", "value": lim.max_seconds})
             return "time_limit"
         if self.cost_unknown and lim.max_tokens is not None and self.total_tokens > lim.max_tokens:
+            self.limit = "limit.tokens"
             self.log.write("limit_hit", {"limit": "tokens", "value": lim.max_tokens})
             return "budget_exceeded"
         if lim.max_cost_usd is not None and self.total_cost > lim.max_cost_usd:
+            self.limit = "limit.cost"
             self.log.write("limit_hit", {"limit": "cost", "value": lim.max_cost_usd})
             return "budget_exceeded"
         return None
@@ -289,6 +345,7 @@ class _Episode:
                 try:
                     replies.append((aid, self.ask(aid, request)))
                 except ProviderError as exc:
+                    fix = exc.fix or CATALOG.get(exc.code, CATALOG["provider.unavailable"]).fix
                     self.log.write(
                         "provider_error",
                         {
@@ -297,17 +354,37 @@ class _Episode:
                             "message": str(exc),
                             "attempt": exc.attempt,
                             "retryable": exc.retryable,
+                            "code": exc.code,  # ERR-010
+                            "fix": fix,
                         },
                     )
+                    explanation = record(
+                        exc.code if exc.code in CATALOG else "provider.unavailable",
+                        f"{aid}'s model service failed: {exc}",
+                        fix,
+                        {"agent": aid, "step": self.steps},
+                    )
                     return self.finish(
-                        "aborted", None, start, error=f"provider failed for {aid}: {exc}"
+                        "aborted",
+                        None,
+                        start,
+                        error=f"provider failed for {aid}: {exc}",
+                        explanation=explanation,
                     )
                 except AgentError as exc:
+                    code = exc.code if exc.code in CATALOG else "agent.format"
                     self.log.write(
-                        "agent_error", {"agent": aid, "step": self.steps, "message": str(exc)}
+                        "agent_error",
+                        {
+                            "agent": aid,
+                            "step": self.steps,
+                            "message": str(exc),
+                            "code": code,  # ERR-010
+                            "fix": exc.fix or CATALOG[code].fix,
+                        },
                     )
                     self.advance(False)
-                    if self.count_illegal(aid, str(exc)):
+                    if self.count_illegal(aid, str(exc), code):
                         return self.finish("forfeit", self.call("forfeit", aid), start)
 
             for aid, reply in replies:
@@ -318,6 +395,8 @@ class _Episode:
                             "agent": aid,
                             "step": self.steps,
                             "message": str(retry.get("message", "")),
+                            "code": str(retry.get("code") or "provider.unavailable"),
+                            "fix": str(retry.get("fix") or ""),
                             "attempt": max(1, int(retry.get("attempt", 1))),
                             "retryable": True,
                         },
@@ -339,12 +418,16 @@ class _Episode:
                 for m in dropped:
                     self.log.write("message_dropped", m)
                 result = self.call("step", aid, reply["action"])
-                self.log.write("step_result", {"agent": aid, "step": self.steps, **result})
+                fields = {"agent": aid, "step": self.steps, **result}
+                if not result["ok"]:
+                    fields["code"] = "world.rejected"  # ERR-010
+                self.log.write("step_result", fields)
                 self.advance(bool(result["ok"]))
                 if result["ok"]:
                     self.illegal[aid] = 0
                     self.last_error[aid] = None
-                elif self.count_illegal(aid, result["error"]):
+                    self.rejections[aid] = []
+                elif self.count_illegal(aid, result["error"], "world.rejected"):
                     return self.finish("forfeit", self.call("forfeit", aid), start)
 
     def advance(self, accepted: bool) -> None:
@@ -368,7 +451,7 @@ class _Episode:
         except (AgentError, ProviderError):
             raise
         except Exception as exc:  # a crashing agent is a model failure, not a world bug
-            raise AgentError(f"agent raised {type(exc).__name__}: {exc}") from exc
+            raise AgentError(f"the agent's code failed: {exc}", code="agent.crashed") from exc
         if not isinstance(reply, dict) or "action" not in reply:
             raise AgentError("reply must be an object with an 'action' field")
         try:
@@ -415,16 +498,73 @@ class _Episode:
             fields["estimated"] = True
         self.log.write("usage", fields)
 
-    def count_illegal(self, aid: str, error: str) -> bool:
+    def count_illegal(self, aid: str, error: str, code: str = "world.rejected") -> bool:
         """Count an illegal move; True means the agent forfeits (RUN-008..010)."""
         self.illegal[aid] += 1
         self.last_error[aid] = error
+        self.rejections.setdefault(aid, []).append((code, error))
         if self.illegal[aid] >= self.limits.max_illegal:
             self.log.write(
                 "forfeit", {"agent": aid, "reason": f"{self.illegal[aid]} illegal moves in a row"}
             )
             return True
         return False
+
+    def explain(
+        self,
+        reason: str,
+        outcome: Optional[Dict[str, Any]],
+        error: Optional[str],
+        where: Optional[Dict[str, Any]],
+    ) -> Dict[str, Any]:
+        """Why the run ended, as an error record or a note (SPEC-023 ERR-008)."""
+        lim = self.limits
+        if reason == "forfeit":
+            aid = next((a for a, n in self.illegal.items() if n >= lim.max_illegal), "?")
+            streak = self.rejections.get(aid, [])
+            counted = Counter(streak)
+            (code, common), times = counted.most_common(1)[0] if counted else (("", ""), 0)
+            what = f"{aid} sent {self.illegal.get(aid, 0)} rejected moves in a row"
+            if common:
+                what += f"; most often ({times} times): {common}"
+            fix = (
+                "add wrap: [format_hints] to the agent, set json_mode: true, or raise "
+                f"limits.max_illegal (now {lim.max_illegal})"
+            )
+            return record(code or "world.rejected", what, fix, {"agent": aid, "step": self.steps})
+        if reason == "world_error":
+            return record("world.bug", error or "the world failed", None, where)
+        if reason == "aborted":
+            return record("internal.bug", error or "the run stopped unexpectedly")
+        if reason in ("step_limit", "time_limit", "budget_exceeded"):
+            code = self.limit or {"step_limit": "limit.steps", "time_limit": "limit.time"}.get(
+                reason, "limit.cost"
+            )
+            value = {
+                "limit.steps": lim.max_steps,
+                "limit.time": lim.max_seconds,
+                "limit.cost": lim.max_cost_usd,
+                "limit.tokens": lim.max_tokens,
+            }[code]
+            setting = code.split(".")[1].replace("steps", "max_steps")
+            setting = {
+                "time": "max_seconds",
+                "cost": "max_cost_usd",
+                "tokens": "max_tokens",
+            }.get(setting, setting)
+            better: Optional[str] = None
+            if code == "limit.steps" and self.counted < self.steps:
+                better = "raise limits.max_steps, or set limits.count_rejected_steps: false"
+            return record(code, f"the run reached limits.{setting} ({value})", better)
+        winners = list((outcome or {}).get("winners") or [])
+        if winners:
+            return {"what": f"{', '.join(winners)} {'wins' if len(winners) == 1 else 'win'}"}
+        if self.desc.get("decided_by") == "judge":
+            return {
+                "what": "no winner: this world has no rule-based winner",
+                "fix": "add the judge evaluator to decide who did better",
+            }
+        return {"what": "no winner (a draw)"}
 
     def finish(
         self,
@@ -433,8 +573,12 @@ class _Episode:
         start: float,
         error: Optional[str] = None,
         started: bool = True,
+        where: Optional[Dict[str, Any]] = None,
+        explanation: Optional[Dict[str, Any]] = None,
     ) -> RunResult:
-        if started:
+        explanation = explanation or self.explain(reason, outcome, error, where)
+        if started and not self.ended:
+            self.ended = True
             self.log.write(
                 "run_end",
                 {
@@ -444,9 +588,12 @@ class _Episode:
                     "total_cost_usd": round(self.total_cost, 10),
                     "duration_s": round(max(0.0, self.monotonic() - start), 6),
                     **({"error": error} if error and reason in ("world_error", "aborted") else {}),
+                    "explanation": explanation,  # ERR-008
                 },
             )
-        return RunResult(reason, outcome, self.steps, self.total_cost, self.log.path, error)
+        result = RunResult(reason, outcome, self.steps, self.total_cost, self.log.path, error)
+        result.explanation = explanation
+        return result
 
 
 def run_episode(
@@ -473,6 +620,7 @@ def run_episode(
     redact_list = list(secrets)
     for agent in agents.values():
         redact_list += list(getattr(agent, "secrets", lambda: [])() or [])  # AGT-014
+    _LAST_LOG[:] = [Path(log_path)]
     with RunLogWriter(log_path, secrets=redact_list, now=now) as log:
         episode = _Episode(world, agents, seed, limits or Limits(), log, monotonic, scenario_sha256)
         episode.labels = {k: dict(v) for k, v in (agent_labels or {}).items()}
@@ -481,6 +629,31 @@ def run_episode(
             if result.error:
                 result.error = redact(result.error, [s for s in redact_list if s])  # SEC-002
             return result
+        except KeyboardInterrupt:  # ERR-013: a started log still ends with run_end
+            if episode.start and not episode.ended:
+                episode.finish(
+                    "aborted",
+                    None,
+                    episode.start,
+                    error="stopped with Ctrl+C",
+                    explanation=record("run.interrupted", "the run was stopped with Ctrl+C"),
+                )
+            raise
+        except Exception as exc:
+            if episode.start and not episode.ended:
+                episode.finish(
+                    "aborted",
+                    None,
+                    episode.start,
+                    error=f"an unexpected problem in AgentPlay: {exc}",
+                    explanation=record(
+                        "internal.bug",
+                        f"an unexpected problem in AgentPlay: {exc}",
+                        None,
+                        _failure_place(exc),
+                    ),
+                )
+            raise
         finally:
             close_world = getattr(world, "close", None)  # RUN-021: the world too
             if callable(close_world):
