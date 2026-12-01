@@ -7,13 +7,16 @@
 | `agentplaykit play s.yaml --live` | Run it and watch live in your browser |
 | `agentplaykit view run.jsonl` | Write and open a replay page (a `-summary.json` gives the summary page) |
 | `agentplaykit view --live run.jsonl` | Follow a run another process is writing |
+| `agentplaykit play arena.yaml` | Play a tournament (a scenario with `tournament:`), then write the report |
+| `agentplaykit report runs/` | Compare agents across logs, summaries or folders: leaderboard, ratings, costs |
 | `agentplaykit check s.yaml` | Report every problem in a scenario without running or importing code |
 | `agentplaykit env list` | List available worlds |
 | `agentplaykit test file.py [--world tic-tac-toe]` | Check a world or agent against the specs |
 | `agentplaykit doctor` | Check the installation (never prints key values) |
 
 `play` options: `--seed N`, `--out PATH` (a directory with `--runs`), `--max-steps N`,
-`--max-cost USD`, `--runs N`. Add `--debug` before the command to see tracebacks.
+`--max-cost USD`, `--runs N`, `--live`, `--no-open`. `report` options: `--out DIR`, `--no-open`,
+`--no-pages`. Add `--debug` before the command to see tracebacks.
 
 ## Exit codes
 

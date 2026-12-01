@@ -69,6 +69,12 @@ Run many seeds and get a summary (pass rate, steps, cost, spread):
 ```bash
 agentplaykit play examples/treasure/scenario.yaml --runs 20
 ```
+Rank agents against each other: a tournament plays every pairing on both sides, and a report
+gives a leaderboard with ratings, ranges, costs and errors:
+```bash
+agentplaykit play examples/arena/scenario.yaml   # tournament + report
+agentplaykit report runs/                        # a report from any logs
+```
 Check your own world or agent against the specs before sharing it:
 ```bash
 agentplaykit test my_world.py

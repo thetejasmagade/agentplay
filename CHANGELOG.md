@@ -6,6 +6,26 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-01
+
+### Added
+- **Tournaments** (SPEC-013): a scenario can list `tournament.entrants` instead of fixed agents.
+  `agentplaykit play` then plays every pairing on both sides with the same seeds, prints the plan
+  first, stops starting games at `max_total_cost_usd`, and writes the logs, a summary and a
+  report. `--live` follows each game.
+- **Reports:** `agentplaykit report <logs, summaries or folders>` writes `report.json` and a
+  `report.html` page and prints a leaderboard. For each agent it shows wins, draws and losses,
+  the score rate, a rating on the Elo scale, cost per game, illegal moves, forfeits, errors and
+  evaluator pass rates, with 95% ranges. It says "not clearly different" when ranges overlap,
+  and its head-to-head table shows results by seating. Solo worlds are ranked by pass rate.
+- **Ratings:** a Bradley–Terry fit over all games, so the same logs always give the same ratings
+  (ADR-0008).
+- **Behaviour tags:** the `judge` evaluator takes `tags` (name → definition) and returns
+  per-agent tags, which the report counts per agent (EVL-016). Judge cost is kept separate.
+- Agents can have a `name` (SCN-015). Logs record each agent's `use` and `name` in `run_start`
+  (LOG-023; additive, `log_version` stays 1).
+- Example: `examples/arena/scenario.yaml`. Guide: "Compare agents".
+
 ## [0.4.0] - 2026-12-01
 
 ### Added
