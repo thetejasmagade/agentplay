@@ -47,6 +47,7 @@ nav:
       - adr/0005-provider-presets.md
       - adr/0006-rename-ox-to-tic-tac-toe.md
       - adr/0007-viewer-as-static-html.md
+      - adr/0008-ratings-by-bradley-terry.md
   - Development plan: development-plan.md
   - Release checklist: release-checklist.md
 not_in_nav: |
