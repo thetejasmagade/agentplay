@@ -20,6 +20,7 @@ limits:
   max_message_chars: 500
   max_messages_per_turn: 3
   max_tokens: 200000         # applies when an agent's cost is unknown
+  count_rejected_steps: true # false: max_steps counts only accepted moves
 log: {path: runs/my-game.jsonl}   # must end in .jsonl
 evaluators:
   - {use: outcome, config: {agent: x}}
