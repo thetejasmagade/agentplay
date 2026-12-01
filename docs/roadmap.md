@@ -44,6 +44,7 @@ strategies, and behaviour.**
 | v0.8 | Hugging Face models: hosted (`huggingface`) and local (`transformers`) |
 | v0.9 | Build your own: agent wrappers, world helpers, `agentplaykit new` and the sloppy model |
 | v0.10 | Experiments: scenarios × agents × settings × seeds from one file, parallel and resumable |
+| v0.11 | Errors and diagnostics: a code, a plain sentence and a fix for every problem, everywhere |
 
 The [changelog](https://github.com/thetejasmagade/agentplay/blob/master/CHANGELOG.md) lists
 every change.
@@ -71,7 +72,7 @@ feedback.
 - Parallel and resumable runs, and a cost estimate before starting.
 - One report for the whole experiment.
 
-**v0.11: Errors and diagnostics** (every pillar) · draft spec:
+**v0.11: Errors and diagnostics** (every pillar), **released** · spec:
 [SPEC-023 errors and diagnostics](specs/SPEC-023-errors-and-diagnostics.md)
 
 - One error form everywhere: a stable code, what happened, where, the fix and a docs link.
