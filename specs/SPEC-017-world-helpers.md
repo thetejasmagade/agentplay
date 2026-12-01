@@ -1,6 +1,6 @@
 # SPEC-017: World helpers and text-move worlds
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Milestone:** v0.9 "Build your own"
 - **Owners:** lead maintainer
 
@@ -110,6 +110,7 @@ limits:
 
 ## 7. Change log
 - 2026-12-01: Initial draft.
+- 2026-12-01: Accepted by the lead maintainer for v0.9.
 
 ## Changes to other specs on acceptance
 - **SPEC-004, new RUN-023:** `limits.count_rejected_steps` (WLD-008).

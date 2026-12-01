@@ -43,6 +43,7 @@ Define how an episode runs: turn order, limits, illegal moves, forfeits and erro
 - **RUN-021** The runner MUST call `close()` on every agent that has it, and on the world when it has one, when the episode ends, including on errors and interruptions (Ctrl+C).
 - **RUN-022** A world that declares `outcome_on_limit: true` in `describe()` MUST have `outcome()` called when the run ends by a limit (`step_limit`, `time_limit`, `budget_exceeded`); `run_end.outcome` records it and the reason stays the limit (SPEC-014 SBX-003).
 - **RUN-017** Each Request MUST include `last_error`: the error from that agent's previous illegal move or agent error, or null (how RUN-008 sends the error back).
+- **RUN-023** `limits.count_rejected_steps` MAY be set to `false`: `max_steps` (and `steps_left` in requests) then counts only accepted moves, while rejected replies keep their own step numbers in the log and stay bounded by `max_illegal` and the other limits. The default is `true` (SPEC-017 WLD-008).
 
 ## 4. Acceptance criteria
 | Requirement | Test ID | Notes |
@@ -66,3 +67,4 @@ Define how an episode runs: turn order, limits, illegal moves, forfeits and erro
 - 2026-11-30: Implemented in v0.1.0; every requirement has a test (PRO-004, PRO-011).
 - 2026-11-30: The reference world `ox` is renamed `tic-tac-toe` (ADR-0006); no alias.
 - 2026-12-01: RUN-021 covers the world's `close()`; added RUN-022 (`outcome_on_limit`), with SPEC-014.
+- 2026-12-01: Added RUN-023 (`count_rejected_steps`), with SPEC-017.
