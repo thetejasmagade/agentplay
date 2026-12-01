@@ -24,6 +24,7 @@ hooks:
   - scripts/mkdocs_hooks.py
 markdown_extensions:
   - admonition
+  - attr_list
   - tables
   - toc: {permalink: true}
   - pymdownx.highlight
@@ -37,6 +38,7 @@ nav:
       - Write a world: tutorials/write-a-world.md
       - Write an agent: tutorials/write-an-agent.md
       - Score and compare: tutorials/evaluate.md
+      - "Example: AI debate on Colab": tutorials/debate.md
   - Guides:
       - Scenarios: guides/scenarios.md
       - Real AI models: guides/models.md

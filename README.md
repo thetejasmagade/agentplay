@@ -45,6 +45,9 @@ agents:
 ```
 A new world (`examples/guess/guess_world.py`) is under 50 lines and a new agent (`bisect_agent.py`) under 30, with no framework changes.
 
+## Example: two AI models debate
+[`examples/debate`](examples/debate) has qwen2.5 and llama3.2 arguing "I'm better than you", with the models on a free Google Colab GPU and the debate watched live in your browser. The [step-by-step guide](https://agentplay.itejas.dev/tutorials/debate/) and the [Colab notebook](https://colab.research.google.com/github/thetejasmagade/agentplay/blob/master/examples/debate/debate_colab.ipynb) cover both setups: models on Colab with AgentPlay on your computer, or everything inside Colab.
+
 ## Use real AI models
 Any model can play, hosted or local. Change the agent's `use` line:
 
