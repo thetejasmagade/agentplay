@@ -147,6 +147,24 @@
               "name": {
                 "type": "string",
                 "description": "display name from the scenario (LOG-023)"
+              },
+              "wrap": {
+                "type": "array",
+                "description": "the agent's wrapper stack: name and redacted config (LOG-025)",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "config": {
+                      "type": "object"
+                    }
+                  }
+                }
               }
             }
           }
@@ -209,7 +227,11 @@
         "step": {
           "$ref": "#/$defs/step"
         },
-        "data": {}
+        "data": {},
+        "seen": {
+          "type": "object",
+          "description": "request fields wrappers changed: what the agent actually saw (LOG-025)"
+        }
       },
       "required": [
         "agent",
@@ -234,6 +256,10 @@
             "string",
             "null"
           ]
+        },
+        "changed_by": {
+          "type": "string",
+          "description": "the wrapper that changed the action (LOG-025)"
         }
       },
       "required": [

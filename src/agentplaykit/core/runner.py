@@ -20,6 +20,7 @@ from agentplaykit.core.bus import MessageBus
 from agentplaykit.core.environment import Environment
 from agentplaykit.core.log import LOG_VERSION, PathLike, RunLogWriter, redact, utc_now
 from agentplaykit.core.plain import PlainDataError, copy_plain, ensure_plain
+from agentplaykit.core.wrapper import WrappedAgent, seen_changes
 
 
 @dataclass
@@ -105,6 +106,8 @@ class _Episode:
         self.cost_unknown: Set[str] = set()
         self.illegal: Dict[str, int] = {}
         self.last_error: Dict[str, Optional[str]] = {}
+        # The request each wrapped agent will see, or the wrapper error to report (SPEC-016)
+        self.prepared: Dict[str, Any] = {}
         self.name = "world"
         self.labels: Dict[str, Dict[str, str]] = {}
 
@@ -142,6 +145,7 @@ class _Episode:
                     "model": agent.model,
                     "capabilities": agent.capabilities(),
                     "seed": agent_seed,
+                    **({"wrap": agent.wrap_info()} if isinstance(agent, WrappedAgent) else {}),
                     **{
                         k: v
                         for k, v in self.labels.get(aid, {}).items()
@@ -244,20 +248,30 @@ class _Episode:
             for aid in to_act:
                 obs = self.call("observe", aid)
                 actions = self.call("actions", aid)
-                self.log.write("observation", {"agent": aid, "step": round_step, "data": obs})
-                requests.append(
-                    {
-                        "agent_id": aid,
-                        "step": round_step,
-                        "observation": obs,
-                        "actions": actions,
-                        "rules": desc.get("rules", ""),
-                        "inbox": self.bus.inbox(aid),
-                        "notes": self.bus.notes(aid),
-                        "limits": self.remaining(start),
-                        "last_error": self.last_error[aid],
-                    }
-                )
+                request = {
+                    "agent_id": aid,
+                    "step": round_step,
+                    "observation": obs,
+                    "actions": actions,
+                    "rules": desc.get("rules", ""),
+                    "inbox": self.bus.inbox(aid),
+                    "notes": self.bus.notes(aid),
+                    "limits": self.remaining(start),
+                    "last_error": self.last_error[aid],
+                }
+                event: Dict[str, Any] = {"agent": aid, "step": round_step, "data": obs}
+                agent = self.agents[aid]
+                if isinstance(agent, WrappedAgent):  # run the before hooks now, to log what it saw
+                    try:
+                        seen = agent.prepare(request)
+                        self.prepared[aid] = seen
+                        changes = seen_changes(request, seen)
+                        if changes:
+                            event["seen"] = changes  # WRP-010
+                    except AgentError as exc:
+                        self.prepared[aid] = exc
+                self.log.write("observation", event)
+                requests.append(request)
 
             replies = []
             for request in requests:
@@ -298,15 +312,16 @@ class _Episode:
                             "retryable": True,
                         },
                     )
-                self.log.write(
-                    "action",
-                    {
-                        "agent": aid,
-                        "step": self.steps,
-                        "action": reply["action"],
-                        "reasoning": reply.get("reasoning"),
-                    },
-                )
+                action_event: Dict[str, Any] = {
+                    "agent": aid,
+                    "step": self.steps,
+                    "action": reply["action"],
+                    "reasoning": reply.get("reasoning"),
+                }
+                changed_by = getattr(self.agents[aid], "changed_by", None)
+                if isinstance(changed_by, str):
+                    action_event["changed_by"] = changed_by  # WRP-010
+                self.log.write("action", action_event)
                 self.record_usage(aid, reply)
                 sent, dropped = self.bus.post(aid, reply.get("say"), round_step)
                 for m in sent:
@@ -324,8 +339,15 @@ class _Episode:
 
     def ask(self, aid: str, request: Dict[str, Any]) -> Dict[str, Any]:
         """Send a copy of the request (RUN-016) and validate the reply (AGT-003)."""
+        agent = self.agents[aid]
         try:
-            reply = self.agents[aid].act(copy_plain(request))
+            if isinstance(agent, WrappedAgent):
+                seen = self.prepared.pop(aid, None)
+                if isinstance(seen, AgentError):
+                    raise seen
+                reply = agent.answer(seen if seen is not None else agent.prepare(request))
+            else:
+                reply = agent.act(copy_plain(request))
         except (AgentError, ProviderError):
             raise
         except Exception as exc:  # a crashing agent is a model failure, not a world bug

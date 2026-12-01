@@ -49,7 +49,15 @@ def plan_games(scenario: Scenario, out_dir: PathLike = "runs") -> List[Game]:
             seed = scenario.seed + i
             log = out / f"{scenario.name}-{'-vs-'.join(safe_name(n) for n in names)}-{seed}.jsonl"
             agents = [
-                Component(e.location, e.use, dict(e.config), id=role, entry=e.entry, name=e.name)
+                Component(
+                    e.location,
+                    e.use,
+                    dict(e.config),
+                    id=role,
+                    entry=e.entry,
+                    name=e.name,
+                    wrap=list(e.wrap),
+                )
                 for role, e in zip(t.roles, seating)
             ]
             one = dataclasses.replace(

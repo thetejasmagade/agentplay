@@ -221,6 +221,29 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 64
+        },
+        "wrap": {
+          "type": "array",
+          "description": "Wrappers around this agent, in order (SPEC-016, SCN-017).",
+          "items": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "object",
+                "minProperties": 1,
+                "maxProperties": 1,
+                "additionalProperties": {
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                }
+              }
+            ]
+          }
         }
       },
       "additionalProperties": false,
@@ -256,6 +279,29 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 64
+        },
+        "wrap": {
+          "type": "array",
+          "description": "Wrappers around this agent, in order (SPEC-016, SCN-017).",
+          "items": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "object",
+                "minProperties": 1,
+                "maxProperties": 1,
+                "additionalProperties": {
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                }
+              }
+            ]
+          }
         }
       },
       "additionalProperties": false,

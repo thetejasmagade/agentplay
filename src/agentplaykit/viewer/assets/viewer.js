@@ -223,6 +223,7 @@
       li.appendChild(el("span", "code", brief(a.action)));
       var r = resultFor(frame, a.agent);
       if (r) li.appendChild(el("span", r.ok ? "ok" : "bad", r.ok ? "  ✓ legal" : "  ✗ rejected: " + r.error));
+      if (a.changed_by) li.appendChild(el("span", "reason", "action changed by wrapper " + a.changed_by));
       if (a.reasoning) li.appendChild(el("span", "reason", "“" + a.reasoning + "”"));
       var u = usageFor(frame, a.agent);
       if (u && (u.input_tokens || u.output_tokens || u.cost_usd)) {
@@ -233,7 +234,12 @@
     frame.other.forEach(function (e) { var d = describeEvent(e); events.appendChild(el("li", d[0], d[1])); });
     var obs = frame.obs;
     byId("observation-title").textContent = obs.length > 1 ? "What they saw" : obs.length ? "What " + obs[0].agent + " saw" : "What they saw";
-    byId("observation").textContent = obs.map(function (o) { return (obs.length > 1 ? o.agent + ":\n" : "") + json(o.data); }).join("\n\n");
+    byId("observation").textContent = obs.map(function (o) {
+      var text = (obs.length > 1 ? o.agent + ":\n" : "") + json(o.data);
+      // SPEC-016 WRP-010: what the agent actually got after its wrappers changed the request
+      if (o.seen) text += "\n\nAfter wrappers, " + o.agent + " also got:\n" + json(o.seen);
+      return text;
+    }).join("\n\n");
     renderChat();
   }
   function renderChat() {
