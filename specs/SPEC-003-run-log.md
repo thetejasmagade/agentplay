@@ -31,6 +31,7 @@ The log is the product. Everything a viewer, evaluator or report needs MUST be i
 - **LOG-019** `message_dropped` MUST contain `from`, `to`, `text`, `step` and `reason` (SPEC-008 MSG-011).
 - **LOG-020** `warning` MUST contain `message` and MAY contain `agent`; it records conditions a reader should know about, such as an agent whose cost is unknown.
 - **LOG-021** `usage` MAY also contain `mode` (`"tool"` or `"text"`, how the action was obtained) and `estimated` (true when token counts were estimated). `limit_hit.limit` MAY also be `"tokens"`.
+- **LOG-022** `run_start.world` MUST carry the world's `view` when its `describe()` declares one (SPEC-012). Additive; readers MUST treat a missing `view` as "no hint".
 - **LOG-014** `run_end` MUST contain `reason` (`finished`, `step_limit`, `time_limit`, `budget_exceeded`, `forfeit`, `world_error`, `aborted`), `outcome` (winners, scores, or null), `steps`, `total_cost_usd` and `duration_s`.
 
 ### Integrity and safety
@@ -65,3 +66,4 @@ The log is the product. Everything a viewer, evaluator or report needs MUST be i
 - 2026-11-30: Added LOG-020 (`warning`) and LOG-021 (usage `mode`/`estimated`, token limit). Additive.
 - 2026-11-30: Implemented in v0.1.0; every requirement has a test (PRO-004, PRO-011).
 - 2026-11-30: The reference world `ox` is renamed `tic-tac-toe` (ADR-0006); no alias.
+- 2026-12-01: Added LOG-022 (`world.view`), with SPEC-012. `log_version` stays 1.

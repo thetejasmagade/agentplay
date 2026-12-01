@@ -1,5 +1,5 @@
 # ADR-0007: The viewer writes a self-contained HTML file; live mode adds a local server
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-01
 
 ## Context
