@@ -1,6 +1,6 @@
 # SPEC-019: Experiments
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Milestone:** v0.10 "Experiments"
 - **Owners:** lead maintainer
 
@@ -20,15 +20,16 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
 
 ### The experiment file
 - **EXP-001** An experiment file MUST have `agentplay: 1`, `experiment` (a name), `scenarios` (a
-  list of scenario files), `seeds` (a count, or a list of base seeds) and MAY have:
+  list of scenario files, relative to the experiment file), `seeds` (a count N, meaning each
+  scenario's own seed and the N-1 after it as in EVL-014, or a list of exact seeds) and MAY have:
   - `entrants`: named agents (`name`, `use`, `config`, `wrap`) to seat in the scenarios' roles;
   - `seating`: `all` (every seating of distinct entrants in the roles, as tournaments do,
     RPT-004), `each` (every entrant in every role against the scenario's own other agents), or
     `fixed` (the scenarios' own agents, the default);
   - `vary`: a map from a setting path (such as `world.config.rounds` or `limits.max_illegal`) to
     a list of values, crossed with each other;
-  - `limits`: overrides applied to every scenario, and `max_total_cost_usd` for the whole
-    experiment.
+  - `limits`: overrides applied to every scenario;
+  - `max_total_cost_usd` for the whole experiment, and `max_parallel_per_provider` (EXP-005).
   It MUST validate against `specs/schemas/experiment.schema.json`.
 - **EXP-002** `agentplaykit check <experiment.yaml>` MUST validate every cell's generated scenario,
   without running anything or importing plugin code (SCN-013), and report each problem with the
@@ -112,8 +113,9 @@ agentplaykit report runs/small-models-tic-tac-toe
 
 ## 7. Change log
 - 2026-12-01: Initial draft.
+- 2026-12-01: Accepted by the lead maintainer for v0.10, with details settled while building: `seeds` as a count or exact seeds; `max_total_cost_usd` and `max_parallel_per_provider` as top-level keys; reports read an experiment's logs from its manifest (RPT-022); ADR-0011.
 
 ## Changes to other specs on acceptance
 - **SPEC-007, new CLI-018:** `experiment plan|run|status`, and `check` on experiment files.
-- **SPEC-013:** the experiment section of reports (EXP-011).
-- An ADR on running workers as processes and on per-provider concurrency caps.
+- **SPEC-013, new RPT-022:** reports read an experiment folder's logs from its manifest, and add the experiment section (EXP-011).
+- ADR-0011 on running workers as processes and on per-provider concurrency caps.
