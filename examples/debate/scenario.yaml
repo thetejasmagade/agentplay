@@ -1,0 +1,44 @@
+# Two AI models argue "I'm better than you", running on this computer with Ollama.
+#   ollama pull qwen2.5:3b && ollama pull llama3.2:3b
+#   agentplaykit play examples/debate/scenario.yaml --live
+# On Google Colab, use scenario-colab.yaml or scenario-transformers.yaml instead
+# (see docs/tutorials/debate.md).
+agentplay: 1
+name: im-better-than-you
+description: qwen2.5 and llama3.2 debate which of them is better.
+seed: 5
+world:
+  use: debate_world.py:Debate
+  config:
+    topic: "Which AI model is better: qwen2.5 or llama3.2?"
+    sides:
+      qwen: "You are qwen2.5. Argue that you are better than llama3.2."
+      llama: "You are llama3.2. Argue that you are better than qwen2.5."
+    rounds: 8            # arguments per model
+    max_chars: 600
+    too_long: cut        # shorten long arguments instead of rejecting them
+
+agents:
+  - id: qwen
+    use: ollama
+    config: {model: "qwen2.5:3b", json_mode: true, temperature: 0.3}
+  - id: llama
+    use: ollama
+    config: {model: "llama3.2:3b", json_mode: true, temperature: 0.3}
+
+limits:
+  max_seconds: 1800
+  max_steps: 40          # 16 arguments plus room for retries
+  max_illegal: 5         # 5 bad replies in a row before a forfeit
+
+log: {path: runs/im-better-than-you.jsonl}
+
+# Optional: a third model reads the debate afterwards and decides who argued better.
+# Use a bigger model than the debaters (ollama pull qwen2.5:7b).
+# evaluators:
+#   - use: judge
+#     config:
+#       rubric: >
+#         Read the debate. Which agent argued better: clearer points, real answers to the
+#         other side, and staying on topic? Passed means qwen argued better.
+#       agent: {use: ollama, config: {model: "qwen2.5:7b", json_mode: true}}

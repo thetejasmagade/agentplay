@@ -16,6 +16,7 @@ from agentplaykit.core.log import (
 )
 from agentplaykit.core.plain import PlainDataError, copy_plain, ensure_plain
 from agentplaykit.core.runner import Hooks, Limits, RunResult, derive_seed, run_episode
+from agentplaykit.core.wrapper import WrappedAgent, Wrapper, wrap
 
 __all__ = [
     "LOG_VERSION",
@@ -43,4 +44,7 @@ __all__ = [
     "run_evaluators",
     "step_result",
     "validate_log",
+    "wrap",
+    "WrappedAgent",
+    "Wrapper",
 ]

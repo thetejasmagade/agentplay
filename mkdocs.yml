@@ -1,6 +1,6 @@
 site_name: AgentPlay
 site_url: https://agentplay.itejas.dev/
-site_description: Put AI agents into worlds, let them act and talk, and score and log what happens.
+site_description: A model-agnostic simulation and benchmarking platform that allows developers to build environments, connect AI agents, run experiments, and evaluate their intelligence, strategies, and behaviour.
 repo_url: https://github.com/thetejasmagade/agentplay
 edit_uri: edit/master/docs/
 strict: true
@@ -24,6 +24,7 @@ hooks:
   - scripts/mkdocs_hooks.py
 markdown_extensions:
   - admonition
+  - attr_list
   - tables
   - toc: {permalink: true}
   - pymdownx.highlight
@@ -37,11 +38,14 @@ nav:
       - Write a world: tutorials/write-a-world.md
       - Write an agent: tutorials/write-an-agent.md
       - Score and compare: tutorials/evaluate.md
+      - "Example: AI debate on Colab": tutorials/debate.md
   - Guides:
       - Scenarios: guides/scenarios.md
       - Real AI models: guides/models.md
       - Watch and replay: guides/viewer.md
       - Compare agents: guides/reports.md
+      - World helpers: guides/world-helpers.md
+      - Wrappers: guides/wrappers.md
       - Sandbox tasks: guides/sandbox.md
       - The run log: guides/run-log.md
       - Command line: guides/cli.md
@@ -58,6 +62,7 @@ nav:
       - adr/0008-ratings-by-bradley-terry.md
       - adr/0009-sandbox-with-container-cli.md
       - adr/0010-local-models-with-transformers.md
+  - Vision and roadmap: roadmap.md
   - Development plan: development-plan.md
   - Release checklist: release-checklist.md
 not_in_nav: |

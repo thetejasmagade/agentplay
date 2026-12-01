@@ -25,8 +25,14 @@ GROUPS = {
     "env": "agentplaykit.envs",
     "agent": "agentplaykit.agents",
     "evaluator": "agentplaykit.evaluators",
+    "wrapper": "agentplaykit.wrappers",  # SPEC-016 REG-012
 }
-PROJECT_SECTIONS = {"envs": "env", "agents": "agent", "evaluators": "evaluator"}
+PROJECT_SECTIONS = {
+    "envs": "env",
+    "agents": "agent",
+    "evaluators": "evaluator",
+    "wrappers": "wrapper",
+}
 PROJECT_FILE = "agentplaykit.yaml"
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*(/[a-z0-9][a-z0-9_-]*)*$")
 FILE_REF_RE = re.compile(r"^(?P<path>.+\.py)(?::(?P<attr>[A-Za-z_][\w.]*))?$")
@@ -111,6 +117,20 @@ BUILTINS: Dict[str, Dict[str, Tuple[str, str]]] = {
         "mcp": (
             "agentplaykit.agents.mcp_agent:McpAgent",
             "A tool on an MCP server (extra: mcp; Python 3.10+)",
+        ),
+    },
+    "wrapper": {
+        "memory": (
+            "agentplaykit.wrappers:Memory",
+            "Shows the agent its last turns: what it heard, did and said",
+        ),
+        "instructions": (
+            "agentplaykit.wrappers:Instructions",
+            "Adds your text to every turn (a persona, a house rule, talk more)",
+        ),
+        "format_hints": (
+            "agentplaykit.wrappers:FormatHints",
+            "After a rejected reply, shows an example of a valid reply",
         ),
     },
     "evaluator": {

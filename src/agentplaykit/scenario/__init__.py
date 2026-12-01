@@ -14,7 +14,7 @@ import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Set, Union
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple, Union
 
 import jsonschema
 import yaml
@@ -25,6 +25,7 @@ from agentplaykit.core import (
     Evaluator,
     Limits,
     RunResult,
+    WrappedAgent,
     load_schema,
     run_episode,
     run_evaluators,
@@ -32,7 +33,7 @@ from agentplaykit.core import (
 from agentplaykit.registry import REGISTRY, RENAMED, Entry, Project, Registry, RegistryError
 
 SECRET_KEY = re.compile(r"(api[_-]?key|token|secret|password|passwd|access[_-]?key)$", re.I)
-KIND_WORD = {"env": "world", "agent": "agent", "evaluator": "evaluator"}
+KIND_WORD = {"env": "world", "agent": "agent", "evaluator": "evaluator", "wrapper": "wrapper"}
 MISSING_FIX = {
     "agentplay": 'add "agentplay: 1" as the first line',
     "name": 'add "name: <short-name>"',
@@ -73,6 +74,8 @@ class Component:
     id: Optional[str] = None
     entry: Optional[Entry] = None
     name: Optional[str] = None  # display name for reports (SCN-015)
+    # Wrappers around an agent, in order: (reference, config, resolved entry) (SCN-017)
+    wrap: List[Tuple[str, Dict[str, Any], Optional[Entry]]] = field(default_factory=list)
 
 
 @dataclass
@@ -300,7 +303,10 @@ class _Loader:
         return out
 
     # -- 5. references (SCN-010, SCN-011)
-    def resolve(self, kind: str, ref: str, fld: str, project: Project) -> Optional[Entry]:
+    def resolve(
+        self, kind: str, ref: str, fld: str, project: Project, at: str = ".use"
+    ) -> Optional[Entry]:
+        """The entry for `ref`, or a problem reported at `fld` + `at`."""
         if self.base_dir is not None:
             m = re.match(r"^(.+\.py)(?::[A-Za-z_][\w.]*)?$", ref)
             path_part = m.group(1) if m else ref
@@ -308,7 +314,7 @@ class _Loader:
                 return self.registry.file_entry(kind, ref, self.base_dir)
             if m:
                 self.add(
-                    f"{fld}.use",
+                    f"{fld}{at}",
                     f'file not found "{path_part}"',
                     "paths are relative to the scenario file",
                 )
@@ -316,12 +322,12 @@ class _Loader:
         try:
             entry = self.registry.find(kind, ref, project)
         except RegistryError as exc:
-            self.add(f"{fld}.use", str(exc), "rename or remove one of them")
+            self.add(f"{fld}{at}", str(exc), "rename or remove one of them")
             return None
         if entry is None and ref in RENAMED.get(kind, {}):
             new = RENAMED[kind][ref]
             self.add(
-                f"{fld}.use",
+                f"{fld}{at}",
                 f'"{ref}" was renamed to "{new}" in AgentPlay 0.7.0',
                 f'change "use: {ref}" to "use: {new}"; nothing else changes',
             )
@@ -341,7 +347,7 @@ class _Loader:
                     else f"known {word}s: {', '.join(names) or 'none'}"
                 )
             self.add(
-                f"{fld}.use",
+                f"{fld}{at}",
                 f'unknown {word} "{ref}": not a file, or a local, installed or built-in name',
                 fix,
             )
@@ -382,6 +388,19 @@ def _load(
             comp.name = raw["name"]
         if comp.use and not loader.skip(fld):
             comp.entry = loader.resolve(kind, comp.use, fld, project)
+        for j, item in enumerate(raw.get("wrap") or [] if kind == "agent" else []):
+            where = f"{fld}.wrap[{j}]"
+            if isinstance(item, str):
+                ref, config = item, {}
+            elif isinstance(item, dict) and len(item) == 1:
+                ref, value = next(iter(item.items()))
+                config = dict(value or {}) if isinstance(value, dict) or value is None else {}
+            else:
+                continue  # the schema already reported it
+            entry = None
+            if not loader.skip(where):
+                entry = loader.resolve("wrapper", str(ref), where, project, at="")
+            comp.wrap.append((str(ref), config, entry))
         return comp
 
     world = component("world", doc.get("world"), "env")
@@ -504,7 +523,16 @@ def prepare(scenario: Scenario, registry: Optional[Registry] = None) -> Prepared
     world: Environment = build(scenario.world, "env")
     if hasattr(world, "base_dir") and scenario.base_dir is not None:
         world.base_dir = scenario.base_dir  # task folders are relative to the scenario
-    agents: Dict[str, Agent] = {str(a.id): build(a, "agent") for a in scenario.agents}
+
+    def build_agent(comp: Component) -> Agent:
+        agent: Agent = build(comp, "agent")
+        stack = []
+        for j, (ref, config, entry) in enumerate(comp.wrap):
+            sub = Component(f"{comp.location}.wrap[{j}]", ref, config, entry=entry)
+            stack.append((ref, build(sub, "wrapper")))
+        return WrappedAgent(agent, stack) if stack else agent
+
+    agents: Dict[str, Agent] = {str(a.id): build_agent(a) for a in scenario.agents}
     try:
         world.reset(scenario.seed)
         needed = list(world.agents())

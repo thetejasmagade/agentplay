@@ -16,7 +16,7 @@ A scenario is one YAML file that names a world, its agents and limits, so a run 
 - **SCN-002** A scenario MUST have the top-level fields `agentplay`, `name`, `world`, `agents`, and MAY have `seed` (default 0), `limits`, `log`, `evaluators`, `description`.
 - **SCN-003** `world` MUST have `use` (a reference) and MAY have `config` (object passed to the world).
 - **SCN-004** `agents` MUST be a non-empty list; each has a unique `id`, `use` (reference) and MAY have `config` (object, for example `model`, `api_key_env`).
-- **SCN-005** `limits` MAY set `max_steps`, `max_seconds`, `max_cost_usd`, `max_illegal` (SPEC-004), `max_message_chars` and `max_messages_per_turn` (SPEC-008), and `max_tokens` (RUN-019).
+- **SCN-005** `limits` MAY set `max_steps`, `max_seconds`, `max_cost_usd`, `max_illegal` (SPEC-004), `max_message_chars` and `max_messages_per_turn` (SPEC-008), and `max_tokens` (RUN-019), and `count_rejected_steps` (RUN-023).
 - **SCN-006** `log` MAY set `path` (default `runs/<name>-<seed>.jsonl`); the path MUST end in `.jsonl` (SEC-011).
 - **SCN-007** Unknown fields MUST be rejected with an error naming the field and the closest valid field.
 - **SCN-008** Secrets MUST NOT appear in scenarios; `api_key_env` names an environment variable (SEC-001).
@@ -32,6 +32,7 @@ A scenario is one YAML file that names a world, its agents and limits, so a run 
 - **SCN-015** An agent MAY have `name`, a display name for reports (SPEC-013 RPT-002); it is logged in `run_start` (LOG-023).
 - **SCN-016** A scenario MUST have exactly one of `agents` and `tournament` (SPEC-013 RPT-003). A tournament's entrant names MUST be unique and it MUST have at least as many entrants as roles.
 - **SCN-014** Loading MUST compute `scenario_sha256` of the resolved content for the log.
+- **SCN-017** An agent entry or tournament entrant MAY have `wrap`: a list of wrapper references, each a name or a one-key map `{name: config}`, resolved like agents (SPEC-016 WRP-009).
 
 ## 4. Acceptance criteria
 | Requirement | Test ID | Notes |
@@ -65,3 +66,5 @@ limits: {max_steps: 50}
 - 2026-11-30: Implemented in v0.1.0; every requirement has a test (PRO-004, PRO-011).
 - 2026-11-30: The reference world `ox` is renamed `tic-tac-toe` (ADR-0006); no alias.
 - 2026-12-01: Added SCN-015 (agent `name`) and SCN-016 (`tournament`), with SPEC-013.
+- 2026-12-01: Added SCN-017 (`wrap` on agents and entrants), with SPEC-016.
+- 2026-12-01: SCN-005 gains `count_rejected_steps`, with SPEC-017.

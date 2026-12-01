@@ -4,9 +4,11 @@
 
 <h1 align="center">AgentPlay</h1>
 
-<p align="center"><strong>Put AI agents into worlds. Score what they do.</strong></p>
+<p align="center"><strong>Build environments. Connect any AI. Measure what it does.</strong></p>
 
-An MIT-licensed Python framework for putting AI agents into worlds, letting them act and talk, and scoring and logging what happens.
+**A model-agnostic simulation and benchmarking platform that allows developers to build environments, connect AI agents, run experiments, and evaluate their intelligence, strategies, and behaviour.**
+
+MIT-licensed and written in Python. Any model can play (hosted, local or your own program), every run is logged and replayable, and results come with ratings and confidence intervals.
 
 **Status:** released on PyPI as [`agentplaykit`](https://pypi.org/project/agentplaykit/). Docs: <https://agentplay.itejas.dev>. The specs in [`specs/`](specs/) are the source of truth; every requirement has a test.
 
@@ -42,6 +44,16 @@ agents:
   - {id: o, use: scripted/random}
 ```
 A new world (`examples/guess/guess_world.py`) is under 50 lines and a new agent (`bisect_agent.py`) under 30, with no framework changes.
+
+## Build your own
+```bash
+agentplaykit new world auction        # a working world, scenario and test to start from
+agentplaykit test auction/auction_world.py --sloppy   # how it copes with small-model mistakes
+```
+[World helpers](https://agentplay.itejas.dev/guides/world-helpers/) (`TurnBased`, `TextMoves`, `ChoiceMoves`) make most worlds a few dozen lines, and [wrappers](https://agentplay.itejas.dev/guides/wrappers/) add memory, instructions or format hints to any agent with `wrap: [memory, format_hints]`.
+
+## Example: two AI models debate
+[`examples/debate`](examples/debate) has qwen2.5 and llama3.2 arguing "I'm better than you", with the models on a free Google Colab GPU and the debate watched live in your browser. The [step-by-step guide](https://agentplay.itejas.dev/tutorials/debate/) and the [Colab notebook](https://colab.research.google.com/github/thetejasmagade/agentplay/blob/master/examples/debate/debate_colab.ipynb) cover both setups: models on Colab with AgentPlay on your computer, or everything inside Colab.
 
 ## Use real AI models
 Any model can play, hosted or local. Change the agent's `use` line:
@@ -93,6 +105,18 @@ Check your own world or agent against the specs before sharing it:
 agentplaykit test my_world.py
 agentplaykit test my_agent.py --world tic-tac-toe
 ```
+
+## Vision and roadmap
+AgentPlay is built around four pillars: **build environments**, **connect AI agents**, **run experiments** and **evaluate intelligence, strategies and behaviour**, all model-agnostic.
+
+| Pillar | Available now | Next |
+| --- | --- | --- |
+| Environments | World interface and helpers, `agentplaykit new`, plugins, test kit with sloppy models; tic-tac-toe, rock-paper-scissors, debate, negotiation, sandbox (Docker) | No-code world templates; reuse Gymnasium, PettingZoo and OpenSpiel environments |
+| Agents | Any OpenAI-compatible API, 9 presets, Anthropic, Hugging Face (hosted and local), any program; wrappers for memory, instructions and format hints | Images for vision models; adapters for agent frameworks |
+| Experiments | Seeds, `--runs`, tournaments, budgets, live view, replays | Experiment sweeps, parallel and resumable runs (v0.10) |
+| Evaluation | Outcomes, pass rates, Bradley–Terry ratings, judge behaviour tags | Benchmark suites (v0.11); behaviour and strategy metrics (v0.12) |
+
+The full roadmap is on the [docs site](https://agentplay.itejas.dev/roadmap/).
 
 ## Develop
 ```bash

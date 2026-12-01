@@ -20,6 +20,7 @@ from agentplaykit.core.bus import MessageBus
 from agentplaykit.core.environment import Environment
 from agentplaykit.core.log import LOG_VERSION, PathLike, RunLogWriter, redact, utc_now
 from agentplaykit.core.plain import PlainDataError, copy_plain, ensure_plain
+from agentplaykit.core.wrapper import WrappedAgent, seen_changes
 
 
 @dataclass
@@ -33,6 +34,7 @@ class Limits:
     max_message_chars: int = 500
     max_messages_per_turn: int = 3
     max_tokens: Optional[int] = 200_000  # applies only when an agent's cost is unknown (RUN-019)
+    count_rejected_steps: bool = True  # False: max_steps counts accepted moves only (RUN-023)
 
 
 def _same_world(world: Environment) -> Environment:
@@ -100,11 +102,14 @@ class _Episode:
         self.log = log
         self.monotonic = monotonic
         self.steps = 0
+        self.counted = 0  # steps that count toward max_steps (RUN-023)
         self.total_cost = 0.0
         self.total_tokens = 0
         self.cost_unknown: Set[str] = set()
         self.illegal: Dict[str, int] = {}
         self.last_error: Dict[str, Optional[str]] = {}
+        # The request each wrapped agent will see, or the wrapper error to report (SPEC-016)
+        self.prepared: Dict[str, Any] = {}
         self.name = "world"
         self.labels: Dict[str, Dict[str, str]] = {}
 
@@ -142,6 +147,7 @@ class _Episode:
                     "model": agent.model,
                     "capabilities": agent.capabilities(),
                     "seed": agent_seed,
+                    **({"wrap": agent.wrap_info()} if isinstance(agent, WrappedAgent) else {}),
                     **{
                         k: v
                         for k, v in self.labels.get(aid, {}).items()
@@ -184,11 +190,19 @@ class _Episode:
                 "seed": self.seed,
                 "world": self.world_info(desc),
                 "agents": agent_info,
-                "limits": asdict(self.limits),
+                "limits": self.limits_info(),
                 "scenario_sha256": self.scenario_sha256,
                 "versions": _versions(),
             },
         )
+
+    def limits_info(self) -> Dict[str, Any]:
+        """The run_start `limits`; `count_rejected_steps` only when it is off, so logs of runs
+        with the default stay exactly as before (RUN-023)."""
+        info = asdict(self.limits)
+        if info.get("count_rejected_steps", True):
+            info.pop("count_rejected_steps", None)
+        return info
 
     @staticmethod
     def world_info(desc: Dict[str, Any]) -> Dict[str, Any]:
@@ -201,7 +215,7 @@ class _Episode:
     def remaining(self, start: float) -> Dict[str, Optional[float]]:
         lim = self.limits
         return {
-            "steps_left": None if lim.max_steps is None else lim.max_steps - self.steps,
+            "steps_left": None if lim.max_steps is None else lim.max_steps - self.counted,
             "seconds_left": None
             if lim.max_seconds is None
             else max(0.0, lim.max_seconds - (self.monotonic() - start)),
@@ -212,7 +226,7 @@ class _Episode:
 
     def limit_reached(self, start: float) -> Optional[str]:
         lim = self.limits
-        if lim.max_steps is not None and self.steps >= lim.max_steps:
+        if lim.max_steps is not None and self.counted >= lim.max_steps:
             self.log.write("limit_hit", {"limit": "steps", "value": lim.max_steps})
             return "step_limit"
         if lim.max_seconds is not None and self.monotonic() - start >= lim.max_seconds:
@@ -244,20 +258,30 @@ class _Episode:
             for aid in to_act:
                 obs = self.call("observe", aid)
                 actions = self.call("actions", aid)
-                self.log.write("observation", {"agent": aid, "step": round_step, "data": obs})
-                requests.append(
-                    {
-                        "agent_id": aid,
-                        "step": round_step,
-                        "observation": obs,
-                        "actions": actions,
-                        "rules": desc.get("rules", ""),
-                        "inbox": self.bus.inbox(aid),
-                        "notes": self.bus.notes(aid),
-                        "limits": self.remaining(start),
-                        "last_error": self.last_error[aid],
-                    }
-                )
+                request = {
+                    "agent_id": aid,
+                    "step": round_step,
+                    "observation": obs,
+                    "actions": actions,
+                    "rules": desc.get("rules", ""),
+                    "inbox": self.bus.inbox(aid),
+                    "notes": self.bus.notes(aid),
+                    "limits": self.remaining(start),
+                    "last_error": self.last_error[aid],
+                }
+                event: Dict[str, Any] = {"agent": aid, "step": round_step, "data": obs}
+                agent = self.agents[aid]
+                if isinstance(agent, WrappedAgent):  # run the before hooks now, to log what it saw
+                    try:
+                        seen = agent.prepare(request)
+                        self.prepared[aid] = seen
+                        changes = seen_changes(request, seen)
+                        if changes:
+                            event["seen"] = changes  # WRP-010
+                    except AgentError as exc:
+                        self.prepared[aid] = exc
+                self.log.write("observation", event)
+                requests.append(request)
 
             replies = []
             for request in requests:
@@ -282,7 +306,7 @@ class _Episode:
                     self.log.write(
                         "agent_error", {"agent": aid, "step": self.steps, "message": str(exc)}
                     )
-                    self.steps += 1
+                    self.advance(False)
                     if self.count_illegal(aid, str(exc)):
                         return self.finish("forfeit", self.call("forfeit", aid), start)
 
@@ -298,15 +322,16 @@ class _Episode:
                             "retryable": True,
                         },
                     )
-                self.log.write(
-                    "action",
-                    {
-                        "agent": aid,
-                        "step": self.steps,
-                        "action": reply["action"],
-                        "reasoning": reply.get("reasoning"),
-                    },
-                )
+                action_event: Dict[str, Any] = {
+                    "agent": aid,
+                    "step": self.steps,
+                    "action": reply["action"],
+                    "reasoning": reply.get("reasoning"),
+                }
+                changed_by = getattr(self.agents[aid], "changed_by", None)
+                if isinstance(changed_by, str):
+                    action_event["changed_by"] = changed_by  # WRP-010
+                self.log.write("action", action_event)
                 self.record_usage(aid, reply)
                 sent, dropped = self.bus.post(aid, reply.get("say"), round_step)
                 for m in sent:
@@ -315,17 +340,31 @@ class _Episode:
                     self.log.write("message_dropped", m)
                 result = self.call("step", aid, reply["action"])
                 self.log.write("step_result", {"agent": aid, "step": self.steps, **result})
-                self.steps += 1
+                self.advance(bool(result["ok"]))
                 if result["ok"]:
                     self.illegal[aid] = 0
                     self.last_error[aid] = None
                 elif self.count_illegal(aid, result["error"]):
                     return self.finish("forfeit", self.call("forfeit", aid), start)
 
+    def advance(self, accepted: bool) -> None:
+        """One more step in the log; it counts toward max_steps unless it was rejected and
+        the scenario says rejected steps do not count (RUN-023)."""
+        self.steps += 1
+        if accepted or self.limits.count_rejected_steps:
+            self.counted += 1
+
     def ask(self, aid: str, request: Dict[str, Any]) -> Dict[str, Any]:
         """Send a copy of the request (RUN-016) and validate the reply (AGT-003)."""
+        agent = self.agents[aid]
         try:
-            reply = self.agents[aid].act(copy_plain(request))
+            if isinstance(agent, WrappedAgent):
+                seen = self.prepared.pop(aid, None)
+                if isinstance(seen, AgentError):
+                    raise seen
+                reply = agent.answer(seen if seen is not None else agent.prepare(request))
+            else:
+                reply = agent.act(copy_plain(request))
         except (AgentError, ProviderError):
             raise
         except Exception as exc:  # a crashing agent is a model failure, not a world bug

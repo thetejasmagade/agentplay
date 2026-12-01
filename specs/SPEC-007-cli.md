@@ -19,13 +19,14 @@ Commands users run: `play`, `check`, `env list`, `doctor` (and `--runs N` in M5)
 - **CLI-006** Exit codes MUST follow the Terms above and be documented in `--help`.
 - **CLI-007** An error MUST print on stderr as `error: <what> (<file>:<field>) -> <fix>`; stack traces appear only with `--debug`.
 - **CLI-008** Flags MUST override scenario values and the log MUST record the effective values.
-- **CLI-009** `agentplaykit test <plugin.py> [--world NAME] [--seeds N]` SHOULD check every public `Environment` and `Agent` subclass in the file without changing it: worlds against the SPEC-001 rules, determinism under seeds and log validity; agents for reply shape, capabilities and determinism while playing `--world` (default `blank`). It prints one line per check, `ok` or `FAIL`, with the requirement ID, and exits 0 only if every check passes.
+- **CLI-009** `agentplaykit test <plugin.py> [--world NAME] [--seeds N]` SHOULD check every public `Environment` and `Agent` subclass in the file without changing it: worlds against the SPEC-001 rules, determinism under seeds and log validity; agents for reply shape, capabilities and determinism while playing `--world` (default `blank`). It prints one line per check, `ok` or `FAIL`, with the requirement ID, and exits 0 only if every check passes. For text-move worlds (an action schema of `type: string`) it MUST sample texts and probe with a value the schema rejects (SPEC-017 WLD-009, WLD-010).
 - **CLI-011** With `--runs N` (N > 1), `--out` MUST name a directory for the logs and summary (default `runs/`), and `play` MUST print the summary table (EVL-007, EVL-014).
 - **CLI-012** When its output is piped into a program that stops reading early (for example `head`), a command MUST exit with code 1 and no traceback.
 - **CLI-013** `agentplaykit view <log.jsonl | summary.json> [--out PATH] [--no-open] [--live]` MUST behave as SPEC-012 VWR-001 to VWR-003 and VWR-019; `agentplaykit play` MUST accept `--live` and `--no-open` (VWR-019, VWR-022).
 - **CLI-014** `agentplaykit report <path>... [--out DIR] [--no-open] [--no-pages]` MUST behave as SPEC-013 RPT-008, RPT-009 and RPT-019; `agentplaykit play` on a tournament scenario MUST behave as RPT-004 to RPT-007.
 - **CLI-015** `agentplaykit sandbox prune` MUST behave as SPEC-014 SBX-018, and `doctor` MUST report the container runtime as SBX-017 describes, without failing when there is none (sandbox worlds are optional).
 - **CLI-016** `doctor` MUST report the Hugging Face extra, PyTorch and the available devices as SPEC-015 HFM-014 describes, without failing when they are missing, and loading a Hub model MUST print the download notice of HFM-011.
+- **CLI-017** `agentplaykit new world|agent|wrapper <name> [--dir DIR]` MUST write a working starter as SPEC-018 SCF-001 to SCF-006 describe, and `agentplaykit test <file> --sloppy` MUST report how a world copes with small-model mistakes (SCF-010).
 - **CLI-010** Output MUST work without color or TTY; color is optional.
 
 ## 4. Acceptance criteria
@@ -52,3 +53,5 @@ error: unknown world "tic-tac-tow" (scenario.yaml:world.use) -> did you mean "ti
 - 2026-12-01: Added CLI-014 (`report`, tournaments), with SPEC-013.
 - 2026-12-01: Added CLI-015 (`sandbox prune`, doctor runtime lines), with SPEC-014.
 - 2026-12-01: Added CLI-016 (doctor lines for the `hf` extra, download notice), with SPEC-015.
+- 2026-12-01: CLI-009 checks text-move worlds, with SPEC-017.
+- 2026-12-01: Added CLI-017 (`new`, `test --sloppy`), with SPEC-018.

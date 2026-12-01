@@ -2,6 +2,12 @@
 
 Nov 29, 2026 · @Tejas
 
+> **Note (2026-12-01):** this is the original plan for v0.1, kept as a record. The project's
+> vision today is *a model-agnostic simulation and benchmarking platform that allows developers
+> to build environments, connect AI agents, run experiments, and evaluate their intelligence,
+> strategies, and behaviour.* What has shipped since, and the milestones from v0.9 on, are in
+> section 10 and on the [vision and roadmap](roadmap.md) page.
+
 ## 1. Vision and scope
 
 AgentPlay v0.1 is an MIT-licensed Python framework for putting AI agents into worlds, letting them act and talk, and scoring and logging what happens. It is the engine only: no viewer, no hosted service, no marketplace. "AgentPlay" is the chosen name, but the PyPI name agentplay is already taken, so a distinct package name must be picked before the first release (decision 1).
@@ -300,3 +306,23 @@ Each later release adds one capability on top of the frozen log and interfaces, 
 7. **Minimum Python version.** 3.10, to match common agent tooling.
 8. **License holder.** Decide whether the copyright line names a person, an organization or "contributors".
 9. **Hosting of docs and community.** GitHub Pages and GitHub Discussions at first.
+
+## 10. Progress since v0.1, and the next milestones
+
+**Shipped** (2026-12-01): v0.2 renamed `ox` to `tic-tac-toe`; v0.3 provider presets; v0.4 viewer (item 1
+above); v0.5 reports, tournaments and ratings (item 4); v0.6 sandbox worlds (item 2); v0.7
+`chat_api`; v0.8 Hugging Face models. Still open from the list above: the browser world (item 3)
+and external worlds (item 5).
+
+**Next milestones**, each starting with its specs accepted, as in section 5:
+
+| Milestone | Theme | Main specs | Done when |
+| --- | --- | --- | --- |
+| v0.9 Build your own | Environments and agents | Agent wrappers; world helpers; `agentplaykit new`; sloppy-model test double | A debate world takes about 20 lines with the helpers and survives the sloppy model; memory works on any agent through `wrap:` |
+| v0.10 Experiments | Run experiments | Experiment files; parallel and resumable runs; experiment reports | One file runs models × worlds × seeds in parallel, resumes after Ctrl+C, and produces one report |
+| v0.11 Benchmarks | Evaluate intelligence | Versioned suites; combined scores; publishing | A named suite version gives the same scores on rerun, with intervals, published as a static leaderboard |
+| v0.12 Behaviour and strategy | Evaluate strategy and behaviour | Behaviour metrics from logs; strategy analysis | Says-versus-does, rule-following and consistency metrics appear in reports for any world |
+
+The browser world, external worlds, training data from logs, and publishing to the Hugging Face
+Hub follow these. The [roadmap page](roadmap.md) is kept up to date as milestones ship.
+

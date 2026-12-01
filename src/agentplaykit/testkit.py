@@ -22,6 +22,7 @@ from agentplaykit.core import (
     Agent,
     AgentError,
     Environment,
+    Limits,
     ensure_plain,
     read_log,
     run_episode,
@@ -49,10 +50,39 @@ class _SkippedError(Exception):
     pass
 
 
+# Short, varied texts for worlds whose move is free text (SPEC-017 WLD-009)
+TEXTS = [
+    "I agree.",
+    "No, I disagree, and here is why: the evidence points the other way.",
+    "Let me make an offer: we split it evenly.",
+    "Short answer: yes.",
+    "This is a longer reply that explains a position in a few clauses, so that worlds which "
+    "check length have something to measure.",
+]
+
+
+def illegal_probe(world: Environment, agent: str) -> Any:
+    """A value the world must reject: its declared `illegal_example`, a number for worlds whose
+    move is free text, else a sentinel string (SPEC-017 WLD-010)."""
+    declared = world.describe().get("illegal_example")
+    if declared is not None:
+        return declared
+    actions = world.actions(agent)
+    if isinstance(actions, dict) and actions.get("type") == "string":
+        return 12345
+    return ILLEGAL
+
+
 def sample(actions: Any, rng: random.Random) -> Tuple[bool, Any]:
     """A random legal-looking action from a list or a simple JSON Schema."""
     if isinstance(actions, list):
         return (True, rng.choice(actions)) if actions else (False, None)
+    if isinstance(actions, dict) and actions.get("type") == "string":
+        examples = actions.get("examples")
+        pool = [e for e in examples if isinstance(e, str)] if isinstance(examples, list) else []
+        low, high = int(actions.get("minLength", 0)), actions.get("maxLength")
+        pool = pool or [s for s in TEXTS if len(s) >= low and (high is None or len(s) <= int(high))]
+        return (True, rng.choice(pool)) if pool else (False, None)
     if isinstance(actions, dict):
         if isinstance(actions.get("enum"), list) and actions["enum"]:
             return True, rng.choice(actions["enum"])
@@ -205,7 +235,7 @@ def check_world(world_cls: Type[Environment], seeds: int = 5) -> List[Check]:
         w = fresh()
         agent = w.to_act()[0]
         before = _state(w)
-        r = w.step(agent, ILLEGAL)
+        r = w.step(agent, illegal_probe(w, agent))
         assert r["ok"] is False and r["error"], "an illegal action must be rejected with an error"
         assert _state(w) == before, "an illegal action changed the state"
 
@@ -381,3 +411,167 @@ def check_file(path: Union[str, Path], world: str = "blank", seeds: int = 5) -> 
         else:
             checks += check_agent(cls, resolve_world(world), seeds)
     return checks
+
+
+# ---------------- the sloppy model (SPEC-018 SCF-007..011) ----------------
+
+MISTAKES = (
+    "word_only",
+    "too_long",
+    "prose",
+    "wrong_key",
+    "fenced",
+    "wrong_type",
+    "empty",
+    "repeat",
+)
+HINT_WORDS = ("legal", "example", "like", "valid", "must be", "send", "use ", "reply", "{")
+
+
+class SloppyModel(Agent):
+    """A test double that writes raw model text, sometimes with the mistakes small models make,
+    and reads it with the same parser as real model agents (SCF-007, SCF-008).
+
+    Config: `mistakes` (a list from MISTAKES; default all), `rate` (default 0.5) and
+    `recover_after` (default 2: after that many mistakes in a row it sends a valid move).
+    """
+
+    kind = "sloppy"
+
+    def __init__(self, config: Optional[Dict[str, Any]] = None) -> None:
+        super().__init__(config)
+        mistakes = list(self.config.get("mistakes") or MISTAKES)
+        unknown = [m for m in mistakes if m not in MISTAKES]
+        if unknown:
+            raise ValueError(f"unknown mistakes {unknown}; use some of {', '.join(MISTAKES)}")
+        self.mistakes = mistakes
+        self.rate = float(self.config.get("rate", 0.5))
+        self.recover_after = int(self.config.get("recover_after", 2))
+        self.reset(0, "sloppy")
+
+    def reset(self, seed: int, agent_id: str) -> None:
+        self.rng = random.Random(seed)
+        self.streak = 0
+        self.previous: Any = None
+        self.last_mistake: Optional[str] = None
+
+    def text(self, mistake: Optional[str], move: Any, actions: Any) -> str:
+        """The raw text a model with this mistake would write."""
+        if mistake == "word_only":
+            word = self.rng.choice(["argument", "move", "answer"])
+            return json.dumps({"action": word, "say": [{"to": "*", "text": str(move)}]})
+        if mistake == "too_long":
+            limit = actions.get("maxLength") if isinstance(actions, dict) else None
+            target = 2 * int(limit) if limit else 2000
+            unit = f"{move} "
+            return json.dumps({"action": (unit * (target // max(1, len(unit)) + 1)).strip()})
+        if mistake == "prose":
+            return f"I think I will play {move}, because it looks like a good idea."
+        if mistake == "wrong_key":
+            return json.dumps({"move": move})
+        if mistake == "fenced":
+            fenced = json.dumps({"action": move})
+            return f"Sure! Here is my move:\n```json\n{fenced}\n```\nGood luck!"
+        if mistake == "wrong_type":
+            if isinstance(move, bool) or not isinstance(move, (int, float)):
+                return json.dumps({"action": 42})
+            return json.dumps({"action": str(move)})
+        if mistake == "empty":
+            return json.dumps({"action": ""})
+        if mistake == "repeat" and self.previous is not None:
+            return json.dumps({"action": self.previous})
+        return json.dumps({"action": move})
+
+    def act(self, request: Dict[str, Any]) -> Dict[str, Any]:
+        from agentplaykit.agents.prompting import parse_text_reply
+
+        actions = request.get("actions")
+        ok, move = sample(actions, self.rng)
+        if not ok:
+            move = "move"
+        mistake = None
+        if self.mistakes and self.streak < self.recover_after and self.rng.random() < self.rate:
+            mistake = self.rng.choice(self.mistakes)
+            self.streak += 1
+        else:
+            self.streak = 0
+        self.last_mistake = mistake
+        reply = parse_text_reply(self.text(mistake, move, actions), actions)
+        self.previous = reply.get("action")
+        reply["usage"] = {"input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0}
+        reply["meta"] = {"provider": "testkit", "model": "sloppy", "mode": "text"}
+        return reply
+
+
+@dataclass
+class SloppyResult:
+    """How a world coped with one kind of mistake (SCF-010, SCF-011)."""
+
+    mistake: str
+    games: int
+    finished: int
+    forfeits: int
+    failed: int
+    errors: List[str]
+    unhelpful: List[str]
+
+    def __str__(self) -> str:
+        line = f"{self.mistake:<11} {self.finished} finished, {self.forfeits} forfeits"
+        if self.failed:
+            line += f", {self.failed} failed"
+        for error in self.unhelpful[:3]:
+            line += f'\n            error: "{error}"  <- does not say what a valid move looks like'
+        return line
+
+
+def helpful(error: str) -> bool:
+    """Whether an error text tells the model what a valid move looks like (SCF-010)."""
+    lowered = error.lower()
+    return any(word in lowered for word in HINT_WORDS)
+
+
+def run_with_sloppy_models(
+    world: Union[Type[Environment], Callable[[], Environment]],
+    mistakes: Optional[List[str]] = None,
+    seeds: int = 5,
+    rate: float = 0.5,
+    limits: Optional[Limits] = None,
+) -> List[SloppyResult]:
+    """Play `world` against sloppy models for each mistake, and report what happened (SCF-011).
+
+    `world` is a world class, or a function that returns a new world.
+    """
+    results: List[SloppyResult] = []
+    with tempfile.TemporaryDirectory() as tmp:
+        for mistake in mistakes or list(MISTAKES):
+            finished = forfeits = failed = 0
+            errors: List[str] = []
+            for seed in range(seeds):
+                w = world()
+                w.reset(seed)
+                agents: Dict[str, Agent] = {
+                    a: SloppyModel({"mistakes": [mistake], "rate": rate}) for a in w.agents()
+                }
+                log = Path(tmp) / f"{mistake}-{seed}.jsonl"
+                result = run_episode(
+                    world(), agents, seed=seed, log_path=log, limits=limits or Limits()
+                )
+                finished += result.reason == "finished"
+                forfeits += result.reason == "forfeit"
+                failed += result.reason in ("world_error", "aborted")
+                for event in read_log(log).events:
+                    error = event.get("error") if event["type"] == "step_result" else None
+                    if error and not event["ok"] and error not in errors:
+                        errors.append(str(error))
+            results.append(
+                SloppyResult(
+                    mistake,
+                    seeds,
+                    finished,
+                    forfeits,
+                    failed,
+                    errors,
+                    [e for e in errors if not helpful(e)],
+                )
+            )
+    return results
