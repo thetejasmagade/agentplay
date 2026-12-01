@@ -1,6 +1,6 @@
 # SPEC-014: Sandbox worlds
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Milestone:** v0.6.0
 - **Owners:** lead maintainer
 
@@ -30,20 +30,25 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
 - **SBX-001** The framework MUST ship a built-in world `sandbox` with one agent, id `agent`. Its
   `config` MUST accept `task` (text, required), `image` (default `python:3.12-slim`), `files`
   (a folder next to the scenario, copied into `/work` before the run), `setup` (commands run
-  before the agent starts), `checks` (required: a list of `{name, run}`), `resources`, `timeouts`
-  and `runtime` (`docker`, `podman` or `auto`, default `auto`).
+  before the agent starts), `checks` (required: a list of `{name, run}`), `check_files` (a folder
+  copied into `/check` for the checks only), `resources`, `timeouts`, `max_output_chars`, `pull`
+  (`missing` or `never`, default `missing`) and `runtime` (`docker`, `podman` or `auto`, default
+  `auto`). The image MUST provide `sh`, `tar`, `timeout` and `realpath` (GNU coreutils, as in
+  Debian-based images); the default image does.
 - **SBX-002** Each turn the observation MUST include the task, the working directory (`/work`),
   the result of the previous action (output, exit code, whether it timed out or was cut short)
-  and the steps left. `actions()` MUST return a JSON Schema (ENV-008) for exactly these tool
+  and the image with its digest; the steps left reach the agent in the request's `limits`
+  (SPEC-004). `actions()` MUST return a JSON Schema (ENV-008) for exactly these tool
   actions:
   - `{"tool": "run", "command": "<shell command>"}` runs in `/work` with `sh -c`;
   - `{"tool": "write_file", "path": "<path>", "content": "<text>"}`;
   - `{"tool": "read_file", "path": "<path>"}`;
   - `{"tool": "done"}` ends the agent's work.
   Any other action is illegal (ENV-012), with an error naming the four tools.
-- **SBX-003** The episode MUST end when the agent sends `done` or a run limit is reached
-  (SPEC-004). The checks run in both cases, so an agent that ran out of steps still gets credit
-  for what it finished.
+- **SBX-003** The episode MUST end when the agent sends `done`, when it forfeits, when the
+  sandbox time limit is reached, or when a run limit is reached (SPEC-004). The checks run in all
+  of these cases, so an agent that ran out of steps still gets credit for what it finished. The
+  world declares `outcome_on_limit: true` in `describe()` for this (RUN-022).
 - **SBX-004** Command output returned to the agent MUST be cut to `max_output_chars` (default
   8000, keeping the start and the end, with a marker saying how much was cut). Each command MUST
   be stopped after `command_s` (default 30 seconds) and reported as timed out, without ending
@@ -63,29 +68,33 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
   container-runtime socket, no host environment variables (API keys included), no extra devices.
   Task files MUST be copied in, never mounted. The sandbox gets only `AGENTPLAYKIT_SEED`.
 - **SBX-010** The sandbox and every check container MUST be removed when the run ends, whatever
-  the reason: done, limits, world or agent errors, Ctrl+C. Each container MUST carry the label
-  `agentplaykit.run=<run_id>`, so leftovers (after a crash or power loss) can be found and removed
-  (SBX-018).
+  the reason: done, limits, world or agent errors, Ctrl+C. Each container MUST carry the labels
+  `agentplaykit=sandbox` and `agentplaykit.sandbox=<random id>`, so leftovers (after a crash or
+  power loss) can be found and removed (SBX-018).
 
 ### Checking
-- **SBX-011** After the agent's work ends, the world MUST stop every process in the sandbox,
-  then run each check in a check container built from the sandbox's final files. The check
+- **SBX-011** After the agent's work ends, the world MUST stop every process the agent started
+  (agent commands run as their own user, so they can all be stopped and their absence verified),
+  copy out `/work`, remove the sandbox, then run each check in a check container that starts
+  from those files. The check
   container has the same isolation as SBX-006 to SBX-009, and the check commands and any check
   files MUST be copied in only at that point, so the agent can never see or change them.
-- **SBX-012** A check passes when its command exits 0 within `timeouts.check_s` (default 60
+- **SBX-012** A check MUST count as passed when its command exits 0 within `timeouts.check_s` (default 60
   seconds). The outcome MUST be: `winners: ["agent"]` if every check passed, otherwise `[]`;
-  `scores: {"agent": passed checks / all checks}`; and `checks`: a list of `{name, passed,
-  exit_code, output}`, with output cut as in SBX-004.
+  `scores: {"agent": passed checks / all checks}`; `checks`: a list of `{name, passed,
+  exit_code, timed_out, output}`, with output cut as in SBX-004; and `sandbox`: the image, its
+  digest and why the agent's work ended.
 - **SBX-013** The built-in `outcome` evaluator MUST work unchanged on sandbox runs ("did the
   agent win" means "did every check pass"); summaries, reports and pass rates (SPEC-010,
   SPEC-013) therefore work for sandbox tasks with no further changes.
 
 ### The log
 - **SBX-014** Every tool action and its result MUST be in the log through the usual
-  `observation`, `action` and `step_result` events, and the `step_result` of a `run` MUST
-  include `exit_code`, `timed_out` and the (cut) output. Sandbox lifecycle steps (image, setup,
-  check runs) MUST be logged as `sandbox` events so a failed setup is visible. The image MUST be
-  recorded with its digest, so a run can be repeated on the same image.
+  `observation`, `action` and `step_result` events: the `step_result.info` of every tool action
+  MUST include what it did and its result (for `run`: `exit_code`, `timed_out` and the cut
+  output). The image MUST be recorded with its digest (observations and outcome), so a run can
+  be repeated on the same image, and the check results are in `run_end.outcome`. A failed setup
+  is visible through `run_end.error` (LOG-024).
 - **SBX-015** If the container runtime fails (image missing and cannot be pulled, runtime not
   running, setup command fails), the run MUST end with reason `world_error` and an error that
   names the cause and the fix, for example "Docker is not running: start Docker Desktop".
@@ -107,8 +116,13 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
   through SPEC-014 and never touches host files beyond its task folder". ENV-001 to ENV-004
   (same seed, same state) are relaxed for `sandbox`: programs inside a container may use the
   clock.
-- **SPEC-003, new LOG-024:** `run_end.outcome` MAY carry `checks` (SBX-012); new event type
-  `sandbox` (SBX-014). Additive; `log_version` stays 1.
+- **SPEC-003, new LOG-024:** `run_end.outcome` MAY carry `checks` and `sandbox` (SBX-012), and
+  `run_end` MUST carry `error` (redacted) when the run ended `world_error` or `aborted`, so the
+  cause is in the log. Additive; `log_version` stays 1.
+- **SPEC-004, new RUN-022:** a world that declares `outcome_on_limit: true` in `describe()` gets
+  `outcome()` called when the run ends by a limit, and `run_end.outcome` records it (the reason
+  stays the limit). **RUN-021** also applies to worlds: the runner MUST call the world's
+  `close()`, when it has one, when the episode ends, including on errors and Ctrl+C.
 - **SPEC-007, new CLI-015:** `agentplaykit sandbox prune` (SBX-018) and the `doctor` lines
   (SBX-017).
 - **SPEC-011, new SEC-014:** the isolation rules SBX-006 to SBX-010, and the warning that a
@@ -167,3 +181,4 @@ agentplaykit sandbox prune                                       # remove any le
 
 ## 7. Change log
 - 2026-12-01: Initial draft.
+- 2026-12-01: Accepted by the lead maintainer, with details found while building it: the image needs `sh`, `tar`, `timeout` and `realpath`; agent processes run as their own user so they can be stopped before `/work` is copied out (containers cannot copy files out of an in-memory folder); tool results go in `step_result.info` and failures in `run_end.error` instead of a new event type; RUN-022 lets checks run on a limit; labels renamed.

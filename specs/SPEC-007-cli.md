@@ -24,6 +24,7 @@ Commands users run: `play`, `check`, `env list`, `doctor` (and `--runs N` in M5)
 - **CLI-012** When its output is piped into a program that stops reading early (for example `head`), a command MUST exit with code 1 and no traceback.
 - **CLI-013** `agentplaykit view <log.jsonl | summary.json> [--out PATH] [--no-open] [--live]` MUST behave as SPEC-012 VWR-001 to VWR-003 and VWR-019; `agentplaykit play` MUST accept `--live` and `--no-open` (VWR-019, VWR-022).
 - **CLI-014** `agentplaykit report <path>... [--out DIR] [--no-open] [--no-pages]` MUST behave as SPEC-013 RPT-008, RPT-009 and RPT-019; `agentplaykit play` on a tournament scenario MUST behave as RPT-004 to RPT-007.
+- **CLI-015** `agentplaykit sandbox prune` MUST behave as SPEC-014 SBX-018, and `doctor` MUST report the container runtime as SBX-017 describes, without failing when there is none (sandbox worlds are optional).
 - **CLI-010** Output MUST work without color or TTY; color is optional.
 
 ## 4. Acceptance criteria
@@ -48,3 +49,4 @@ error: unknown world "tic-tac-tow" (scenario.yaml:world.use) -> did you mean "ti
 - 2026-11-30: The reference world `ox` is renamed `tic-tac-toe` (ADR-0006); no alias.
 - 2026-12-01: Added CLI-013 (`view`, `--live`, `--no-open`), with SPEC-012.
 - 2026-12-01: Added CLI-014 (`report`, tournaments), with SPEC-013.
+- 2026-12-01: Added CLI-015 (`sandbox prune`, doctor runtime lines), with SPEC-014.
