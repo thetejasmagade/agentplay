@@ -85,6 +85,7 @@ prose       5 finished, 0 forfeits
 ```python
 from agentplaykit.testkit import run_with_sloppy_models
 
+
 def test_debate_survives_small_model_mistakes():
     results = run_with_sloppy_models(Debate, mistakes=["word_only", "too_long", "prose"])
     assert all(r.forfeits == 0 for r in results)

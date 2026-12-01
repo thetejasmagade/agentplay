@@ -112,6 +112,7 @@ A wrapper of your own, in `my_wrappers.py` next to the scenario (`wrap: [my_wrap
 ```python
 from agentplaykit.core import Wrapper
 
+
 class Polite(Wrapper):
     def before(self, request):
         request["notes"] = [*request["notes"], "Be polite to the other player."]

@@ -80,6 +80,7 @@ The debate world with the helpers:
 ```python
 from agentplaykit.worlds import TextMoves, TurnBased
 
+
 class Debate(TurnBased, TextMoves):
     name, version = "debate", "2"
     rounds, max_chars, too_long = 4, 400, "cut"
