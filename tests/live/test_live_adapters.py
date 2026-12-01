@@ -28,10 +28,10 @@ LIMITS = Limits(max_steps=30, max_cost_usd=0.10, max_tokens=60_000)
 @pytest.mark.skipif(
     not os.environ.get("AGENTPLAYKIT_LIVE_BASE_URL"), reason="no OpenAI-compatible endpoint set"
 )
-def test_live_openai_compat(tmp_path: Path) -> None:
-    from agentplaykit.agents.openai_compat import OpenAICompatAgent
+def test_live_chat_api(tmp_path: Path) -> None:
+    from agentplaykit.agents.chat_api import ChatApiAgent
 
-    agent = OpenAICompatAgent(
+    agent = ChatApiAgent(
         {
             "base_url": os.environ["AGENTPLAYKIT_LIVE_BASE_URL"],
             "model": os.environ["AGENTPLAYKIT_LIVE_MODEL"],

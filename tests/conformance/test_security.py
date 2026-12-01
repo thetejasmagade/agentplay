@@ -12,9 +12,9 @@ from typing import Any, Dict, List
 
 import pytest
 
+from agentplaykit.agents.chat_api import ChatApiAgent
 from agentplaykit.agents.command import CommandAgent
 from agentplaykit.agents.http_agent import HttpAgent
-from agentplaykit.agents.openai_compat import OpenAICompatAgent
 from agentplaykit.agents.proc import minimal_env
 from agentplaykit.agents.scripted import RandomAgent
 from agentplaykit.cli.main import main
@@ -59,7 +59,7 @@ def test_SEC_001_keys_only_from_the_environment(tmp_path: Path, reg: Registry) -
     s = tmp_path / "s.yaml"
     s.write_text(
         "agentplay: 1\nname: s\nworld: {use: tic-tac-toe}\nagents:\n"
-        "  - {id: x, use: openai_compat, config: {base_url: 'http://localhost:1/v1', model: m, token: abc}}\n"
+        "  - {id: x, use: chat_api, config: {base_url: 'http://localhost:1/v1', model: m, token: abc}}\n"
         "  - {id: o, use: scripted/random}\n",
         encoding="utf-8",
     )
@@ -78,7 +78,7 @@ def test_SEC_002_key_never_in_cli_output_or_log(
     with FakeServer(handler=echo) as srv:
         Path("s.yaml").write_text(
             "agentplay: 1\nname: s\nworld: {use: tic-tac-toe}\nagents:\n"
-            f"  - {{id: x, use: openai_compat, config: {{base_url: '{srv.url}/v1', model: m, api_key_env: SEC_KEY, retries: 0}}}}\n"
+            f"  - {{id: x, use: chat_api, config: {{base_url: '{srv.url}/v1', model: m, api_key_env: SEC_KEY, retries: 0}}}}\n"
             "  - {id: o, use: scripted/random}\n",
             encoding="utf-8",
         )
@@ -177,7 +177,7 @@ def test_SEC_008_redirects_are_not_followed() -> None:
         location = f"http://127.0.0.1:{evil.server_address[1]}/steal"
         for code in (301, 302, 303, 307, 308):
             with FakeServer((code, {"Location": location}, b"")) as srv:
-                agent = OpenAICompatAgent(
+                agent = ChatApiAgent(
                     {"base_url": srv.url + "/v1", "model": "m", "retries": 1}, sleep=lambda s: None
                 )
                 agent.key = KEY
@@ -193,13 +193,13 @@ def test_SEC_009_no_keys_over_plain_http_to_remote_hosts(monkeypatch: pytest.Mon
     monkeypatch.setenv("SEC_KEY", KEY)
     remote = {"base_url": "http://api.example.com/v1", "model": "m", "api_key_env": "SEC_KEY"}
     with pytest.raises(ValueError, match="plain http"):
-        OpenAICompatAgent(remote)
+        ChatApiAgent(remote)
     with pytest.raises(ValueError, match="plain http"):
         HttpAgent({"url": "http://agent.example.com/act", "api_key_env": "SEC_KEY"})
-    OpenAICompatAgent({**remote, "allow_insecure_http": True})
-    OpenAICompatAgent({**remote, "base_url": "https://api.example.com/v1"})
-    OpenAICompatAgent({**remote, "base_url": "http://localhost:8000/v1"})
-    OpenAICompatAgent({**remote, "api_key_env": None})  # no key, nothing to protect
+    ChatApiAgent({**remote, "allow_insecure_http": True})
+    ChatApiAgent({**remote, "base_url": "https://api.example.com/v1"})
+    ChatApiAgent({**remote, "base_url": "http://localhost:8000/v1"})
+    ChatApiAgent({**remote, "api_key_env": None})  # no key, nothing to protect
 
 
 def test_SEC_010_agent_programs_get_a_minimal_environment(
