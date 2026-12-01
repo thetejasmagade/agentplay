@@ -34,7 +34,7 @@ in a row forfeit.
 ## 1. A Python class (under 30 lines)
 
 ```python
---8 < --"examples/guess/bisect_agent.py"
+--8<-- "examples/guess/bisect_agent.py"
 ```
 
 Refer to it from a scenario by file name: `use: bisect_agent.py`. Use the `seed` given to
@@ -46,7 +46,7 @@ The `command` adapter starts your program once per episode and talks JSON lines:
 per line on stdin, one Reply per line on stdout.
 
 ```python
---8 < --"examples/command-agent/my_agent.py"
+--8<-- "examples/command-agent/my_agent.py"
 ```
 
 ```yaml

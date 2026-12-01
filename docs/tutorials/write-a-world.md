@@ -4,10 +4,15 @@ A world is a class that subclasses `Environment`. You describe the rules; the fr
 handles turns, illegal moves, limits and logging. This page builds a complete world, a
 number-guessing game, in under 50 lines.
 
+!!! tip "Shorter ways"
+    `agentplaykit new world my-game` writes a working world, scenario and test to start from.
+    For turn-based worlds with text or list moves, the [world helpers](../guides/world-helpers.md)
+    cut most of the code on this page.
+
 ## The whole file
 
 ```python
---8 < --"examples/guess/guess_world.py"
+--8<-- "examples/guess/guess_world.py"
 ```
 
 ## What each method does

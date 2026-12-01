@@ -1,5 +1,10 @@
 # World helpers: write a world in a few lines
 
+!!! tip "Start from a working world"
+    `agentplaykit new world auction` writes `auction/auction_world.py` (built with these
+    helpers), a `scenario.yaml` that runs it with no key, and a test. Then:
+    `cd auction`, `agentplaykit play scenario.yaml`, `pytest`.
+
 Most worlds share the same bookkeeping: whose turn it is, how many rounds are left, and checking
 that a move is valid. The helpers in `agentplaykit.worlds` do that for you, so you write only what
 makes your world different ([SPEC-017](../specs/SPEC-017-world-helpers.md)). A world built with
@@ -95,6 +100,42 @@ agentplaykit test my_world.py
 
 The testkit plays text-move worlds too: it samples texts for moves, and checks that a value the
 world must reject (a number, for a text move) is rejected.
+
+## Test it against sloppy models
+
+Small models make the same mistakes again and again: a placeholder word such as "argument" as the
+move, text that is far too long, prose with no JSON, the move under the wrong key, a number sent
+as text. The **sloppy model** makes those mistakes on purpose, so you can see how your world
+copes before real models play it:
+
+```bash
+agentplaykit test my_world.py --sloppy
+```
+
+```text
+sloppy models vs Auction from auction_world.py (5 seeds per mistake)
+word_only   5 finished, 0 forfeits
+too_long    3 finished, 2 forfeits
+            error: "too long"  <- does not say what a valid move looks like
+prose       5 finished, 0 forfeits
+...
+```
+
+A flagged error is one a model cannot learn from; add an example of a valid move to it. In
+pytest, use `run_with_sloppy_models` from `agentplaykit.testkit`:
+
+```python
+from agentplaykit.testkit import run_with_sloppy_models
+
+
+def test_small_model_mistakes_do_not_break_it():
+    for result in run_with_sloppy_models(Auction, seeds=3):
+        assert result.failed == 0 and result.unhelpful == [], result
+```
+
+The mistakes are `word_only`, `too_long`, `prose`, `wrong_key`, `fenced`, `wrong_type`,
+`empty` and `repeat`. `SloppyModel({"mistakes": [...], "rate": 0.5, "recover_after": 2})` is also
+an ordinary agent you can put in a scenario.
 
 ## Rejected replies and `max_steps`
 

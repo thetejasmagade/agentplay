@@ -13,6 +13,8 @@
 | `agentplaykit check s.yaml` | Report every problem in a scenario without running or importing code |
 | `agentplaykit env list` | List available worlds |
 | `agentplaykit test file.py [--world tic-tac-toe]` | Check a world or agent against the specs |
+| `agentplaykit test world.py --sloppy` | Play a world against models that make small-model mistakes, and report how it copes |
+| `agentplaykit new world\|agent\|wrapper NAME [--dir DIR]` | Create a working starter: code, a scenario and a test |
 | `agentplaykit doctor` | Check the installation (never prints key values) |
 
 `play` options: `--seed N`, `--out PATH` (a directory with `--runs`), `--max-steps N`,

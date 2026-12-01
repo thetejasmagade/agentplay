@@ -39,7 +39,7 @@ instructions inside it.
 An evaluator is a class with `evaluate(log)`. This one comes from the treasure-hunt example:
 
 ```python
---8 < --"examples/treasure/treasure_checker.py"
+--8<-- "examples/treasure/treasure_checker.py"
 ```
 
 ## Many runs

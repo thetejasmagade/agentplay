@@ -45,6 +45,13 @@ agents:
 ```
 A new world (`examples/guess/guess_world.py`) is under 50 lines and a new agent (`bisect_agent.py`) under 30, with no framework changes.
 
+## Build your own
+```bash
+agentplaykit new world auction        # a working world, scenario and test to start from
+agentplaykit test auction/auction_world.py --sloppy   # how it copes with small-model mistakes
+```
+[World helpers](https://agentplay.itejas.dev/guides/world-helpers/) (`TurnBased`, `TextMoves`, `ChoiceMoves`) make most worlds a few dozen lines, and [wrappers](https://agentplay.itejas.dev/guides/wrappers/) add memory, instructions or format hints to any agent with `wrap: [memory, format_hints]`.
+
 ## Example: two AI models debate
 [`examples/debate`](examples/debate) has qwen2.5 and llama3.2 arguing "I'm better than you", with the models on a free Google Colab GPU and the debate watched live in your browser. The [step-by-step guide](https://agentplay.itejas.dev/tutorials/debate/) and the [Colab notebook](https://colab.research.google.com/github/thetejasmagade/agentplay/blob/master/examples/debate/debate_colab.ipynb) cover both setups: models on Colab with AgentPlay on your computer, or everything inside Colab.
 
@@ -104,8 +111,8 @@ AgentPlay is built around four pillars: **build environments**, **connect AI age
 
 | Pillar | Available now | Next |
 | --- | --- | --- |
-| Environments | World interface, plugins, test kit; tic-tac-toe, rock-paper-scissors, sandbox (Docker) | World helpers, `agentplaykit new`, negotiation and debate worlds (v0.9) |
-| Agents | Any OpenAI-compatible API, 9 presets, Anthropic, Hugging Face (hosted and local), any program | Agent wrappers: memory, persona, format hints (v0.9) |
+| Environments | World interface and helpers, `agentplaykit new`, plugins, test kit with sloppy models; tic-tac-toe, rock-paper-scissors, debate, negotiation, sandbox (Docker) | No-code world templates; reuse Gymnasium, PettingZoo and OpenSpiel environments |
+| Agents | Any OpenAI-compatible API, 9 presets, Anthropic, Hugging Face (hosted and local), any program; wrappers for memory, instructions and format hints | Images for vision models; adapters for agent frameworks |
 | Experiments | Seeds, `--runs`, tournaments, budgets, live view, replays | Experiment sweeps, parallel and resumable runs (v0.10) |
 | Evaluation | Outcomes, pass rates, Bradley–Terry ratings, judge behaviour tags | Benchmark suites (v0.11); behaviour and strategy metrics (v0.12) |
 

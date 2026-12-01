@@ -6,6 +6,34 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-01
+
+"Build your own": tools for making worlds and agents with less code.
+
+### Added
+- **Agent wrappers** (SPEC-016): `wrap:` on any agent adds behaviour without a new agent
+  class. Built-ins: `memory` (the agent's last turns), `instructions` (your text every turn) and
+  `format_hints` (an example of a valid reply after a rejected one). Write your own with
+  `agentplaykit.core.Wrapper`. The log records each agent's wrappers, what the agent actually
+  saw (`seen`) and any wrapper that changed a move (`changed_by`); the viewer shows them, and
+  reports treat a wrapped agent as its own competitor (`ollama:qwen2.5:3b+memory`).
+- **World helpers** (SPEC-017): `agentplaykit.worlds.TurnBased`, `TextMoves` and `ChoiceMoves`
+  handle turns, rounds, history, text length, placeholder-word hints and forgiving list moves.
+  The debate example is now 29 lines of code; a new negotiation example uses them too.
+- `limits.count_rejected_steps: false` makes `max_steps` count only accepted moves (RUN-023).
+- **`agentplaykit new world|agent|wrapper NAME`** (SPEC-018): a working starter with a scenario
+  and a test.
+- **The sloppy model** (SPEC-018): `agentplaykit test world.py --sloppy`,
+  `testkit.SloppyModel` and `run_with_sloppy_models` play a world against the mistakes small
+  models make, and flag errors that don't say what a valid move looks like.
+
+### Fixed
+- The testkit can check worlds whose move is free text: it samples texts and probes with a value
+  the schema rejects (WLD-009, WLD-010).
+- The "write a world", "write an agent" and "score and compare" tutorials show their example
+  files again (a formatter had broken the include lines); docs pages are now excluded from
+  ruff's Markdown formatting.
+
 ## [0.8.0] - 2026-12-01
 
 ### Added

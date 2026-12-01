@@ -23,8 +23,8 @@ strategies, and behaviour.**
 | Pillar | Available now | Still to build |
 | --- | --- | --- |
 | **Model-agnostic** | `chat_api` for any OpenAI-compatible API; presets for OpenAI, OpenRouter, Groq, DeepSeek, Gemini, Mistral, Together, Hugging Face and Ollama; `anthropic`; `transformers` for local models; `command`, `http` and `mcp` for any program | Images in observations for vision models; adapters for agent frameworks |
-| **Build environments** | A small world interface, worlds from files and plugins, a test kit; built-in tic-tac-toe, rock-paper-scissors, blank and sandbox (Docker) worlds | World helpers for common shapes; `agentplaykit new`; reference worlds for negotiation, hidden information, cooperation and debate |
-| **Connect AI agents** | The same prompt for every model, chat between agents, limits, retries and forfeits | Agent wrappers (memory, persona, format hints) as reusable building blocks |
+| **Build environments** | A small world interface and world helpers, `agentplaykit new`, worlds from files and plugins, a test kit with sloppy models; built-in tic-tac-toe, rock-paper-scissors, blank and sandbox (Docker) worlds; debate and negotiation examples | No-code world templates (matrix games, conversations, quizzes); reusing Gymnasium, PettingZoo and OpenSpiel environments; hidden-information and cooperation worlds |
+| **Connect AI agents** | The same prompt for every model, chat between agents, limits, retries and forfeits; wrappers for memory, instructions and format hints | Playing a world yourself (`play --human`) |
 | **Run experiments** | Scenarios, seeds, `--runs N`, tournaments, cost budgets, live view, replays, sandboxed tasks | Experiment files that sweep models, worlds and settings; parallel and resumable runs |
 | **Evaluate intelligence** | Outcomes, pass rates, ratings with intervals (Bradley–Terry), leaderboards | Versioned benchmark suites with a combined score |
 | **Evaluate strategy** | Complete logs and replays of every move | Strategy analysis: mistakes against an optimal player, how play changes between games |
@@ -42,6 +42,7 @@ strategies, and behaviour.**
 | v0.6 | Sandbox worlds: real tasks in locked-down containers |
 | v0.7 | `chat_api`, the generic agent for any OpenAI-compatible API |
 | v0.8 | Hugging Face models: hosted (`huggingface`) and local (`transformers`) |
+| v0.9 | Build your own: agent wrappers, world helpers, `agentplaykit new` and the sloppy model |
 
 The [changelog](https://github.com/thetejasmagade/agentplay/blob/master/CHANGELOG.md) lists
 every change.
@@ -51,7 +52,7 @@ every change.
 Each release starts with a spec, as every part of AgentPlay does. The order may change with
 feedback.
 
-**v0.9: Build your own** (environments and agents) · draft specs:
+**v0.9: Build your own** (environments and agents), **released** · specs:
 [SPEC-016 agent wrappers](specs/SPEC-016-agent-wrappers.md),
 [SPEC-017 world helpers](specs/SPEC-017-world-helpers.md),
 [SPEC-018 starters and the sloppy model](specs/SPEC-018-scaffolding-and-sloppy-model.md)
