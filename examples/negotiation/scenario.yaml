@@ -1,0 +1,14 @@
+# Two agents negotiate how to split a pool of items, each with private values.
+# Runs with scripted agents and no key:
+#   agentplaykit play examples/negotiation/scenario.yaml --runs 20
+# Swap in models, for example {id: a, use: ollama, config: {model: "qwen2.5:3b"}}, and add
+# wrap: [format_hints] to help small models pick a move from the list.
+agentplay: 1
+name: negotiation
+description: Split 3 books, 2 hats and 1 ball; each agent values them differently.
+seed: 1
+world: {use: negotiation_world.py:Negotiation}
+agents:
+  - {id: a, use: scripted/random}
+  - {id: b, use: scripted/random}
+limits: {max_steps: 30}
