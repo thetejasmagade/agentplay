@@ -31,3 +31,7 @@ Most users get a one-line setup (`use: openrouter`, `model: ...`). The core stil
 vendor: presets live in `agents/` and are ordinary built-in adapters (ADP-001). Adding another
 OpenAI-compatible service is one row in the table plus a test. Services that are not
 OpenAI-compatible still ship as plugins (ADP-005).
+
+## Note
+- 2026-12-01: the generic adapter `openai_compat` named here was renamed `chat_api` in v0.7.0
+  (SPEC-009 ADP-025). The decision is unchanged.

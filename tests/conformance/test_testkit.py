@@ -67,9 +67,9 @@ def test_CLI_009_broken_world_and_flaky_agent_fail(tmp_path: Path) -> None:
 
 
 def test_CLI_009_agent_needing_config_is_reported(tmp_path: Path) -> None:
-    from agentplaykit.agents.openai_compat import OpenAICompatAgent
+    from agentplaykit.agents.chat_api import ChatApiAgent
 
-    checks = check_agent(OpenAICompatAgent, TicTacToe)
+    checks = check_agent(ChatApiAgent, TicTacToe)
     assert failed(checks) == ["AGT-001"] and "config" in checks[0].detail
 
 

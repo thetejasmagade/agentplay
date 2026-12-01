@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Any OpenAI-compatible chat endpoint (ADP-004, ADP-017).
+"""`chat_api`: any chat API in the OpenAI-compatible format (ADP-004, ADP-017, ADP-025).
 
 The generic adapter for servers without a preset, such as LM Studio, vLLM, llama.cpp or a
 proxy, and the base of the named presets. Standard library only. Config:
@@ -47,7 +47,7 @@ from agentplaykit.core import Agent, AgentError
 class Preset:
     """Defaults for one OpenAI-compatible service (ADP-020). Config overrides every field.
 
-    The empty Preset() is the generic `openai_compat` adapter: no defaults, no extras.
+    The empty Preset() is the generic `chat_api` adapter: no defaults, no extras.
     """
 
     base_url: Optional[str] = None  # None: generic, config must give base_url
@@ -76,8 +76,8 @@ def reported_cost(usage: Dict[str, Any]) -> Optional[float]:
     return cost if math.isfinite(cost) and cost >= 0 else None
 
 
-class OpenAICompatAgent(Agent):
-    kind = "openai_compat"
+class ChatApiAgent(Agent):
+    kind = "chat_api"
     preset = Preset()
 
     def __init__(

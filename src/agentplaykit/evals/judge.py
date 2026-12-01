@@ -6,7 +6,7 @@ transcript, and whose `actions` is a JSON Schema for the verdict {passed, score,
 Its usage is reported in the result and never counts toward the run's cost. Config:
 
     rubric (required)   what to judge, in plain words
-    agent (required)    {use: <agent adapter>, config: {...}} - for example openai_compat
+    agent (required)    {use: <agent adapter>, config: {...}} - for example chat_api
     max_events          how many transcript lines to send (default 300, the most recent)
     tags                optional {tag name: definition}; the judge then also returns, for each
                         agent, the tags that apply (SPEC-013 RPT-020, EVL-016)
@@ -19,7 +19,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from agentplaykit.agents.config import ConfigError
 from agentplaykit.core import Agent, Evaluator, LogRead, copy_plain, eval_result
-from agentplaykit.registry import REGISTRY, Registry
+from agentplaykit.registry import REGISTRY, RENAMED, Registry
 
 VERDICT_SCHEMA: Dict[str, Any] = {
     "type": "object",
@@ -162,10 +162,15 @@ class JudgeEvaluator(Evaluator):
         if not isinstance(spec, dict) or not isinstance(spec.get("use"), str):
             raise ConfigError(
                 'the judge evaluator needs "agent: {use: <agent>, config: {...}}"',
-                "name any agent adapter, for example openai_compat",
+                "name any agent adapter, for example chat_api",
             )
         ref = spec["use"]
         entry = reg.file_entry("agent", ref) if ".py" in ref else reg.find("agent", ref)
+        if entry is None and ref in RENAMED["agent"]:
+            raise ConfigError(
+                f'"{ref}" was renamed to "{RENAMED["agent"][ref]}" in AgentPlay 0.7.0',
+                f'change "use: {ref}" to "use: {RENAMED["agent"][ref]}"; nothing else changes',
+            )
         if entry is None:
             raise ConfigError(
                 f'unknown judge agent "{ref}"', "run `agentplaykit env list` style checks"

@@ -78,7 +78,7 @@ def test_ADP_020_every_preset_is_listed_without_importing_it() -> None:
     for name in PRESETS:
         target, description = BUILTINS["agent"][name]
         assert target.startswith("agentplaykit.agents.providers:") and description
-    assert "openai_compat" in BUILTINS["agent"]  # the generic adapter stays
+    assert "chat_api" in BUILTINS["agent"]  # the generic adapter stays
 
 
 @pytest.mark.parametrize("name", HOSTED)
@@ -256,3 +256,47 @@ def test_ADP_007_presets_use_only_the_standard_library() -> None:
             mods = []
         for m in mods:
             assert m.split(".")[0] in allowed, f"providers.py imports {m}"
+
+
+def test_ADP_025_openai_compat_was_renamed_to_chat_api(tmp_path: Path) -> None:
+    from agentplaykit.agents.config import ConfigError
+    from agentplaykit.evals.judge import JudgeEvaluator
+    from agentplaykit.scenario import check_scenario
+
+    reg = Registry(entry_points=lambda group: [])
+    assert "chat_api" in reg.names("agent")
+    assert "openai_compat" not in reg.names("agent") and reg.find("agent", "openai_compat") is None
+
+    def scenario(use: str) -> Path:
+        path = tmp_path / f"{use}.yaml"
+        path.write_text(
+            "agentplay: 1\nname: renamed\nworld: {use: tic-tac-toe}\nagents:\n"
+            f"  - {{id: x, use: {use}, config: {{base_url: 'http://localhost:1/v1', model: m}}}}\n"
+            "  - {id: o, use: scripted/random}\n",
+            encoding="utf-8",
+        )
+        return path
+
+    assert check_scenario(scenario("chat_api"), registry=reg) == []
+    (problem,) = check_scenario(scenario("openai_compat"), registry=reg)
+    assert problem.field == "agents[0].use"
+    assert '"openai_compat" was renamed to "chat_api"' in problem.what
+    assert '"use: chat_api"' in problem.fix
+
+    with pytest.raises(ConfigError, match='renamed to "chat_api"') as info:
+        JudgeEvaluator({"rubric": "?", "agent": {"use": "openai_compat"}}, registry=reg)
+    assert "use: chat_api" in info.value.fix
+
+
+def test_ADP_025_a_local_agent_may_still_use_the_old_name() -> None:
+    reg = Registry(entry_points=lambda group: [])
+    reg.register("agent", "openai_compat")(ChatApiAgentForTest)
+    entry = reg.find("agent", "openai_compat")
+    assert entry is not None and entry.level == "local"
+
+
+class ChatApiAgentForTest(Agent):
+    kind = "mine"
+
+    def act(self, request: Dict[str, Any]) -> Dict[str, Any]:
+        return {"action": request["actions"][0]}

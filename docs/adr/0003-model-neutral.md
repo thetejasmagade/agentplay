@@ -13,3 +13,7 @@ AgentPlay must work with any AI agent: hosted models from any vendor, local mode
 
 ## Consequences
 Fair cross-model comparison and a small core. The generic adapters become the most important to test (see SPEC-009, ADP-001 to ADP-016).
+
+## Note
+- 2026-12-01: the generic adapter `openai_compat` named here was renamed `chat_api` in v0.7.0
+  (SPEC-009 ADP-025). The decision is unchanged.

@@ -1,7 +1,7 @@
 # SPEC-009: Adapters
 
 - **Status:** Implemented
-- **Milestone:** M4; presets in v0.2.0 (ADR-0005)
+- **Milestone:** M4; presets in v0.2.0 (ADR-0005); `chat_api` name in v0.7.0
 - **Owners:** lead maintainer
 
 ## 1. Purpose
@@ -11,7 +11,7 @@ AgentPlay is **model-neutral**: any AI agent can play, hosted or local, from any
 - **Adapter:** an agent plugin that connects some kind of agent. **Generic adapter:** works with any agent speaking a common protocol. **Provider adapter:** wraps one vendor's SDK.
 - **Local agent:** a model or program running on the user's machine or network, needing no cloud account.
 - **Fixture:** a recorded provider response used offline in tests.
-- **Preset:** a built-in adapter for one OpenAI-compatible service, defined as a row of defaults over `openai_compat` (ADR-0005). **Hosted preset:** a preset for a cloud service that needs an API key.
+- **Preset:** a built-in adapter for one OpenAI-compatible service, defined as a row of defaults over `chat_api` (ADR-0005). **Hosted preset:** a preset for a cloud service that needs an API key.
 
 ## 3. Requirements
 ### Neutrality
@@ -21,8 +21,8 @@ AgentPlay is **model-neutral**: any AI agent can play, hosted or local, from any
 
 ### Built-in adapters
 - **ADP-004** The framework MUST ship these generic adapters, which need no vendor SDK:
-  - `openai_compat`: any OpenAI-compatible chat endpoint via `base_url`, such as LM Studio, vLLM and llama.cpp, or any service without a preset. Implemented over plain HTTP (standard library).
-  - the provider presets of ADP-020, built on `openai_compat`.
+  - `chat_api`: any chat endpoint that speaks the OpenAI-compatible chat format (`POST <base_url>/chat/completions`), such as LM Studio, vLLM, llama.cpp, gateways, or any service without a preset. Implemented over plain HTTP (standard library). The name says what it talks to, a chat API, not which company's service.
+  - the provider presets of ADP-020, built on `chat_api`.
   - `command`: runs any local program, in any language, speaking JSON over stdin and stdout: one Request line in, one Reply line out. Wraps local CLIs and models, or custom agents.
   - `http`: POSTs the Request as JSON to any URL and reads the Reply, for agents served by other processes or machines.
   - `scripted/random` and `scripted/minimax`: deterministic from the seed, free (ADP-013).
@@ -37,11 +37,11 @@ AgentPlay is **model-neutral**: any AI agent can play, hosted or local, from any
 - **ADP-009** Adapters MUST declare capabilities (AGT-006) and use native tool calls where supported, otherwise plain-text prompting with a strict parser; the log records which mode was used. Small local models without tool calls MUST work through the plain-text mode.
 - **ADP-010** Replies MUST report `usage` and `meta.provider` / `meta.model` as the endpoint returns them (AGT-004, AGT-005). If an endpoint reports no token counts, `input_tokens` and `output_tokens` MAY be estimated and the estimate MUST be flagged `"estimated": true`.
 - **ADP-011** Cost MUST be computed from an explicit `price` in config: `{input_per_mtok, output_per_mtok}` in USD per million tokens. v0.1 ships no built-in price table, because prices change and must never be guessed. A cost reported by the provider is used when no `price` is set (ADP-022). Endpoints on the local machine (`localhost`, `127.0.0.1`, `::1`, `0.0.0.0`) default to `cost_usd: 0`; `command` agents and `http` agents report their own usage or cost 0. Any other agent without a price reports `cost_usd: null`, and the runner applies the token cap instead (RUN-019).
-- **ADP-017** `openai_compat` and every preset MUST default to plain-text mode (works with every server) and use native tool calls only when config sets `tool_calls: true`; `json_mode: true` MAY request a JSON response format.
+- **ADP-017** `chat_api` and every preset MUST default to plain-text mode (works with every server) and use native tool calls only when config sets `tool_calls: true`; `json_mode: true` MAY request a JSON response format.
 - **ADP-018** The `anthropic` adapter MUST let the server choose tool use (`tool_choice: auto`), since some models reject forced tool choice, and MUST NOT send sampling parameters unless config sets them. A `refusal` stop reason MUST be reported as an `AgentError` naming the stop details.
 - **ADP-019** The `mcp` adapter MUST start the configured MCP server over stdio, call the configured tool (default `act`) with one argument, `request`, holding the Request, and parse the tool's text result as a Reply. It requires Python 3.10 or newer (the MCP SDK's minimum).
 ### Provider presets (ADR-0005)
-- **ADP-020** The framework MUST ship these presets as built-in adapters, each a row in one table over `openai_compat`:
+- **ADP-020** The framework MUST ship these presets as built-in adapters, each a row in one table over `chat_api`:
 
   | `use` | default `base_url` | default `api_key_env` |
   | --- | --- | --- |
@@ -59,6 +59,10 @@ AgentPlay is **model-neutral**: any AI agent can play, hosted or local, from any
 - **ADP-022** The `openrouter` preset MUST ask the service to report usage (`"usage": {"include": true}`) and, when config sets no `price`, MUST use the cost the response reports (`usage.cost`, USD) as `cost_usd`. A missing, non-numeric, negative or non-finite reported cost MUST be ignored, and ADP-011 applies.
 - **ADP-023** The `openrouter` preset MUST NOT send attribution headers by default; config `app_url` sends `HTTP-Referer` and `app_name` sends `X-Title`.
 - **ADP-024** The `ollama` preset MUST need no key, cost 0 by default (ADP-011), and when the server cannot be reached (connection refused, or host not found) its error MUST name the fix: start Ollama with `ollama serve`. A timeout is reported as a timeout, since a running Ollama can be slow to load a model.
+- **ADP-025** The generic adapter MUST be named only `chat_api`; the old name `openai_compat` MUST NOT
+  resolve to any built-in. A scenario or judge that uses `openai_compat` (and has no local or
+  installed agent by that name) MUST fail validation with an error saying it was renamed, and the
+  fix `use: chat_api`.
 - **ADP-012** Retries MUST use exponential backoff with jitter and honor `Retry-After`; each attempt MUST be reported (AGT-010). Local connection failures (server not running) MUST give an error with the fix (for example "is the server at http://localhost:11434 running?").
 - **ADP-013** Scripted bots MUST be deterministic from the seed and cost nothing.
 
@@ -78,15 +82,16 @@ AgentPlay is **model-neutral**: any AI agent can play, hosted or local, from any
 | ADP-012..013 | `ADP-012`, `ADP-013` | 429 fixture, server-down message |
 | ADP-014..016 | `ADP-014`..`ADP-016` | fake key never leaks; command timeout |
 | ADP-020..024 | `ADP-020`..`ADP-024` | each preset against a local fake server with `base_url` overridden; OpenRouter cost fixture |
+| ADP-025 | `ADP-025` | `openai_compat` in a scenario and in a judge gives the rename error; `chat_api` is listed |
 
 ## 5. Examples
 ```yaml
 agents:
   - {id: a, use: scripted/random}                                                  # free bot
-  - {id: b, use: openai_compat, config: {base_url: "http://localhost:11434/v1", model: llama3}}  # local
+  - {id: b, use: chat_api, config: {base_url: "http://localhost:11434/v1", model: llama3}}  # local
   - {id: c, use: openrouter, config: {model: some/model}}                         # key from OPENROUTER_API_KEY
   - {id: f, use: ollama, config: {model: llama3.2}}                               # local, free
-  - {id: g, use: openai_compat, config: {base_url: "http://localhost:1234/v1", model: local-model}}  # any other server
+  - {id: g, use: chat_api, config: {base_url: "http://localhost:1234/v1", model: local-model}}  # any other server
   - {id: d, use: command, config: {command: ["python", "my_agent.py"]}}            # any program
   - {id: e, use: anthropic, config: {model: some-model, api_key_env: ANTHROPIC_API_KEY}}
 ```
@@ -106,3 +111,4 @@ agents:
 - 2026-11-30: Provider presets (ADR-0005): ADP-020 to ADP-024 added; ADP-004, ADP-005, ADP-011, ADP-016 and ADP-017 updated for presets.
 - 2026-11-30: Review of the presets: hosted presets are never local for cost unless `local: true` (ADP-020), the missing-key fix names `api_key_env: null` (ADP-021), reported cost is validated (ADP-022), and the Ollama hint covers unknown hosts (ADP-024).
 - 2026-11-30: ADP-020 to ADP-024 implemented in v0.2.0.
+- 2026-12-01: Renamed the generic adapter `openai_compat` to `chat_api` (ADP-004, ADP-025), because the old name read like OpenAI's own service. The old name is removed, not kept as an alias, and gives an error that names the new one. Breaking; ships in v0.7.0.

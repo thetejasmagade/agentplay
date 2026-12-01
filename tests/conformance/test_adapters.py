@@ -13,9 +13,9 @@ from typing import Any, Dict, List
 import pytest
 
 from agentplaykit.agents.anthropic_agent import AnthropicAgent
+from agentplaykit.agents.chat_api import ChatApiAgent
 from agentplaykit.agents.command import CommandAgent
 from agentplaykit.agents.http_agent import HttpAgent
-from agentplaykit.agents.openai_compat import OpenAICompatAgent
 from agentplaykit.agents.prompting import build_prompt, parse_text_reply
 from agentplaykit.agents.scripted import RandomAgent
 from agentplaykit.core import AgentError, Limits, ProviderError, read_log, run_episode
@@ -49,11 +49,9 @@ TIC_TAC_TOE_REQUEST: Dict[str, Any] = {
 OK = (200, {}, fixture("openai_chat_text.json"))
 
 
-def oc(url: str, **config: Any) -> OpenAICompatAgent:
+def oc(url: str, **config: Any) -> ChatApiAgent:
     slept, sleep = counting_sleep()
-    agent = OpenAICompatAgent(
-        {"base_url": url + "/v1", "model": "test-model", **config}, sleep=sleep
-    )
+    agent = ChatApiAgent({"base_url": url + "/v1", "model": "test-model", **config}, sleep=sleep)
     agent.slept = slept  # type: ignore[attr-defined]
     return agent
 
@@ -103,10 +101,10 @@ def test_ADP_009_unparseable_text_is_agent_error() -> None:
         parse_text_reply("I would like to play the corner please", list(range(9)))
 
 
-# ---------------- openai_compat (ADP-004, 008..012) ----------------
+# ---------------- chat_api (ADP-004, 008..012) ----------------
 
 
-def test_ADP_004_openai_compat_plays_a_full_game_against_a_local_server(tmp_path: Path) -> None:
+def test_ADP_004_chat_api_plays_a_full_game_against_a_local_server(tmp_path: Path) -> None:
     """Covers ADP-004, LOG-021 (mode, estimated)."""
 
     def handler(req: Dict[str, Any]) -> Any:
@@ -147,12 +145,12 @@ def test_ADP_008_request_shape_and_config(tmp_path: Path, monkeypatch: pytest.Mo
 
 def test_ADP_008_config_errors_are_clear(monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(ValueError, match='needs "model"'):
-        OpenAICompatAgent({"base_url": "http://localhost:1/v1"})
+        ChatApiAgent({"base_url": "http://localhost:1/v1"})
     with pytest.raises(ValueError, match='needs "base_url"'):
-        OpenAICompatAgent({"model": "m"})
+        ChatApiAgent({"model": "m"})
     monkeypatch.delenv("MISSING_KEY", raising=False)
     with pytest.raises(ValueError, match="MISSING_KEY is not set") as exc:
-        OpenAICompatAgent(
+        ChatApiAgent(
             {"base_url": "https://api.example.com/v1", "model": "m", "api_key_env": "MISSING_KEY"}
         )
     assert "export MISSING_KEY" in getattr(exc.value, "fix", "")
@@ -181,7 +179,7 @@ def test_ADP_011_cost_from_price_local_free_remote_unknown() -> None:
         assert oc(srv.url).act(dict(TIC_TAC_TOE_REQUEST))["usage"]["cost_usd"] == 0
         priced = oc(srv.url, price=price).act(dict(TIC_TAC_TOE_REQUEST))["usage"]["cost_usd"]
         assert priced == pytest.approx((120 * 2.0 + 30 * 10.0) / 1e6)
-        remote = OpenAICompatAgent(
+        remote = ChatApiAgent(
             {"base_url": srv.url + "/v1", "model": "m", "local": False}, sleep=lambda s: None
         )
         assert remote.act(dict(TIC_TAC_TOE_REQUEST))["usage"]["cost_usd"] is None
@@ -219,7 +217,7 @@ def test_ADP_012_client_errors_are_not_retried() -> None:
 
 
 def test_ADP_012_server_down_message_has_the_fix() -> None:
-    agent = OpenAICompatAgent({"base_url": "http://127.0.0.1:9/v1", "model": "m", "retries": 0})
+    agent = ChatApiAgent({"base_url": "http://127.0.0.1:9/v1", "model": "m", "retries": 0})
     with pytest.raises(ProviderError, match=r"is the server at http://127\.0\.0\.1:9/v1 running\?"):
         agent.act(dict(TIC_TAC_TOE_REQUEST))
 
@@ -323,7 +321,7 @@ def test_ADP_007_generic_adapters_use_only_the_standard_library() -> None:
     )
     if allowed is None:
         pytest.skip("needs Python 3.10+ for sys.stdlib_module_names")
-    for name in ("openai_compat", "command", "http_agent", "prompting", "_http", "pricing"):
+    for name in ("chat_api", "command", "http_agent", "prompting", "_http", "pricing"):
         tree = ast.parse((SRC / "agents" / f"{name}.py").read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             mods = (
@@ -513,7 +511,7 @@ def test_M4_exit_same_scenario_scripted_or_model_by_one_line(tmp_path: Path) -> 
     with FakeServer(handler=handler) as srv:
         lines = {
             "bot": "  - {id: x, use: scripted/minimax}\n",
-            "model": f"  - {{id: x, use: openai_compat, config: {{base_url: '{srv.url}/v1', model: m}}}}\n",
+            "model": f"  - {{id: x, use: chat_api, config: {{base_url: '{srv.url}/v1', model: m}}}}\n",
         }
         for kind, line in lines.items():
             path = tmp_path / f"{kind}.yaml"
@@ -596,6 +594,6 @@ def test_AGT_010_default_is_five_retries_with_about_30_seconds_of_backoff() -> N
     slept = agent.slept  # type: ignore[attr-defined]
     assert exc.value.attempt == 6 and len(slept) == 5
     assert 31.0 <= sum(slept) <= 33.5  # 1 + 2 + 4 + 8 + 16 seconds, plus jitter
-    for name in ("openai_compat.py", "anthropic_agent.py", "http_agent.py"):
+    for name in ("chat_api.py", "anthropic_agent.py", "http_agent.py"):
         text = (SRC / "agents" / name).read_text(encoding="utf-8")
         assert '"retries", 5' in text, f"{name} must default to 5 retries"

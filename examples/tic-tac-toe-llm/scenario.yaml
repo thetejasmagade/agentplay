@@ -11,12 +11,12 @@ world: {use: tic-tac-toe}
 agents:
   # 1) A local model with Ollama (free, no key). First: ollama pull llama3.2
   - id: x
-    use: openai_compat
+    use: chat_api
     config: {base_url: "http://localhost:11434/v1", model: "llama3.2"}
 
   # 2) Any OpenAI-compatible API, e.g. OpenRouter. First: export OPENROUTER_API_KEY=...
   # - id: x
-  #   use: openai_compat
+  #   use: chat_api
   #   config:
   #     base_url: "https://openrouter.ai/api/v1"
   #     model: "<provider>/<model>"

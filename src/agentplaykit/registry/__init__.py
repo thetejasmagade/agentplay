@@ -31,6 +31,9 @@ PROJECT_FILE = "agentplaykit.yaml"
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*(/[a-z0-9][a-z0-9_-]*)*$")
 FILE_REF_RE = re.compile(r"^(?P<path>.+\.py)(?::(?P<attr>[A-Za-z_][\w.]*))?$")
 
+# Built-in names that were removed, with their replacement (ADP-025).
+RENAMED: Dict[str, Dict[str, str]] = {"agent": {"openai_compat": "chat_api"}}
+
 BUILTINS: Dict[str, Dict[str, Tuple[str, str]]] = {
     "env": {
         "tic-tac-toe": (
@@ -57,11 +60,11 @@ BUILTINS: Dict[str, Dict[str, Tuple[str, str]]] = {
             "agentplaykit.agents.scripted:ShellAgent",
             "Sends a fixed list of sandbox tool actions, then done; free",
         ),
-        "openai_compat": (
-            "agentplaykit.agents.openai_compat:OpenAICompatAgent",
-            "Any other OpenAI-compatible endpoint (LM Studio, vLLM, llama.cpp, ...)",
+        "chat_api": (
+            "agentplaykit.agents.chat_api:ChatApiAgent",
+            "Any chat API in the OpenAI-compatible format, via base_url (LM Studio, vLLM, ...)",
         ),
-        # Provider presets over openai_compat (ADP-020, ADR-0005)
+        # Provider presets over chat_api (ADP-020, ADR-0005)
         "openai": ("agentplaykit.agents.providers:OpenAIAgent", "OpenAI (key: OPENAI_API_KEY)"),
         "openrouter": (
             "agentplaykit.agents.providers:OpenRouterAgent",
@@ -380,4 +383,13 @@ class Registry:
 REGISTRY = Registry()
 register = REGISTRY.register
 
-__all__ = ["BUILTINS", "Entry", "FileTarget", "REGISTRY", "Registry", "RegistryError", "register"]
+__all__ = [
+    "BUILTINS",
+    "RENAMED",
+    "Entry",
+    "FileTarget",
+    "REGISTRY",
+    "Registry",
+    "RegistryError",
+    "register",
+]

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Provider presets: named adapters for common OpenAI-compatible services (ADP-020, ADR-0005).
 
-Each preset is a row of defaults over `openai_compat`; config can override any of them, so
+Each preset is a row of defaults over `chat_api`; config can override any of them, so
 `use: openrouter` with only `model` set is enough, and a proxy still works by setting
 `base_url`. Standard library only. Services that are not OpenAI-compatible ship as plugins.
 
@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import Dict
 
-from agentplaykit.agents.openai_compat import OpenAICompatAgent, Preset
+from agentplaykit.agents.chat_api import ChatApiAgent, Preset
 
 PRESETS: Dict[str, Preset] = {
     "openai": Preset("https://api.openai.com/v1", "OPENAI_API_KEY"),
@@ -36,14 +36,14 @@ PRESETS: Dict[str, Preset] = {
 }
 
 
-class OpenAIAgent(OpenAICompatAgent):
+class OpenAIAgent(ChatApiAgent):
     """OpenAI models; key from OPENAI_API_KEY."""
 
     kind = "openai"
     preset = PRESETS[kind]
 
 
-class OpenRouterAgent(OpenAICompatAgent):
+class OpenRouterAgent(ChatApiAgent):
     """Hundreds of hosted models through OpenRouter; key from OPENROUTER_API_KEY.
 
     Records the cost OpenRouter reports for each call when no `price` is set. Set `app_name`
@@ -54,42 +54,42 @@ class OpenRouterAgent(OpenAICompatAgent):
     preset = PRESETS[kind]
 
 
-class GroqAgent(OpenAICompatAgent):
+class GroqAgent(ChatApiAgent):
     """Groq; key from GROQ_API_KEY."""
 
     kind = "groq"
     preset = PRESETS[kind]
 
 
-class DeepSeekAgent(OpenAICompatAgent):
+class DeepSeekAgent(ChatApiAgent):
     """DeepSeek; key from DEEPSEEK_API_KEY."""
 
     kind = "deepseek"
     preset = PRESETS[kind]
 
 
-class GeminiAgent(OpenAICompatAgent):
+class GeminiAgent(ChatApiAgent):
     """Google Gemini through its OpenAI-compatible endpoint; key from GEMINI_API_KEY."""
 
     kind = "gemini"
     preset = PRESETS[kind]
 
 
-class MistralAgent(OpenAICompatAgent):
+class MistralAgent(ChatApiAgent):
     """Mistral; key from MISTRAL_API_KEY."""
 
     kind = "mistral"
     preset = PRESETS[kind]
 
 
-class TogetherAgent(OpenAICompatAgent):
+class TogetherAgent(ChatApiAgent):
     """Together AI; key from TOGETHER_API_KEY."""
 
     kind = "together"
     preset = PRESETS[kind]
 
 
-class OllamaAgent(OpenAICompatAgent):
+class OllamaAgent(ChatApiAgent):
     """A local Ollama server (localhost:11434); no key, cost 0."""
 
     kind = "ollama"

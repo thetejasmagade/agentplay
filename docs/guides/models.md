@@ -9,7 +9,7 @@ into the core, and every model gets the same prompt.
 | `openrouter` | Hundreds of hosted models through [OpenRouter](https://openrouter.ai) | included |
 | `groq`, `deepseek`, `gemini`, `mistral`, `together` | That hosted service | included |
 | `ollama` | A local [Ollama](https://ollama.com) server | included |
-| `openai_compat` | Any other OpenAI-compatible server: LM Studio, vLLM, llama.cpp, proxies | included |
+| `chat_api` | Any other chat API in the OpenAI-compatible format: DigitalOcean, Cloudflare AI Gateway, LM Studio, vLLM, llama.cpp, proxies | included |
 | `anthropic` | Claude, through the official SDK | `pip install "agentplaykit[anthropic]"` |
 | `command` | Any program speaking JSON lines | included |
 | `http` | Any agent behind a URL | included |
@@ -41,7 +41,7 @@ all you need ([ADR-0005](../adr/0005-provider-presets.md)).
 
 - If the key variable is not set, the run stops before any request and says which variable
   to export.
-- Every preset takes all the `openai_compat` options below. Override `base_url` to go through a
+- Every preset takes all the `chat_api` options below. Override `base_url` to go through a
   proxy, `api_key_env` to read a different variable, or `api_key_env: null` to send no key.
 - A hosted preset is never counted as free, even through a proxy on `localhost`, so budget
   caps keep working. Set `price`, or `local: true` if the calls really cost nothing.
@@ -84,13 +84,20 @@ No key, and cost is 0 on this machine. If Ollama is not running, the error says 
 with `ollama serve`. For Ollama on another machine, set `base_url: "http://<host>:11434/v1"`
 and `local: true` to keep it free; otherwise its cost is unknown and the token cap applies.
 
-## `openai_compat`
+## `chat_api`
 
-For any other server that speaks the OpenAI chat format (LM Studio, vLLM, llama.cpp, a proxy):
+For any other service or server with a chat API in the OpenAI-compatible format: hosted
+services without a preset (such as DigitalOcean or Cloudflare AI Gateway), LM Studio, vLLM,
+llama.cpp or a proxy. OpenAI created this format and many providers copied it; `chat_api` does
+not talk to OpenAI unless you point `base_url` there.
+
+!!! note "Renamed in 0.7.0"
+    This adapter was called `openai_compat` before AgentPlay 0.7.0. The old name now gives an
+    error that says to write `use: chat_api` instead; nothing else in your file changes.
 
 ```yaml
 - id: x
-  use: openai_compat
+  use: chat_api
   config:
     base_url: "http://localhost:1234/v1"    # required
     model: "local-model"                     # required
