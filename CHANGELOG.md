@@ -6,6 +6,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-30
+
+### Changed (breaking)
+- The tic-tac-toe world is now named `tic-tac-toe` instead of `ox` (ADR-0006). There is no
+  alias: scenarios with `use: ox` report `unknown world "ox"`.
+  **To migrate:** replace `use: ox` with `use: tic-tac-toe`. In Python, import
+  `TicTacToe` from `agentplaykit.envs.tic_tac_toe` (was `OX` from `agentplaykit.envs.ox`)
+  and `MinimaxTicTacToe` (was `MinimaxOX`); the agent name `scripted/minimax` is unchanged.
+- New logs record `"world": {"name": "tic-tac-toe"}`; the log format itself is unchanged.
+- Renamed: the built-in demo (`tic-tac-toe-demo`, so its log is
+  `runs/tic-tac-toe-demo-7.jsonl`) and the examples `tic-tac-toe-chat`, `tic-tac-toe-llm`
+  and `tic_tac_toe_demo.py`.
+
 ## [0.2.0] - 2026-11-30
 
 Named setups for common model services ([ADR-0005](docs/adr/0005-provider-presets.md)).

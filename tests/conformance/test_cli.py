@@ -19,9 +19,9 @@ from agentplaykit.core import read_log
 OK = textwrap.dedent(
     """\
     agentplay: 1
-    name: ox-cli
+    name: tic-tac-toe-cli
     seed: 3
-    world: {use: ox}
+    world: {use: tic-tac-toe}
     agents:
       - {id: x, use: scripted/minimax}
       - {id: o, use: scripted/random}
@@ -56,18 +56,22 @@ def test_CLI_001_version(capsys: pytest.CaptureFixture[str]) -> None:
 def test_CLI_002_play_scenario(capsys: pytest.CaptureFixture[str]) -> None:
     code, out, _ = cli(capsys, "play", scenario())
     assert code == 0 and "finished: x wins" in out
-    log = Path("runs/ox-cli-3.jsonl")
+    log = Path("runs/tic-tac-toe-cli-3.jsonl")
     assert read_log(log).complete and str(log) in out
 
 
 def test_CLI_002_play_demo_without_arguments(capsys: pytest.CaptureFixture[str]) -> None:
     code, out, _ = cli(capsys, "play")
-    assert code == 0 and "finished" in out and Path("runs/ox-demo-7.jsonl").exists()
+    assert code == 0 and "finished" in out and Path("runs/tic-tac-toe-demo-7.jsonl").exists()
 
 
 def test_CLI_003_check_reports_all_problems(capsys: pytest.CaptureFixture[str]) -> None:
-    assert cli(capsys, "check", scenario()) == (0, "ok: ox-cli (world ox; agents x, o)\n", "")
-    bad = scenario(OK.replace("use: ox", "use: oxx") + "colr: 1\n", "bad.yaml")
+    assert cli(capsys, "check", scenario()) == (
+        0,
+        "ok: tic-tac-toe-cli (world tic-tac-toe; agents x, o)\n",
+        "",
+    )
+    bad = scenario(OK.replace("use: tic-tac-toe", "use: tic-tac-tow") + "colr: 1\n", "bad.yaml")
     code, out, err = cli(capsys, "check", bad)
     assert code == 2 and out == "" and err.count("error:") == 2
 
@@ -76,7 +80,7 @@ def test_CLI_004_env_list(capsys: pytest.CaptureFixture[str]) -> None:
     code, out, _ = cli(capsys, "env", "list")
     lines = out.splitlines()
     assert code == 0 and lines[0].split() == ["NAME", "SOURCE", "DESCRIPTION"]
-    assert any(line.split()[:2] == ["ox", "builtin"] for line in lines)
+    assert any(line.split()[:2] == ["tic-tac-toe", "builtin"] for line in lines)
     assert any(line.split()[:2] == ["blank", "builtin"] for line in lines)
 
 
@@ -91,16 +95,19 @@ def test_CLI_005_doctor_never_prints_key_values(
 
 @pytest.mark.parametrize(
     "world_use, expected",
-    [("ox", 0), ("crash.py", 1)],
+    [("tic-tac-toe", 0), ("crash.py", 1)],
 )
 def test_CLI_006_exit_codes(
     capsys: pytest.CaptureFixture[str], world_use: str, expected: int
 ) -> None:
     Path("crash.py").write_text(
-        "from agentplaykit.envs.ox import OX\n"
-        "class Crash(OX):\n    def apply(self, agent, action):\n        raise RuntimeError('boom')\n"
+        "from agentplaykit.envs.tic_tac_toe import TicTacToe\n"
+        "class Crash(TicTacToe):\n    def apply(self, agent, action):\n        raise RuntimeError('boom')\n"
     )
-    assert cli(capsys, "play", scenario(OK.replace("use: ox", f"use: {world_use}")))[0] == expected
+    assert (
+        cli(capsys, "play", scenario(OK.replace("use: tic-tac-toe", f"use: {world_use}")))[0]
+        == expected
+    )
 
 
 def test_CLI_006_forfeit_is_a_completed_run(capsys: pytest.CaptureFixture[str]) -> None:
@@ -119,9 +126,9 @@ PINNED: List[Tuple[List[str], str]] = [
         "`agentplaykit play` with no arguments for a demo",
     ),
     (
-        ["check", "@oxx"],
-        'error: unknown world "oxx": not a file, or a local, installed or built-in name '
-        '(s.yaml:world.use) -> did you mean "ox"? run `agentplaykit env list`',
+        ["check", "@typo"],
+        'error: unknown world "tic-tac-tow": not a file, or a local, installed or built-in name '
+        '(s.yaml:world.use) -> did you mean "tic-tac-toe"? run `agentplaykit env list`',
     ),
     (
         ["check", "@limts"],
@@ -146,7 +153,7 @@ def test_CLI_007_error_messages(
 ) -> None:
     """Covers CLI-007, RUN-014 (user mistakes give one line, no traceback)."""
     variants = {
-        "@oxx": OK.replace("use: ox", "use: oxx"),
+        "@typo": OK.replace("use: tic-tac-toe", "use: tic-tac-tow"),
         "@limts": OK + "limts: {max_steps: 1}\n",
         "@yaml": "agentplay: 1\nname: a: b\n",
         "@players": OK.replace("  - {id: o, use: scripted/random}\n", ""),
@@ -208,9 +215,12 @@ def test_CLI_011_play_runs_prints_summary(capsys: pytest.CaptureFixture[str]) ->
     text = OK + "evaluators:\n  - {use: outcome, config: {agent: x}}\n"
     code, out, _ = cli(capsys, "play", scenario(text), "--runs", "5", "--out", "many")
     assert code == 0
-    assert out.splitlines()[0] == "ox-cli: 5 runs, seeds 3 to 7"
+    assert out.splitlines()[0] == "tic-tac-toe-cli: 5 runs, seeds 3 to 7"
     assert "outcome" in out and "pass rate" in out
-    assert Path("many/ox-cli-summary.json").exists() and Path("many/ox-cli-3.jsonl").exists()
+    assert (
+        Path("many/tic-tac-toe-cli-summary.json").exists()
+        and Path("many/tic-tac-toe-cli-3.jsonl").exists()
+    )
 
 
 def test_CLI_002_play_prints_evaluations(capsys: pytest.CaptureFixture[str]) -> None:

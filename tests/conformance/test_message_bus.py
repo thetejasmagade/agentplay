@@ -15,7 +15,9 @@ from agentplaykit.scenario import load_scenario, run_scenario
 
 from .helpers import Counter, Duel, Scripted, events
 
-OX_CHAT = Path(__file__).resolve().parents[2] / "examples" / "ox-chat" / "scenario.yaml"
+TIC_TAC_TOE_CHAT = (
+    Path(__file__).resolve().parents[2] / "examples" / "tic-tac-toe-chat" / "scenario.yaml"
+)
 
 
 def msg(to: Any, text: str) -> Dict[str, Any]:
@@ -146,11 +148,11 @@ def test_MSG_013_simultaneous_messages_wait_for_next_round(tmp_path: Path) -> No
     assert [m["text"] for m in b.requests[1]["inbox"]] == ["I play rock"]
 
 
-def test_M3_exit_ox_chat_is_reproducible(tmp_path: Path) -> None:
+def test_M3_exit_tic_tac_toe_chat_is_reproducible(tmp_path: Path) -> None:
     reg = Registry(entry_points=lambda g: [])
     logs = []
     for i in range(2):
-        s = load_scenario(OX_CHAT, registry=reg)
+        s = load_scenario(TIC_TAC_TOE_CHAT, registry=reg)
         s.log_path = str(tmp_path / f"{i}.jsonl")
         run_scenario(s, registry=reg)
         evs = read_log(s.log_path).events

@@ -4,7 +4,7 @@
 agentplay: 1
 name: command-agent
 seed: 7
-world: {use: ox}
+world: {use: tic-tac-toe}
 agents:
   - id: x
     use: command

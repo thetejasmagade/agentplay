@@ -27,7 +27,7 @@ from agentplaykit.core import (
     run_episode,
     run_evaluators,
 )
-from agentplaykit.envs.ox import OX
+from agentplaykit.envs.tic_tac_toe import TicTacToe
 from agentplaykit.evals.judge import JUDGE_RULES, JudgeEvaluator
 from agentplaykit.registry import Registry
 from agentplaykit.scenario import check_scenario, load_scenario, run_scenario
@@ -58,7 +58,7 @@ def reg() -> Registry:
 def test_SEC_001_keys_only_from_the_environment(tmp_path: Path, reg: Registry) -> None:
     s = tmp_path / "s.yaml"
     s.write_text(
-        "agentplay: 1\nname: s\nworld: {use: ox}\nagents:\n"
+        "agentplay: 1\nname: s\nworld: {use: tic-tac-toe}\nagents:\n"
         "  - {id: x, use: openai_compat, config: {base_url: 'http://localhost:1/v1', model: m, token: abc}}\n"
         "  - {id: o, use: scripted/random}\n",
         encoding="utf-8",
@@ -77,7 +77,7 @@ def test_SEC_002_key_never_in_cli_output_or_log(
 
     with FakeServer(handler=echo) as srv:
         Path("s.yaml").write_text(
-            "agentplay: 1\nname: s\nworld: {use: ox}\nagents:\n"
+            "agentplay: 1\nname: s\nworld: {use: tic-tac-toe}\nagents:\n"
             f"  - {{id: x, use: openai_compat, config: {{base_url: '{srv.url}/v1', model: m, api_key_env: SEC_KEY, retries: 0}}}}\n"
             "  - {id: o, use: scripted/random}\n",
             encoding="utf-8",
@@ -142,7 +142,7 @@ def test_SEC_006_hooks_wrap_world_and_agents(tmp_path: Path) -> None:
 
     hooks = Hooks(wrap_world=wrap_world, wrap_agent=lambda aid, agent: Proxy(agent))
     r = run_episode(
-        OX(),
+        TicTacToe(),
         {"x": RandomAgent(), "o": RandomAgent()},
         seed=1,
         log_path=tmp_path / "r.jsonl",
@@ -228,7 +228,7 @@ def test_SEC_010_agent_programs_get_a_minimal_environment(
 
 def test_SEC_011_eval_results_redacted_and_log_paths_checked(tmp_path: Path, reg: Registry) -> None:
     log = tmp_path / "r.jsonl"
-    run_episode(OX(), {"x": RandomAgent(), "o": RandomAgent()}, seed=1, log_path=log)
+    run_episode(TicTacToe(), {"x": RandomAgent(), "o": RandomAgent()}, seed=1, log_path=log)
     leaky = Scripted({"passed": True, "score": 1, "reason": f"the key is {KEY}"})
     leaky.reset(0, "judge")
     leaky.secrets = lambda: [KEY]  # type: ignore[method-assign]
@@ -239,7 +239,7 @@ def test_SEC_011_eval_results_redacted_and_log_paths_checked(tmp_path: Path, reg
         RunLogWriter(tmp_path / ".bashrc")
     s = tmp_path / "s.yaml"
     s.write_text(
-        "agentplay: 1\nname: s\nworld: {use: ox}\nagents:\n  - {id: x, use: scripted/random}\n"
+        "agentplay: 1\nname: s\nworld: {use: tic-tac-toe}\nagents:\n  - {id: x, use: scripted/random}\n"
         "  - {id: o, use: scripted/random}\nlog: {path: ../.bashrc}\n",
         encoding="utf-8",
     )
@@ -253,7 +253,7 @@ def test_SEC_011_eval_results_redacted_and_log_paths_checked(tmp_path: Path, reg
 def _write_ok(tmp_path: Path) -> Path:
     p = tmp_path / "ok.yaml"
     p.write_text(
-        "agentplay: 1\nname: ok\nworld: {use: ox}\nagents:\n  - {id: x, use: scripted/random}\n"
+        "agentplay: 1\nname: ok\nworld: {use: tic-tac-toe}\nagents:\n  - {id: x, use: scripted/random}\n"
         "  - {id: o, use: scripted/random}\n",
         encoding="utf-8",
     )

@@ -6,7 +6,7 @@
 | --- | --- |
 | A new world in under 50 lines and a new agent in under 30, without touching framework code | `examples/guess/guess_world.py` (45 lines) and `bisect_agent.py` (21 lines); test `test_REG_009_example_world_and_agent_are_small_and_run` |
 | The same scenario runs with a scripted bot and a real model by changing one line | `test_M4_exit_same_scenario_scripted_or_model_by_one_line` (against a local OpenAI-compatible server); opt-in live tests in `tests/live/` |
-| Two agents finish an OX game while chatting; moves, messages and cost are all in the log | `test_M3_exit_ox_chat_is_reproducible`; `examples/ox-chat/scenario.yaml` (usage events carry cost) |
+| Two agents finish a tic-tac-toe game while chatting; moves, messages and cost are all in the log | `test_M3_exit_tic_tac_toe_chat_is_reproducible`; `examples/tic-tac-toe-chat/scenario.yaml` (usage events carry cost) |
 | `pip install` to a finished demo in under 2 minutes with no API key | CI job `e2e` on Linux, macOS and Windows (fails above 120 s); measured locally on Linux: 5 s |
 
 Milestone exits M0 to M5 are covered by the conformance tests named `test_M3_exit_*`,

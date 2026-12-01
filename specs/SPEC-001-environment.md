@@ -86,7 +86,7 @@ class Counter(Environment):  # a world in a few lines
     def step(self, agent, action): ...
 ```
 
-Illegal OX move result: `{"ok": false, "error": "cell 4 is taken; legal cells: [0,1,2,5,6,7,8]", "done": false, "rewards": {}, "info": {}}`
+Illegal tic-tac-toe move result: `{"ok": false, "error": "cell 4 is taken; legal cells: [0,1,2,5,6,7,8]", "done": false, "rewards": {}, "info": {}}`
 
 ## 6. Open questions
 - Should `rewards` be per-step or only in `outcome()`? (Current draft allows both; evaluators use `outcome()`.)
@@ -97,3 +97,4 @@ Illegal OX move result: `{"ok": false, "error": "cell 4 is taken; legal cells: [
 - 2026-11-30: Initial draft.
 - 2026-11-30: Accepted by the lead maintainer.
 - 2026-11-30: Implemented in v0.1.0; every requirement has a test (PRO-004, PRO-011).
+- 2026-11-30: The reference world `ox` is renamed `tic-tac-toe` (ADR-0006); no alias.

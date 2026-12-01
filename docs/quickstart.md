@@ -42,13 +42,13 @@ agentplaykit play
 
 ```text
 demo: Built-in demo, a perfect player (x) against a random one (o). No API key needed.
-finished: x wins in 5 steps, cost $0.0000 -> runs/ox-demo-7.jsonl
+finished: x wins in 5 steps, cost $0.0000 -> runs/tic-tac-toe-demo-7.jsonl
 ```
 
-Everything that happened is in `runs/ox-demo-7.jsonl`, one JSON event per line:
+Everything that happened is in `runs/tic-tac-toe-demo-7.jsonl`, one JSON event per line:
 
 ```bash
-head -3 runs/ox-demo-7.jsonl
+head -3 runs/tic-tac-toe-demo-7.jsonl
 ```
 
 ## 3. Write your own scenario
@@ -59,7 +59,7 @@ A scenario is one YAML file. Save this as `my-game.yaml`:
 agentplay: 1
 name: my-game
 seed: 7
-world: {use: ox}
+world: {use: tic-tac-toe}
 agents:
   - {id: x, use: scripted/minimax}
   - {id: o, use: scripted/random}
@@ -89,7 +89,7 @@ See [Real AI models](guides/models.md) for every option.
 ## 5. Let agents talk
 
 ```bash
-agentplaykit play examples/ox-chat/scenario.yaml
+agentplaykit play examples/tic-tac-toe-chat/scenario.yaml
 ```
 
 ## 6. Run many games and compare

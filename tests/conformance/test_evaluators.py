@@ -10,7 +10,7 @@ from typing import Any, Dict, List
 import jsonschema
 import pytest
 
-from agentplaykit.agents.scripted import MinimaxOX, RandomAgent
+from agentplaykit.agents.scripted import MinimaxTicTacToe, RandomAgent
 from agentplaykit.core import (
     Agent,
     Evaluator,
@@ -21,7 +21,7 @@ from agentplaykit.core import (
     run_episode,
     run_evaluators,
 )
-from agentplaykit.envs.ox import OX
+from agentplaykit.envs.tic_tac_toe import TicTacToe
 from agentplaykit.evals.judge import JudgeEvaluator
 from agentplaykit.evals.outcome import OutcomeChecker
 from agentplaykit.evals.summary import run_many
@@ -35,7 +35,7 @@ SCENARIO = """\
 agentplay: 1
 name: evals
 seed: 5
-world: {use: ox}
+world: {use: tic-tac-toe}
 agents:
   - {id: x, use: scripted/minimax}
   - {id: o, use: scripted/random}
@@ -49,9 +49,11 @@ def reg() -> Registry:
     return Registry(entry_points=lambda g: [])
 
 
-def ox_log(tmp_path: Path, seed: int = 1, name: str = "r.jsonl") -> Path:
+def tic_tac_toe_log(tmp_path: Path, seed: int = 1, name: str = "r.jsonl") -> Path:
     path = tmp_path / name
-    run_episode(OX(), {"x": MinimaxOX(), "o": RandomAgent()}, seed=seed, log_path=path)
+    run_episode(
+        TicTacToe(), {"x": MinimaxTicTacToe(), "o": RandomAgent()}, seed=seed, log_path=path
+    )
     return path
 
 
@@ -69,7 +71,7 @@ class Recorder(Evaluator):
 
 def test_EVL_001_011_evaluate_receives_a_log_copy(tmp_path: Path) -> None:
     """Covers EVL-001, EVL-011."""
-    path = ox_log(tmp_path)
+    path = tic_tac_toe_log(tmp_path)
     rec = Recorder()
     run_evaluators(path, [rec])
     (log,) = rec.seen
@@ -79,7 +81,7 @@ def test_EVL_001_011_evaluate_receives_a_log_copy(tmp_path: Path) -> None:
 
 def test_EVL_002_012_results_file_and_schema(tmp_path: Path) -> None:
     """Covers EVL-002, EVL-012."""
-    path = ox_log(tmp_path)
+    path = tic_tac_toe_log(tmp_path)
     results = run_evaluators(path, [OutcomeChecker({"agent": "x"})])
     out = eval_path(path)
     assert out == tmp_path / "r.eval.json"
@@ -91,7 +93,7 @@ def test_EVL_002_012_results_file_and_schema(tmp_path: Path) -> None:
 
 def test_EVL_003_004_evaluators_cannot_touch_the_log_or_each_other(tmp_path: Path) -> None:
     """Covers EVL-003, EVL-004."""
-    path = ox_log(tmp_path)
+    path = tic_tac_toe_log(tmp_path)
     before = path.read_bytes()
 
     class Vandal(Evaluator):
@@ -129,7 +131,7 @@ def test_EVL_003_evaluators_run_after_agents_are_closed(tmp_path: Path, reg: Reg
 
 
 def test_EVL_005_failing_evaluator_is_reported_not_fatal(tmp_path: Path) -> None:
-    path = ox_log(tmp_path)
+    path = tic_tac_toe_log(tmp_path)
 
     class Broken(Evaluator):
         name = "broken"
@@ -154,7 +156,7 @@ VERDICT = {"passed": True, "score": 0.8, "reason": "x played well"}
 
 
 def test_EVL_006_013_judge_uses_any_agent_and_reports_its_own_usage(tmp_path: Path) -> None:
-    path = ox_log(tmp_path)
+    path = tic_tac_toe_log(tmp_path)
     usage = {"input_tokens": 900, "output_tokens": 40, "cost_usd": 0.01}
     judge_agent = Scripted(VERDICT, usage=usage)
     judge_agent.reset(0, "judge")
@@ -171,7 +173,7 @@ def test_EVL_006_013_judge_uses_any_agent_and_reports_its_own_usage(tmp_path: Pa
 
 
 def test_EVL_013_judge_bad_verdict_and_config(tmp_path: Path) -> None:
-    path = ox_log(tmp_path)
+    path = tic_tac_toe_log(tmp_path)
     bad = Scripted({"passed": "maybe"})
     bad.reset(0, "judge")
     (result,) = run_evaluators(path, [JudgeEvaluator({"rubric": "?"}, agent=bad)])

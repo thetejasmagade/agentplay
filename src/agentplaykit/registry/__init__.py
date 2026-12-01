@@ -33,7 +33,10 @@ FILE_REF_RE = re.compile(r"^(?P<path>.+\.py)(?::(?P<attr>[A-Za-z_][\w.]*))?$")
 
 BUILTINS: Dict[str, Dict[str, Tuple[str, str]]] = {
     "env": {
-        "ox": ("agentplaykit.envs.ox:OX", "Tic-tac-toe for two agents, x and o"),
+        "tic-tac-toe": (
+            "agentplaykit.envs.tic_tac_toe:TicTacToe",
+            "Tic-tac-toe for two agents, x and o",
+        ),
         "blank": ("agentplaykit.envs.blank:Blank", "Minimal world; a template for new worlds"),
         "rps": ("agentplaykit.envs.rps:RPS", "Rock-paper-scissors; both agents move at once"),
     },
@@ -42,7 +45,10 @@ BUILTINS: Dict[str, Dict[str, Tuple[str, str]]] = {
             "agentplaykit.agents.scripted:RandomAgent",
             "Random legal action; free",
         ),
-        "scripted/minimax": ("agentplaykit.agents.scripted:MinimaxOX", "Perfect OX player; free"),
+        "scripted/minimax": (
+            "agentplaykit.agents.scripted:MinimaxTicTacToe",
+            "Perfect tic-tac-toe player; free",
+        ),
         "openai_compat": (
             "agentplaykit.agents.openai_compat:OpenAICompatAgent",
             "Any other OpenAI-compatible endpoint (LM Studio, vLLM, llama.cpp, ...)",

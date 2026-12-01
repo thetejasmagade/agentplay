@@ -1,11 +1,11 @@
-# Two agents play OX and talk between moves. No API key needed.
-# Run with: agentplaykit play examples/ox-chat/scenario.yaml
+# Two agents play tic-tac-toe and talk between moves. No API key needed.
+# Run with: agentplaykit play examples/tic-tac-toe-chat/scenario.yaml
 # Swap either agent for a real model by changing its `use` line (see SPEC-009).
 agentplay: 1
-name: ox-chat
-description: Minimax (x) and random (o) play OX and chat between moves.
+name: tic-tac-toe-chat
+description: Minimax (x) and random (o) play tic-tac-toe and chat between moves.
 seed: 7
-world: {use: ox}
+world: {use: tic-tac-toe}
 agents:
   - id: x
     use: scripted/minimax

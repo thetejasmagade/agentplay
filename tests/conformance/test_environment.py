@@ -11,7 +11,7 @@ from typing import Any, Callable, List
 import pytest
 
 from agentplaykit.core import Environment, ensure_plain
-from agentplaykit.envs.ox import OX
+from agentplaykit.envs.tic_tac_toe import TicTacToe
 
 from .helpers import dumps
 
@@ -152,8 +152,8 @@ def test_ENV_012_illegal_action_rejected_without_change(make_world: Make) -> Non
     assert state(w) == before
 
 
-def test_ENV_012_ox_error_names_legal_cells() -> None:
-    w = fresh(OX)
+def test_ENV_012_tic_tac_toe_error_names_legal_cells() -> None:
+    w = fresh(TicTacToe)
     w.step("x", 4)
     r = w.step("o", 4)
     assert r["error"] == "cell 4 is taken; legal cells: [0, 1, 2, 3, 5, 6, 7, 8]"

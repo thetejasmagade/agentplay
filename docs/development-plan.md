@@ -22,7 +22,7 @@ AgentPlay v0.1 is an MIT-licensed Python framework for putting AI agents into wo
 - Registry for worlds and agents (local, global, built-in lookup)
 - Structured JSONL run log with token and cost tracking
 - Evaluator hooks: code checkers now, a slot for judge models later
-- Reference worlds: OX and one blank world
+- Reference worlds: tic-tac-toe and one blank world
 - CLI: `play`, `check`, `env list`, `doctor`
 
 **Out of scope for v0.1** (the log and interfaces must leave room for them)
@@ -37,7 +37,7 @@ AgentPlay v0.1 is an MIT-licensed Python framework for putting AI agents into wo
 
 - A new world is added in under 50 lines and a new agent in under 30, without touching framework code.
 - The same scenario runs with a scripted bot and with a real model by changing one line.
-- Two agents finish an OX game while chatting, and moves, messages and cost are all in the log.
+- Two agents finish a tic-tac-toe game while chatting, and moves, messages and cost are all in the log.
 - A fresh machine goes from `pip install` to a finished demo run in under 2 minutes, with no API key.
 
 ## 2. Principles and the spec-driven workflow
@@ -91,7 +91,7 @@ agentplay/
     scenario/            loader and validation
     registry/            @register, plugin discovery
     agents/              claude, openai_compat, mcp, scripted
-    envs/                ox, blank, simultaneous
+    envs/                tic-tac-toe, blank, simultaneous
     evals/               checker interface, multi-run summary
     cli/                 play, check, env list, doctor
   tests/                 conformance, schema, golden, fixtures
@@ -145,8 +145,8 @@ Seven milestones take the project from an empty repo to a tagged v0.1.0 in about
 
 - Accept SPEC-001 to SPEC-004; publish the run-log JSON Schema.
 - Build the `Environment` and `Agent` base classes, the log writer and a sequential-turn runner.
-- Ship the OX world and two scripted agents (random, minimax) as reference implementations.
-- **Exit:** an OX run writes a log that validates against the schema; a golden-log test pins the format; the runner enforces step limits and forfeits after repeated illegal moves.
+- Ship the tic-tac-toe world and two scripted agents (random, minimax) as reference implementations.
+- **Exit:** a tic-tac-toe run writes a log that validates against the schema; a golden-log test pins the format; the runner enforces step limits and forfeits after repeated illegal moves.
 
 ### M2 · Scenarios, registry, CLI (weeks 4 to 5)
 
@@ -159,7 +159,7 @@ Seven milestones take the project from an empty repo to a tagged v0.1.0 in about
 
 - Accept SPEC-008.
 - Add per-agent observations, simultaneous-turn mode and the message bus with public and private messages.
-- Add the two-agent OX scenario with chat between moves.
+- Add the two-agent tic-tac-toe scenario with chat between moves.
 - **Exit:** with a fixed seed, the log holds the same interleaved moves and messages every run; message size limits and ordering are covered by tests.
 
 ### M4 · Real agents and cost control (weeks 7 to 8)
@@ -178,7 +178,7 @@ Seven milestones take the project from an empty repo to a tagged v0.1.0 in about
 
 ### M6 · Hardening and release (weeks 10 to 11)
 
-- Build the docs site from the specs; write the quickstart and the "write a world" and "write an agent" tutorials; add an `examples/` folder (OX chat, blank world, treasure hunt).
+- Build the docs site from the specs; write the quickstart and the "write a world" and "write an agent" tutorials; add an `examples/` folder (tic-tac-toe chat, blank world, treasure hunt).
 - Run a security review of secrets handling, log redaction and plugin loading.
 - Check package-name availability, publish to PyPI, tag v0.1.0 and write release notes.
 - **Exit:** every "done when" criterion in section 1 passes on a clean Linux, macOS and Windows machine.
@@ -193,8 +193,8 @@ Every spec requirement has at least one test, and CI is the gate: a change that 
 | --- | --- | --- |
 | Conformance | Code meets a numbered spec requirement | `ENV-012`: `step` with an illegal action returns an error and does not change state |
 | Schema | Logs and scenarios validate against JSON Schema | Every log written by the test suite passes the log schema |
-| Golden log | The log format does not drift silently | A seeded OX game must reproduce a stored log byte for byte |
-| Property-based | Rules hold for any input | Random action sequences never leave OX in an invalid state |
+| Golden log | The log format does not drift silently | A seeded tic-tac-toe game must reproduce a stored log byte for byte |
+| Property-based | Rules hold for any input | Random action sequences never leave tic-tac-toe in an invalid state |
 | Adapter fixtures | Adapters parse real provider responses | Recorded Claude and OpenRouter replies replayed offline |
 | Error messages | Mistakes produce a clear fix | Missing file, unknown world and bad field each match a stored message |
 | End-to-end | The quickstart works | Fresh virtualenv, install, `agentplay play` demo finishes |
@@ -265,7 +265,7 @@ The biggest risk is freezing the wrong interface early; the rest are manageable 
 
 | Risk | Why it matters | Mitigation |
 | --- | --- | --- |
-| Wrong core interface (multi-agent, per-agent views) | Every world and adapter depends on it | Prove it with three worlds before 0.1: OX, blank, and a small simultaneous-move game such as rock-paper-scissors; stay on 0.x versions; require spec review |
+| Wrong core interface (multi-agent, per-agent views) | Every world and adapter depends on it | Prove it with three worlds before 0.1: tic-tac-toe, blank, and a small simultaneous-move game such as rock-paper-scissors; stay on 0.x versions; require spec review |
 | Log format drifts | Viewers, evaluators and old runs break | JSON Schema with a version, golden-log tests, migration notes |
 | Runaway token cost | Surprise bills for users and contributors | Caps on by default, cost in every log, recorded fixtures so CI is free |
 | Provider differences and silent changes (tool calls, routed models on OpenRouter) | Unfair or unreproducible comparisons | Capability flags, plain-text fallback, log the model and provider each response reports, date every run |

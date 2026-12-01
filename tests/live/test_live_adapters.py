@@ -17,7 +17,7 @@ import pytest
 
 from agentplaykit.agents.scripted import RandomAgent
 from agentplaykit.core import Limits, run_episode
-from agentplaykit.envs.ox import OX
+from agentplaykit.envs.tic_tac_toe import TicTacToe
 
 pytestmark = pytest.mark.skipif(
     not os.environ.get("AGENTPLAYKIT_LIVE"), reason="set AGENTPLAYKIT_LIVE=1"
@@ -39,7 +39,11 @@ def test_live_openai_compat(tmp_path: Path) -> None:
         }
     )
     r = run_episode(
-        OX(), {"x": agent, "o": RandomAgent()}, seed=1, log_path=tmp_path / "r.jsonl", limits=LIMITS
+        TicTacToe(),
+        {"x": agent, "o": RandomAgent()},
+        seed=1,
+        log_path=tmp_path / "r.jsonl",
+        limits=LIMITS,
     )
     assert r.reason in ("finished", "forfeit", "budget_exceeded"), r.error
 
@@ -57,6 +61,10 @@ def test_live_anthropic(tmp_path: Path) -> None:
         }
     )
     r = run_episode(
-        OX(), {"x": agent, "o": RandomAgent()}, seed=1, log_path=tmp_path / "r.jsonl", limits=LIMITS
+        TicTacToe(),
+        {"x": agent, "o": RandomAgent()},
+        seed=1,
+        log_path=tmp_path / "r.jsonl",
+        limits=LIMITS,
     )
     assert r.reason in ("finished", "forfeit", "budget_exceeded"), r.error

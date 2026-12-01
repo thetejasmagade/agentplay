@@ -8,9 +8,9 @@ import json
 from pathlib import Path
 from typing import Any, Dict
 
-from agentplaykit.agents.scripted import MinimaxOX, RandomAgent
+from agentplaykit.agents.scripted import MinimaxTicTacToe, RandomAgent
 from agentplaykit.core import Agent, run_episode
-from agentplaykit.envs.ox import OX
+from agentplaykit.envs.tic_tac_toe import TicTacToe
 
 from .helpers import Counter, Raising, Scripted, bad_output, events, last
 
@@ -30,7 +30,7 @@ REQUEST_KEYS = {
 def test_AGT_001_act_returns_reply_with_action() -> None:
     agent = RandomAgent()
     agent.reset(1, "x")
-    w = OX()
+    w = TicTacToe()
     w.reset(0)
     reply = agent.act({"agent_id": "x", "observation": w.observe("x"), "actions": w.actions("x")})
     assert "action" in reply and reply["action"] in w.actions("x")
@@ -79,7 +79,7 @@ def test_AGT_005_reported_model_and_provider_logged(tmp_path: Path) -> None:
 
 
 def test_AGT_006_capabilities_declared() -> None:
-    for agent in (RandomAgent(), MinimaxOX(), Scripted()):
+    for agent in (RandomAgent(), MinimaxTicTacToe(), Scripted()):
         caps = agent.capabilities()
         assert {"tool_calls", "vision", "json_mode"} <= set(caps)
         assert all(isinstance(v, bool) for v in caps.values())
@@ -88,7 +88,9 @@ def test_AGT_006_capabilities_declared() -> None:
 def test_AGT_007_scripted_agents_deterministic_from_seed(tmp_path: Path) -> None:
     def moves(seed: int) -> list:  # type: ignore[type-arg]
         log = tmp_path / f"{seed}.jsonl"
-        run_episode(OX(), {"x": RandomAgent(), "o": MinimaxOX()}, seed=seed, log_path=log)
+        run_episode(
+            TicTacToe(), {"x": RandomAgent(), "o": MinimaxTicTacToe()}, seed=seed, log_path=log
+        )
         return [e["action"] for e in events(log) if e["type"] == "action"]
 
     assert moves(3) == moves(3)

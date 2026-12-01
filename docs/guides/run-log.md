@@ -23,8 +23,8 @@ Check a log in Python:
 ```python
 from agentplaykit.core import read_log, validate_log
 
-print(validate_log("runs/ox-demo-7.jsonl"))  # [] means valid
-log = read_log("runs/ox-demo-7.jsonl")
+print(validate_log("runs/tic-tac-toe-demo-7.jsonl"))  # [] means valid
+log = read_log("runs/tic-tac-toe-demo-7.jsonl")
 print(log.complete, log.events[-1]["outcome"])
 ```
 

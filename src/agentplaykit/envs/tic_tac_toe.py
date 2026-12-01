@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""OX (tic-tac-toe): the reference two-player world. "x" moves first."""
+"""Tic-tac-toe: the reference two-player world. "x" moves first."""
 
 from __future__ import annotations
 
@@ -17,8 +17,8 @@ def winner(board: List[Optional[str]]) -> Optional[str]:
     return None
 
 
-class OX(Environment):
-    name = "ox"
+class TicTacToe(Environment):
+    name = "tic-tac-toe"
     version = "1"
     rules = (
         "Tic-tac-toe on a 3x3 board. Cells are numbered 0-8, left to right, top to bottom. "

@@ -51,10 +51,12 @@ def test_REG_002_entry_points_discovered() -> None:
 
 
 def test_REG_003_lookup_order_local_global_builtin() -> None:
-    reg = Registry(entry_points=eps({"agentplaykit.envs": [fake("ox", f"{PLUGIN_MOD}:World")]}))
-    assert reg.find("env", "ox").level == "global"  # type: ignore[union-attr]
-    reg.register("env", "ox")(type("LocalOX", (), {}))
-    entry = reg.find("env", "ox")
+    reg = Registry(
+        entry_points=eps({"agentplaykit.envs": [fake("tic-tac-toe", f"{PLUGIN_MOD}:World")]})
+    )
+    assert reg.find("env", "tic-tac-toe").level == "global"  # type: ignore[union-attr]
+    reg.register("env", "tic-tac-toe")(type("LocalOX", (), {}))
+    entry = reg.find("env", "tic-tac-toe")
     assert entry is not None and entry.level == "local"
     assert [s.level for s in entry.shadows] == ["global", "builtin"]
 
@@ -84,7 +86,7 @@ def test_REG_006_trust_notice_once_for_third_party(capsys: pytest.CaptureFixture
     reg.load(reg.find("env", "plug"))  # type: ignore[arg-type]
     err = capsys.readouterr().err
     assert err.count("third-party plugin") == 1 and '"plug"' in err
-    reg.load(reg.find("env", "ox"))  # type: ignore[arg-type]
+    reg.load(reg.find("env", "tic-tac-toe"))  # type: ignore[arg-type]
     assert "third-party" not in capsys.readouterr().err
 
 
@@ -97,10 +99,10 @@ def test_REG_007_list_sorted_with_source_and_description() -> None:
 
 def test_REG_008_builtins() -> None:
     reg = Registry(entry_points=eps({}))
-    assert {"ox", "blank"} <= {e.name for e in reg.list("env")}
+    assert {"tic-tac-toe", "blank"} <= {e.name for e in reg.list("env")}
     assert {"scripted/random", "scripted/minimax"} <= {e.name for e in reg.list("agent")}
     for kind, name, base in [
-        ("env", "ox", Environment),
+        ("env", "tic-tac-toe", Environment),
         ("env", "blank", Environment),
         ("agent", "scripted/random", Agent),
         ("agent", "scripted/minimax", Agent),

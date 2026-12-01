@@ -10,8 +10,8 @@ import pytest
 
 from agentplaykit.cli.main import main
 from agentplaykit.envs.blank import Blank
-from agentplaykit.envs.ox import OX
 from agentplaykit.envs.rps import RPS
+from agentplaykit.envs.tic_tac_toe import TicTacToe
 from agentplaykit.testkit import check_agent, check_file, check_world
 
 EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
@@ -41,7 +41,7 @@ def failed(checks: List[object]) -> List[str]:
     return [c.id for c in checks if not c.ok]  # type: ignore[attr-defined]
 
 
-@pytest.mark.parametrize("world", [OX, Blank, RPS])
+@pytest.mark.parametrize("world", [TicTacToe, Blank, RPS])
 def test_CLI_009_builtin_worlds_pass(world: type) -> None:
     checks = check_world(world, seeds=3)
     assert failed(checks) == [], [str(c) for c in checks]
@@ -63,13 +63,13 @@ def test_CLI_009_broken_world_and_flaky_agent_fail(tmp_path: Path) -> None:
     assert "ENV-012" in failed(check_file(w, seeds=2))
     a = tmp_path / "flaky.py"
     a.write_text(FLAKY_AGENT, encoding="utf-8")
-    assert "AGT-007" in failed(check_file(a, world="ox", seeds=3))
+    assert "AGT-007" in failed(check_file(a, world="tic-tac-toe", seeds=3))
 
 
 def test_CLI_009_agent_needing_config_is_reported(tmp_path: Path) -> None:
     from agentplaykit.agents.openai_compat import OpenAICompatAgent
 
-    checks = check_agent(OpenAICompatAgent, OX)
+    checks = check_agent(OpenAICompatAgent, TicTacToe)
     assert failed(checks) == ["AGT-001"] and "config" in checks[0].detail
 
 

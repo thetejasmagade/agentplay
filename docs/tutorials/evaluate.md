@@ -14,7 +14,7 @@ evaluators:
 Results go to `<log>.eval.json` and are printed after the run:
 
 ```text
-finished: x wins in 5 steps, cost $0.0000 -> runs/ox-cli-3.jsonl
+finished: x wins in 5 steps, cost $0.0000 -> runs/tic-tac-toe-cli-3.jsonl
   outcome: passed (score 1.0)
 ```
 

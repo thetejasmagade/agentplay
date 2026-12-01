@@ -22,9 +22,9 @@ from agentplaykit.scenario import (
 
 OK = """\
 agentplay: 1
-name: ox-test
+name: tic-tac-toe-test
 seed: 7
-world: {use: ox}
+world: {use: tic-tac-toe}
 agents:
   - {id: x, use: scripted/minimax}
   - {id: o, use: scripted/random}
@@ -49,7 +49,7 @@ def reg() -> Registry:
 
 def test_SCN_001_version_and_schema(tmp_path: Path, reg: Registry) -> None:
     s = load_scenario(write(tmp_path, OK), registry=reg)
-    assert (s.name, s.seed, s.world.use) == ("ox-test", 7, "ox")
+    assert (s.name, s.seed, s.world.use) == ("tic-tac-toe-test", 7, "tic-tac-toe")
     bad = write(tmp_path, OK.replace("agentplay: 1", "agentplay: 2"))
     assert problems(bad, reg) == [
         f'error: unsupported scenario version 2 ({bad}:agentplay) -> set "agentplay: 1"'
@@ -67,7 +67,7 @@ def test_SCN_002_required_fields_and_defaults(tmp_path: Path, reg: Registry) -> 
 
 def test_SCN_003_004_config_passed_and_ids_unique(tmp_path: Path, reg: Registry) -> None:
     """Covers SCN-003, SCN-004."""
-    text = OK.replace("world: {use: ox}", "world: {use: blank, config: {turns: 2}}")
+    text = OK.replace("world: {use: tic-tac-toe}", "world: {use: blank, config: {turns: 2}}")
     text = text.replace(
         "{id: o, use: scripted/random}", "{id: o, use: scripted/random, config: {k: 1}}"
     )
@@ -89,7 +89,7 @@ def test_SCN_005_limits(tmp_path: Path, reg: Registry) -> None:
 
 def test_SCN_006_default_log_path(tmp_path: Path, reg: Registry) -> None:
     s = load_scenario(write(tmp_path, OK), registry=reg)
-    assert prepare(s, registry=reg).log_path == Path("runs/ox-test-7.jsonl")
+    assert prepare(s, registry=reg).log_path == Path("runs/tic-tac-toe-test-7.jsonl")
     s = load_scenario(write(tmp_path, OK + "log: {path: out/a.jsonl}\n"), registry=reg)
     assert prepare(s, registry=reg).log_path == Path("out/a.jsonl")
 
@@ -118,7 +118,7 @@ def test_SCN_008_secrets_rejected(tmp_path: Path, reg: Registry) -> None:
 
 
 def test_SCN_009_split_layout(tmp_path: Path, reg: Registry) -> None:
-    write(tmp_path, "use: ox\n", "parts/world.yaml")
+    write(tmp_path, "use: tic-tac-toe\n", "parts/world.yaml")
     write(tmp_path, "id: x\nuse: scripted/minimax\n", "parts/x.yaml")
     main = write(
         tmp_path,
@@ -126,7 +126,7 @@ def test_SCN_009_split_layout(tmp_path: Path, reg: Registry) -> None:
         "agents:\n  - {file: parts/x.yaml}\n  - {id: o, use: scripted/random}\n",
     )
     s = load_scenario(main, registry=reg)
-    assert s.world.use == "ox" and [a.id for a in s.agents] == ["x", "o"]
+    assert s.world.use == "tic-tac-toe" and [a.id for a in s.agents] == ["x", "o"]
     missing = write(
         tmp_path,
         "agentplay: 1\nname: m\nworld: {file: nope.yaml}\nagents: [{id: a, use: scripted/random}]\n",
@@ -139,32 +139,32 @@ def test_SCN_009_split_layout(tmp_path: Path, reg: Registry) -> None:
 
 def test_SCN_010_resolution_order(tmp_path: Path) -> None:
     ep = EntryPoint(
-        name="ox", value="tests.conformance.plugin_pkg:World", group="agentplaykit.envs"
+        name="tic-tac-toe", value="tests.conformance.plugin_pkg:World", group="agentplaykit.envs"
     )
     reg = Registry(entry_points=lambda g: [ep] if g == "agentplaykit.envs" else [])
     s = load_scenario(write(tmp_path, OK), registry=reg)
     assert s.world.entry.level == "global"  # type: ignore[union-attr]
-    (tmp_path / "agentplaykit.yaml").write_text('envs:\n  ox: "my_ox.py:Mine"\n')
+    (tmp_path / "agentplaykit.yaml").write_text('envs:\n  tic-tac-toe: "my_tic_tac_toe.py:Mine"\n')
     (tmp_path / ".git").mkdir()
     s = load_scenario(write(tmp_path, OK), registry=reg)
     assert s.world.entry.level == "local"  # type: ignore[union-attr]
-    (tmp_path / "ox").write_text("")  # a file named exactly like the reference wins
+    (tmp_path / "tic-tac-toe").write_text("")  # a file named exactly like the reference wins
     s = load_scenario(write(tmp_path, OK), registry=reg)
     assert s.world.entry.level == "file"  # type: ignore[union-attr]
 
 
 def test_SCN_011_unknown_reference(tmp_path: Path, reg: Registry) -> None:
-    bad = write(tmp_path, OK.replace("use: ox", "use: oxx"))
+    bad = write(tmp_path, OK.replace("use: tic-tac-toe", "use: tic-tac-tow"))
     assert problems(bad, reg) == [
-        f'error: unknown world "oxx": not a file, or a local, installed or built-in name '
-        f'({bad}:world.use) -> did you mean "ox"? run `agentplaykit env list`'
+        f'error: unknown world "tic-tac-tow": not a file, or a local, installed or built-in name '
+        f'({bad}:world.use) -> did you mean "tic-tac-toe"? run `agentplaykit env list`'
     ]
     bad = write(tmp_path, OK.replace("scripted/random", "scripted/randum"))
     assert problems(bad, reg) == [
         f'error: unknown agent "scripted/randum": not a file, or a local, installed or built-in '
         f'name ({bad}:agents[1].use) -> did you mean "scripted/random"?'
     ]
-    bad = write(tmp_path, OK.replace("use: ox", "use: worlds/maze.py"))
+    bad = write(tmp_path, OK.replace("use: tic-tac-toe", "use: worlds/maze.py"))
     assert problems(bad, reg) == [
         f'error: file not found "worlds/maze.py" ({bad}:world.use) -> paths are relative to the scenario file'
     ]
@@ -193,7 +193,7 @@ def test_SCN_012_swap_agent_by_one_line(tmp_path: Path, reg: Registry) -> None:
 def test_SCN_013_check_never_imports_plugin_code(tmp_path: Path, reg: Registry) -> None:
     flag = tmp_path / "imported"
     (tmp_path / "evil.py").write_text(f"open({str(flag)!r}, 'w').write('x')\n")
-    path = write(tmp_path, OK.replace("use: ox", "use: evil.py"))
+    path = write(tmp_path, OK.replace("use: tic-tac-toe", "use: evil.py"))
     assert problems(path, reg) == []
     assert not flag.exists()
 
@@ -209,7 +209,10 @@ def test_SCN_014_sha256_recorded(tmp_path: Path, reg: Registry) -> None:
 
 
 def test_SCN_all_problems_reported_at_once(tmp_path: Path, reg: Registry) -> None:
-    bad = write(tmp_path, OK.replace("use: ox", "use: oxx").replace("id: o", "id: x") + "colr: 1\n")
+    bad = write(
+        tmp_path,
+        OK.replace("use: tic-tac-toe", "use: tic-tac-tow").replace("id: o", "id: x") + "colr: 1\n",
+    )
     assert len(problems(bad, reg)) == 3
     with pytest.raises(ScenarioError) as exc:
         load_scenario(bad, registry=reg)
