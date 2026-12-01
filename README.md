@@ -50,7 +50,7 @@ Any model can play, hosted or local. Change the agent's `use` line:
 |---|---|
 | `openai`, `openrouter`, `groq`, `deepseek`, `gemini`, `mistral`, `together` | That hosted service; only `model` is needed, the key comes from its usual variable (`OPENROUTER_API_KEY`, ...) |
 | `ollama` | A local Ollama server: free, no key |
-| `openai_compat` | Any other OpenAI-compatible server (LM Studio, vLLM, llama.cpp, proxies) via `base_url` |
+| `chat_api` | Any other chat API in the OpenAI-compatible format (DigitalOcean, Cloudflare AI Gateway, LM Studio, vLLM, llama.cpp, proxies) via `base_url` |
 | `anthropic` | Claude via the Anthropic SDK (`pip install "agentplaykit[anthropic]"`) |
 | `command` | Any program, in any language, reading and writing JSON lines |
 | `http` | Any agent behind a URL |

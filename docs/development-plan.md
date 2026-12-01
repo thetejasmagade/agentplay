@@ -90,7 +90,7 @@ agentplay/
     core/                interfaces, runner, message bus, log writer
     scenario/            loader and validation
     registry/            @register, plugin discovery
-    agents/              claude, openai_compat, mcp, scripted
+    agents/              claude, chat_api, mcp, scripted
     envs/                tic-tac-toe, blank, simultaneous
     evals/               checker interface, multi-run summary
     cli/                 play, check, env list, doctor

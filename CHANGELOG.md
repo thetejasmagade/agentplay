@@ -6,6 +6,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-01
+
+### Changed
+- **Breaking: `openai_compat` is now `chat_api`** (SPEC-009 ADP-004, ADP-025). The generic
+  adapter talks to any chat API in the OpenAI-compatible format (DigitalOcean, Cloudflare AI
+  Gateway, LM Studio, vLLM, ...), and the old name read like OpenAI's own service. To update,
+  change `use: openai_compat` to `use: chat_api`; the config is the same. The old name is not
+  kept: it now fails `check` and `play` with an error that says exactly this. Logs written by
+  earlier versions still open in the viewer and reports.
+
 ## [0.6.0] - 2026-12-01
 
 ### Added
