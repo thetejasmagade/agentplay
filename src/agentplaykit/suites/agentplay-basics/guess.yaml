@@ -1,0 +1,9 @@
+agentplay: 1
+name: guess
+description: Guess a number from 1 to 100; after each guess you hear higher or lower.
+world: {use: guess_world.py, config: {high: 100}}
+agents:
+  - {id: player, use: basics_agents.py:Bisect}
+evaluators:
+  - {use: outcome, config: {agent: player}}
+limits: {max_steps: 20, max_illegal: 3, max_cost_usd: 0.25}

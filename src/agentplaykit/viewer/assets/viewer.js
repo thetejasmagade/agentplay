@@ -624,7 +624,88 @@
     }
   }
 
+  // ---------- leaderboard page (SPEC-020 BEN-011, BEN-012) ----------
+  function two(x) { return typeof x === "number" ? x.toFixed(2) : "—"; }
+  function ivText(iv) { return iv ? two(iv.value) + " (" + two(iv.low) + " to " + two(iv.high) + ")" : "—"; }
+  function normText(iv) {
+    var t = ivText(iv);
+    if (iv && iv.value < 0) t += " · below the baseline";
+    if (iv && iv.value > 1) t += " · above the reference";
+    return t;
+  }
+  function replayLink(p) {
+    return typeof p === "string" && /^replays\/[A-Za-z0-9_-][A-Za-z0-9_.-]*\/[A-Za-z0-9_-][A-Za-z0-9_.-]*\.html$/.test(p);
+  }
+  function openHash() {
+    var n = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+    for (var m = n; m; m = m.parentElement) { if (m.tagName === "DETAILS") m.open = true; }
+    if (n) n.scrollIntoView();
+  }
+  function renderGroup(g, gi) {
+    var box = el("section", "card");
+    box.appendChild(el("p", "eyebrow", "Benchmark suite"));
+    box.appendChild(el("h2", null, g.suite + " " + g.version));
+    box.appendChild(el("p", "muted", "Suite hash " + g.sha256.slice(0, 12) + " · " + g.entries.length + " submissions · only submissions of this exact suite version are ranked together"));
+    if (g.notes.length) {
+      var notes = el("ul", "list notes");
+      g.notes.forEach(function (n) { notes.appendChild(el("li", null, n)); });
+      box.appendChild(notes);
+    }
+    var t = table(["#", "Agent", "Score (95%)", "Cost", "Tokens", "Models", "Date"], [1, 0, 0, 1, 1, 0, 0]);
+    g.entries.forEach(function (e) {
+      var s = e.score ? normText(e.score) + (e.close_to_next ? " ≈" : "") : "partial: " + e.skipped.length + " skipped, no combined score";
+      t.row([e.rank === null ? "—" : e.rank, e.agent, s, money(e.cost_usd), e.tokens, e.model_revisions.join(", ") || "—", String(e.created).slice(0, 10)]);
+    });
+    box.appendChild(el("h3", null, "Ranking"));
+    box.appendChild(t.node);
+    var tt = table(["Agent"].concat(g.tasks));
+    g.entries.forEach(function (e, ei) {
+      tt.row([e.agent].concat(g.tasks.map(function (id) {
+        var x = e.tasks[id];
+        if (!x) return "—";
+        var a = el("a", null, x.state === "scored" ? normText(x.normalised) : "skipped");
+        a.setAttribute("href", "#runs-" + gi + "-" + ei + "-" + id);
+        return a;
+      })));
+    });
+    box.appendChild(el("h3", null, "Tasks (0 = baseline, 1 = reference)"));
+    box.appendChild(tt.node);
+    g.entries.forEach(function (e, ei) {
+      var d = el("details");
+      d.appendChild(el("summary", null, "Runs of " + e.agent));
+      g.tasks.forEach(function (id) {
+        var x = e.tasks[id];
+        if (!x) return;
+        var p = el("p");
+        p.id = "runs-" + gi + "-" + ei + "-" + id;
+        p.appendChild(el("strong", null, id + ": "));
+        if (x.state === "scored") p.appendChild(document.createTextNode("raw " + ivText(x.raw) + " · "));
+        else p.appendChild(document.createTextNode("skipped: " + (x.reason || "") + " "));
+        x.runs.forEach(function (r) {
+          if (!replayLink(r.page)) return;
+          var a = el("a", null, "seed " + r.seed + " (" + r.value + ")");
+          a.setAttribute("href", r.page);
+          p.appendChild(a);
+          p.appendChild(document.createTextNode(" "));
+        });
+        d.appendChild(p);
+      });
+      box.appendChild(d);
+    });
+    return box;
+  }
+  function renderLeaderboard(b) {
+    show(byId("run"), false);
+    show(byId("board-page"), true);
+    var holder = byId("board-groups");
+    (b.groups || []).forEach(function (g, gi) { holder.appendChild(renderGroup(g, gi)); });
+    window.addEventListener("hashchange", openHash);
+    openHash();
+  }
+
   // ---------- start ----------
+  var board = data("agentplay-board");
+  if (board) { renderLeaderboard(board); return; }
   var report = data("agentplay-report");
   if (report) { renderReport(report); return; }
   var summary = data("agentplay-summary");

@@ -33,6 +33,33 @@ class RandomAgent(Agent):
         return {"action": self.rng.choice(actions), "say": chat(self.config, request)}
 
 
+class BiasedAgent(Agent):
+    """Plays config `favourite` with probability `p` (default 0.6), else a random legal action.
+
+    A predictable opponent for benchmarks (SPEC-020 BEN-009): a good player notices the bias
+    and exploits it. An illegal or missing favourite falls back to a random legal action."""
+
+    kind = "scripted"
+
+    def reset(self, seed: int, agent_id: str) -> None:
+        self.rng = random.Random(seed)
+
+    def act(self, request: Dict[str, Any]) -> Dict[str, Any]:
+        actions = request.get("actions")
+        if not isinstance(actions, list) or not actions:
+            raise AgentError("biased agent needs a non-empty list of actions")
+        if not hasattr(self, "rng"):
+            self.reset(0, request.get("agent_id", ""))
+        favourite = self.config.get("favourite")
+        p = float(self.config.get("p", 0.6))
+        roll = self.rng.random()
+        if favourite in actions and roll < p:
+            action = favourite
+        else:
+            action = actions[int(self.rng.random() * len(actions))]
+        return {"action": action, "say": chat(self.config, request)}
+
+
 LINES = [(0, 1, 2), (3, 4, 5), (6, 7, 8), (0, 3, 6), (1, 4, 7), (2, 5, 8), (0, 4, 8), (2, 4, 6)]
 Board = Tuple[Optional[str], ...]
 

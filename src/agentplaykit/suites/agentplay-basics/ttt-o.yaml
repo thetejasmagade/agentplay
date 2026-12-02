@@ -1,0 +1,10 @@
+agentplay: 1
+name: ttt-o
+description: Tic-tac-toe; the tested agent plays o.
+world: {use: tic-tac-toe}
+agents:
+  - {id: x, use: scripted/random}
+  - {id: o, use: scripted/random}
+evaluators:
+  - {use: outcome, config: {agent: o}}
+limits: {max_steps: 30, max_illegal: 3, max_cost_usd: 0.25}

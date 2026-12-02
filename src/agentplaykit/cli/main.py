@@ -375,6 +375,56 @@ def cmd_experiment(args: argparse.Namespace) -> int:
     return EXIT_RUN if failed else EXIT_OK
 
 
+def cmd_bench(args: argparse.Namespace) -> int:
+    """`agentplaykit bench lock|run|verify|board` (SPEC-020, CLI-019)."""
+    from agentplaykit import bench
+
+    try:
+        if args.bench_command == "lock":
+            bench.lock_suite(args.suite, workers=max(1, args.workers))
+            return EXIT_OK
+        if args.bench_command == "run":
+            agent = bench.parse_agent(args.agent)
+            try:
+                sub, path = bench.run_bench(
+                    args.suite,
+                    agent,
+                    name=args.name,
+                    out=args.out,
+                    workers=max(1, args.workers),
+                    budget=args.budget,
+                )
+            except KeyboardInterrupt:
+                return 130
+            print(bench.format_submission(sub, path))
+            return EXIT_OK
+        if args.bench_command == "verify":
+            differences = bench.verify(args.submission)
+            for difference in differences:
+                _err(f"error: {difference}")
+            if differences:
+                n = len(differences)
+                _err(
+                    f"{args.submission}: does not match its logs "
+                    f"({n} difference{'s' if n != 1 else ''})"
+                )
+                return EXIT_RUN
+            print(f"ok: {args.submission} matches its logs")
+            return EXIT_OK
+        if args.bench_command == "board":
+            folder = bench.write_board(args.submissions, args.out)
+            board, _ = bench.board_data(args.submissions)
+            print(bench.format_board(board))
+            print(f"board -> {folder / 'board.html'}")
+            return EXIT_OK
+    except bench.BenchError as exc:
+        for problem in exc.problems:
+            _err(str(problem))
+        return EXIT_USAGE
+    _err("usage: agentplaykit bench lock|run|verify|board ...; see agentplaykit bench --help")
+    return EXIT_USAGE
+
+
 def cmd_check(args: argparse.Namespace) -> int:
     from agentplaykit.experiments import check_experiment, is_experiment_file, load_experiment
     from agentplaykit.scenario import check_scenario, load_scenario
@@ -679,6 +729,30 @@ def build_parser() -> argparse.ArgumentParser:
         "--fresh", action="store_true", help="start over in a new folder instead of resuming"
     )
     experiment.set_defaults(func=cmd_experiment)
+
+    bench = sub.add_parser("bench", help="score agents on benchmark suites, and build leaderboards")
+    bench_sub = bench.add_subparsers(dest="bench_command")
+    b_lock = bench_sub.add_parser("lock", help="hash a suite and measure its anchors")
+    b_lock.add_argument("suite", help="a built-in suite's name, a suite folder or its suite.yaml")
+    b_lock.add_argument("--workers", type=int, default=1, help="games played at once")
+    b_run = bench_sub.add_parser("run", help="score one agent on a suite")
+    b_run.add_argument("suite", help="a built-in suite's name, a suite folder or its suite.yaml")
+    b_run.add_argument(
+        "--agent",
+        required=True,
+        help="the agent: a reference (bot.py:Bot), a mapping ({use: ollama, config: "
+        "{model: qwen2.5:3b}}) or a YAML file holding one",
+    )
+    b_run.add_argument("--name", help="the agent's name on the board (default: its model)")
+    b_run.add_argument("--out", default="runs", help="where results go (default runs)")
+    b_run.add_argument("--workers", type=int, default=1, help="games played at once")
+    b_run.add_argument("--budget", type=float, help="stop starting runs after this many USD")
+    b_verify = bench_sub.add_parser("verify", help="recompute a submission's scores from its logs")
+    b_verify.add_argument("submission", help="submission.json or its folder")
+    b_board = bench_sub.add_parser("board", help="build a leaderboard page from submissions")
+    b_board.add_argument("submissions", nargs="+", help="submission.json files or their folders")
+    b_board.add_argument("--out", default="board", help="folder to write (default board)")
+    bench.set_defaults(func=cmd_bench)
 
     new = sub.add_parser("new", help="create a working world, agent or wrapper to start from")
     new.add_argument("kind", choices=["world", "agent", "wrapper"], help="what to create")

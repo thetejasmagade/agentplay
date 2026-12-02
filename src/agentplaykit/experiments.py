@@ -83,6 +83,7 @@ class Experiment:
     cells: List[Cell]
     max_total_cost_usd: Optional[float]
     max_parallel_per_provider: int
+    display: Optional[str] = None  # how the manifest names the file, when not its path
 
     def runs(self, folder: Path) -> List[Run]:
         out = []
@@ -434,7 +435,7 @@ def build_manifest(
     return {
         "manifest_version": 1,
         "experiment": exp.name,
-        "file": str(exp.path),
+        "file": exp.display or str(exp.path),
         "file_sha256": exp.sha256,
         "versions": {
             "agentplaykit": __version__,
@@ -549,6 +550,20 @@ def run_experiment(
     """Play every run that is not finished yet; return the manifest (EXP-013)."""
     exp = load_experiment(path)
     folder = experiment_folder(exp, out, fresh)
+    return execute(exp, folder, workers, stop_on_error=stop_on_error, echo=echo)
+
+
+def execute(
+    exp: Experiment,
+    folder: Path,
+    workers: int = 1,
+    *,
+    stop_on_error: bool = False,
+    echo: Callable[[str], None] = print,
+) -> Dict[str, Any]:
+    """Play every unfinished run of an expanded experiment into `folder`; return the manifest.
+
+    Benchmark suites (SPEC-020 BEN-004) build their cells directly and play them here."""
     folder.mkdir(parents=True, exist_ok=True)
     runs = exp.runs(folder)
     records: Dict[str, Dict[str, Any]] = {}
@@ -722,6 +737,7 @@ __all__ = [
     "Experiment",
     "ExperimentError",
     "check_experiment",
+    "execute",
     "format_plan",
     "format_status",
     "is_experiment_file",
