@@ -45,6 +45,7 @@ nav:
       - Watch and replay: guides/viewer.md
       - Compare agents: guides/reports.md
       - Experiments: guides/experiments.md
+      - Benchmarks: guides/benchmarks.md
       - World helpers: guides/world-helpers.md
       - Wrappers: guides/wrappers.md
       - Sandbox tasks: guides/sandbox.md
@@ -64,6 +65,7 @@ nav:
       - adr/0009-sandbox-with-container-cli.md
       - adr/0010-local-models-with-transformers.md
       - adr/0011-experiments-in-worker-processes.md
+      - adr/0012-benchmark-normalisation-and-bootstrap.md
   - Troubleshooting: troubleshooting.md
   - Vision and roadmap: roadmap.md
   - Development plan: development-plan.md

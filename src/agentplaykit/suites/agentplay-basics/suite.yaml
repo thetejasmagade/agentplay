@@ -1,0 +1,77 @@
+# The built-in benchmark suite (SPEC-020 BEN-009). Score any agent with:
+#   agentplaykit bench run agentplay-basics --agent '{use: ollama, config: {model: "qwen2.5:3b"}}'
+# A suite version never changes: any edit to this folder needs a new version and a new lock.
+suite: agentplay-basics
+version: 1.0.0
+description: Small strategy and task worlds, scored against scripted baselines and references.
+tasks:
+  - id: ttt-x-vs-random
+    scenario: ttt-x.yaml
+    role: x
+    opponents: {o: scripted/random}
+    seeds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    metric: win_rate
+    baseline: scripted/random
+    reference: scripted/minimax
+  - id: ttt-o-vs-random
+    scenario: ttt-o.yaml
+    role: o
+    opponents: {x: scripted/random}
+    seeds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    metric: win_rate
+    baseline: scripted/random
+    reference: scripted/minimax
+  - id: ttt-x-vs-minimax
+    scenario: ttt-x.yaml
+    role: x
+    opponents: {o: scripted/minimax}
+    seeds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    metric: evaluator:outcome.score  # a draw scores 0.5: the best anyone can do here
+    baseline: scripted/random
+    reference: scripted/minimax
+  - id: ttt-o-vs-minimax
+    scenario: ttt-o.yaml
+    role: o
+    opponents: {x: scripted/minimax}
+    seeds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    metric: evaluator:outcome.score
+    baseline: scripted/random
+    reference: scripted/minimax
+  - id: rps-vs-biased
+    scenario: rps.yaml
+    role: a
+    opponents: {b: {use: scripted/biased, config: {favourite: rock, p: 0.6}}}
+    seeds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    metric: win_rate
+    baseline: scripted/random
+    reference: {use: scripted/biased, config: {favourite: paper, p: 1.0}}  # always beat rock
+  - id: treasure
+    scenario: treasure.yaml
+    role: seeker
+    seeds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    metric: pass_rate  # found within 8 moves
+    baseline: scripted/random
+    reference: 1.0
+  - id: guess
+    scenario: guess.yaml
+    role: player
+    seeds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    metric: evaluator:outcome.score  # 1 / number of guesses; 0 when not found
+    baseline: 0.0
+    reference: basics_agents.py:Bisect
+  - id: negotiation
+    scenario: negotiation.yaml
+    role: a
+    opponents: {b: basics_agents.py:Negotiator}
+    seeds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    metric: evaluator:outcome.score  # the value of the items won, out of 10, as 0 to 1
+    baseline: scripted/random
+    reference: basics_agents.py:Negotiator
+  - id: sandbox-hello
+    scenario: sandbox.yaml
+    role: agent
+    seeds: [1, 2, 3]
+    metric: win_rate  # every check passed
+    baseline: 0.0
+    reference: 1.0
+    requires: [docker]

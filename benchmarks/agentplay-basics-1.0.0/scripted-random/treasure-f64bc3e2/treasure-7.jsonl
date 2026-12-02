@@ -1,0 +1,17 @@
+{"seq":0,"ts":"2026-12-02T04:10:14.783224Z","type":"run_start","log_version":1,"run_id":"182cf49529444b41a107b3409d7e7a7b","seed":7,"world":{"name":"treasure","version":"1"},"agents":[{"id":"seeker","kind":"scripted","model":null,"capabilities":{"tool_calls":false,"vision":false,"json_mode":false},"seed":437753559769161714,"use":"scripted/random"}],"limits":{"max_steps":20,"max_seconds":600.0,"max_cost_usd":0.25,"max_illegal":3,"max_message_chars":500,"max_messages_per_turn":3,"max_tokens":200000},"scenario_sha256":"f64bc3e2602adf983cc344ba12471dcc58c6f82fdf3c33c235f5ea69cdec55bb","versions":{"agentplaykit":"0.12.0","python":"3.13.18","platform":"linux"}}
+{"seq":1,"ts":"2026-12-02T04:10:14.783277Z","type":"turn_start","step":0,"to_act":["seeker"]}
+{"seq":2,"ts":"2026-12-02T04:10:14.783301Z","type":"observation","agent":"seeker","step":0,"data":{"position":[0,0],"size":4,"distance":3}}
+{"seq":3,"ts":"2026-12-02T04:10:14.783344Z","type":"action","agent":"seeker","step":0,"action":"E","reasoning":null}
+{"seq":4,"ts":"2026-12-02T04:10:14.783357Z","type":"usage","agent":"seeker","step":0,"input_tokens":0,"output_tokens":0,"cost_usd":0,"provider":null,"model":null,"total_cost_usd":0.0}
+{"seq":5,"ts":"2026-12-02T04:10:14.783377Z","type":"step_result","agent":"seeker","step":0,"ok":true,"error":null,"done":false,"rewards":{},"info":{"position":[1,0],"found":false}}
+{"seq":6,"ts":"2026-12-02T04:10:14.783388Z","type":"turn_start","step":1,"to_act":["seeker"]}
+{"seq":7,"ts":"2026-12-02T04:10:14.783405Z","type":"observation","agent":"seeker","step":1,"data":{"position":[1,0],"size":4,"distance":2}}
+{"seq":8,"ts":"2026-12-02T04:10:14.783435Z","type":"action","agent":"seeker","step":1,"action":"S","reasoning":null}
+{"seq":9,"ts":"2026-12-02T04:10:14.783444Z","type":"usage","agent":"seeker","step":1,"input_tokens":0,"output_tokens":0,"cost_usd":0,"provider":null,"model":null,"total_cost_usd":0.0}
+{"seq":10,"ts":"2026-12-02T04:10:14.783460Z","type":"step_result","agent":"seeker","step":1,"ok":true,"error":null,"done":false,"rewards":{},"info":{"position":[1,1],"found":false}}
+{"seq":11,"ts":"2026-12-02T04:10:14.783471Z","type":"turn_start","step":2,"to_act":["seeker"]}
+{"seq":12,"ts":"2026-12-02T04:10:14.783495Z","type":"observation","agent":"seeker","step":2,"data":{"position":[1,1],"size":4,"distance":1}}
+{"seq":13,"ts":"2026-12-02T04:10:14.783527Z","type":"action","agent":"seeker","step":2,"action":"S","reasoning":null}
+{"seq":14,"ts":"2026-12-02T04:10:14.783535Z","type":"usage","agent":"seeker","step":2,"input_tokens":0,"output_tokens":0,"cost_usd":0,"provider":null,"model":null,"total_cost_usd":0.0}
+{"seq":15,"ts":"2026-12-02T04:10:14.783550Z","type":"step_result","agent":"seeker","step":2,"ok":true,"error":null,"done":true,"rewards":{},"info":{"position":[1,2],"found":true}}
+{"seq":16,"ts":"2026-12-02T04:10:14.783569Z","type":"run_end","reason":"finished","outcome":{"winners":["seeker"],"scores":{"seeker":1.0}},"steps":3,"total_cost_usd":0.0,"duration_s":0.000405,"explanation":{"what":"seeker wins"}}

@@ -25,7 +25,7 @@ AgentPlay is **model-neutral**: any AI agent can play, hosted or local, from any
   - the provider presets of ADP-020, built on `chat_api`.
   - `command`: runs any local program, in any language, speaking JSON over stdin and stdout: one Request line in, one Reply line out. Wraps local CLIs and models, or custom agents.
   - `http`: POSTs the Request as JSON to any URL and reads the Reply, for agents served by other processes or machines.
-  - `scripted/random` and `scripted/minimax`: deterministic from the seed, free (ADP-013).
+  - `scripted/random`, `scripted/minimax` and `scripted/biased` (plays a `favourite` move with probability `p`, else a random legal move): deterministic from the seed, free (ADP-013).
 - **ADP-005** The framework MUST ship these SDK-based adapters as optional extras, each one equal to any third-party adapter: `anthropic` (`agentplaykit[anthropic]`) `mcp` (`agentplaykit[mcp]`) and `transformers` (`agentplaykit[hf]`, SPEC-015). Further vendors whose API is not OpenAI-compatible (for example Bedrock) SHOULD be added as separate plugins through the `agentplaykit.agents` entry point (REG-002); OpenAI-compatible services MAY instead be added as presets (ADP-020).
 - **ADP-006** A user MUST be able to write their own agent as a Python class or function (SPEC-002, AGT-011) and use it with no framework changes.
 
@@ -114,3 +114,4 @@ agents:
 - 2026-11-30: ADP-020 to ADP-024 implemented in v0.2.0.
 - 2026-12-01: Added the `huggingface` preset (ADP-020) and the `transformers` adapter (ADP-005), with SPEC-015.
 - 2026-12-01: Renamed the generic adapter `openai_compat` to `chat_api` (ADP-004, ADP-025), because the old name read like OpenAI's own service. The old name is removed, not kept as an alias, and gives an error that names the new one. Breaking; ships in v0.7.0.
+- 2026-12-02: Added `scripted/biased` (ADP-004), for the benchmark suite of SPEC-020.

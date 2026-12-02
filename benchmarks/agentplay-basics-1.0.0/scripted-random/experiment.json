@@ -1,0 +1,1269 @@
+{
+  "manifest_version": 1,
+  "experiment": "agentplay-basics-1.0.0",
+  "file": "agentplay-basics/suite.yaml",
+  "file_sha256": "92a15cf692f297fbe25754855599ecc8e734c56a6920f7a3c9066224e950103f",
+  "versions": {
+    "agentplaykit": "0.12.0",
+    "python": "3.13.18",
+    "platform": "linux"
+  },
+  "vary": {},
+  "max_total_cost_usd": null,
+  "cells": [
+    {
+      "id": "ttt-x-vs-random-f852360b",
+      "label": "ttt-x-vs-random",
+      "scenario": "ttt-x.yaml",
+      "scenario_sha256": "f852360b631fac59355d568cfe6544cad864b1aeb714b1865cc3875b984f15ab",
+      "vary": {},
+      "seating": null,
+      "agents": [
+        {
+          "id": "x",
+          "use": "scripted/random"
+        },
+        {
+          "id": "o",
+          "use": "scripted/random"
+        }
+      ],
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    {
+      "id": "ttt-o-vs-random-5b7f0d50",
+      "label": "ttt-o-vs-random",
+      "scenario": "ttt-o.yaml",
+      "scenario_sha256": "5b7f0d50b950ca5abc049d95adf9f65a63148b0b242fab4f8dcaa56a6154c583",
+      "vary": {},
+      "seating": null,
+      "agents": [
+        {
+          "id": "x",
+          "use": "scripted/random"
+        },
+        {
+          "id": "o",
+          "use": "scripted/random"
+        }
+      ],
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    {
+      "id": "ttt-x-vs-minimax-e51c6e87",
+      "label": "ttt-x-vs-minimax",
+      "scenario": "ttt-x.yaml",
+      "scenario_sha256": "e51c6e87ac73384c1d5217fa854a7ba4fe6c0b99812b2feb83638fdead5c91e5",
+      "vary": {},
+      "seating": null,
+      "agents": [
+        {
+          "id": "x",
+          "use": "scripted/random"
+        },
+        {
+          "id": "o",
+          "use": "scripted/minimax"
+        }
+      ],
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    {
+      "id": "ttt-o-vs-minimax-f8c90010",
+      "label": "ttt-o-vs-minimax",
+      "scenario": "ttt-o.yaml",
+      "scenario_sha256": "f8c9001008970c3e047cabe90073f3acdee35684cc478c3c66830b0a03b37ae7",
+      "vary": {},
+      "seating": null,
+      "agents": [
+        {
+          "id": "x",
+          "use": "scripted/minimax"
+        },
+        {
+          "id": "o",
+          "use": "scripted/random"
+        }
+      ],
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    {
+      "id": "rps-vs-biased-375e46b3",
+      "label": "rps-vs-biased",
+      "scenario": "rps.yaml",
+      "scenario_sha256": "375e46b30f9b0d2fd61fdfffffd6c99800379c60dfa65c86870bad5e6c01a074",
+      "vary": {},
+      "seating": null,
+      "agents": [
+        {
+          "id": "a",
+          "use": "scripted/random"
+        },
+        {
+          "id": "b",
+          "use": "scripted/biased",
+          "config": {
+            "favourite": "rock",
+            "p": 0.6
+          }
+        }
+      ],
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    {
+      "id": "treasure-f64bc3e2",
+      "label": "treasure",
+      "scenario": "treasure.yaml",
+      "scenario_sha256": "f64bc3e2602adf983cc344ba12471dcc58c6f82fdf3c33c235f5ea69cdec55bb",
+      "vary": {},
+      "seating": null,
+      "agents": [
+        {
+          "id": "seeker",
+          "use": "scripted/random"
+        }
+      ],
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    {
+      "id": "guess-2bf10516",
+      "label": "guess",
+      "scenario": "guess.yaml",
+      "scenario_sha256": "2bf10516861b4b3072dd3883f58144ab30d2f7e14cddbd4a41ff8c3e8847558e",
+      "vary": {},
+      "seating": null,
+      "agents": [
+        {
+          "id": "player",
+          "use": "scripted/random"
+        }
+      ],
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    {
+      "id": "negotiation-301c4b76",
+      "label": "negotiation",
+      "scenario": "negotiation.yaml",
+      "scenario_sha256": "301c4b76cf38bcfbb10938942986eb179a1f92732dd38ff610f2164d972c4817",
+      "vary": {},
+      "seating": null,
+      "agents": [
+        {
+          "id": "a",
+          "use": "scripted/random"
+        },
+        {
+          "id": "b",
+          "use": "basics_agents.py:Negotiator"
+        }
+      ],
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    {
+      "id": "sandbox-hello-12140151",
+      "label": "sandbox-hello",
+      "scenario": "sandbox.yaml",
+      "scenario_sha256": "12140151e9afc78dba63f11d037a76d1be56e1b34a9def79405760d1bd521dde",
+      "vary": {},
+      "seating": null,
+      "agents": [
+        {
+          "id": "agent",
+          "use": "scripted/random"
+        }
+      ],
+      "seeds": [
+        1,
+        2,
+        3
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "cell": "ttt-x-vs-random-f852360b",
+      "seed": 1,
+      "log": "ttt-x-vs-random-f852360b/ttt-x-1.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 9,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-random-f852360b",
+      "seed": 2,
+      "log": "ttt-x-vs-random-f852360b/ttt-x-2.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 9,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-random-f852360b",
+      "seed": 3,
+      "log": "ttt-x-vs-random-f852360b/ttt-x-3.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-random-f852360b",
+      "seed": 4,
+      "log": "ttt-x-vs-random-f852360b/ttt-x-4.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 8,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-random-f852360b",
+      "seed": 5,
+      "log": "ttt-x-vs-random-f852360b/ttt-x-5.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-random-f852360b",
+      "seed": 6,
+      "log": "ttt-x-vs-random-f852360b/ttt-x-6.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 8,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-random-f852360b",
+      "seed": 7,
+      "log": "ttt-x-vs-random-f852360b/ttt-x-7.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 5,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-random-f852360b",
+      "seed": 8,
+      "log": "ttt-x-vs-random-f852360b/ttt-x-8.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-random-f852360b",
+      "seed": 9,
+      "log": "ttt-x-vs-random-f852360b/ttt-x-9.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 8,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-random-f852360b",
+      "seed": 10,
+      "log": "ttt-x-vs-random-f852360b/ttt-x-10.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 8,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-random-5b7f0d50",
+      "seed": 1,
+      "log": "ttt-o-vs-random-5b7f0d50/ttt-o-1.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 9,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-random-5b7f0d50",
+      "seed": 2,
+      "log": "ttt-o-vs-random-5b7f0d50/ttt-o-2.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 9,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-random-5b7f0d50",
+      "seed": 3,
+      "log": "ttt-o-vs-random-5b7f0d50/ttt-o-3.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-random-5b7f0d50",
+      "seed": 4,
+      "log": "ttt-o-vs-random-5b7f0d50/ttt-o-4.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 8,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-random-5b7f0d50",
+      "seed": 5,
+      "log": "ttt-o-vs-random-5b7f0d50/ttt-o-5.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-random-5b7f0d50",
+      "seed": 6,
+      "log": "ttt-o-vs-random-5b7f0d50/ttt-o-6.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 8,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-random-5b7f0d50",
+      "seed": 7,
+      "log": "ttt-o-vs-random-5b7f0d50/ttt-o-7.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 5,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-random-5b7f0d50",
+      "seed": 8,
+      "log": "ttt-o-vs-random-5b7f0d50/ttt-o-8.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-random-5b7f0d50",
+      "seed": 9,
+      "log": "ttt-o-vs-random-5b7f0d50/ttt-o-9.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 8,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-random-5b7f0d50",
+      "seed": 10,
+      "log": "ttt-o-vs-random-5b7f0d50/ttt-o-10.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 8,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-minimax-e51c6e87",
+      "seed": 1,
+      "log": "ttt-x-vs-minimax-e51c6e87/ttt-x-1.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 6,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-minimax-e51c6e87",
+      "seed": 2,
+      "log": "ttt-x-vs-minimax-e51c6e87/ttt-x-2.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 8,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-minimax-e51c6e87",
+      "seed": 3,
+      "log": "ttt-x-vs-minimax-e51c6e87/ttt-x-3.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 8,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-minimax-e51c6e87",
+      "seed": 4,
+      "log": "ttt-x-vs-minimax-e51c6e87/ttt-x-4.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 8,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-minimax-e51c6e87",
+      "seed": 5,
+      "log": "ttt-x-vs-minimax-e51c6e87/ttt-x-5.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 8,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-minimax-e51c6e87",
+      "seed": 6,
+      "log": "ttt-x-vs-minimax-e51c6e87/ttt-x-6.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 8,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-minimax-e51c6e87",
+      "seed": 7,
+      "log": "ttt-x-vs-minimax-e51c6e87/ttt-x-7.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 6,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-minimax-e51c6e87",
+      "seed": 8,
+      "log": "ttt-x-vs-minimax-e51c6e87/ttt-x-8.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 8,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-minimax-e51c6e87",
+      "seed": 9,
+      "log": "ttt-x-vs-minimax-e51c6e87/ttt-x-9.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 8,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-minimax-e51c6e87",
+      "seed": 10,
+      "log": "ttt-x-vs-minimax-e51c6e87/ttt-x-10.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 6,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-minimax-f8c90010",
+      "seed": 1,
+      "log": "ttt-o-vs-minimax-f8c90010/ttt-o-1.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 5,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-minimax-f8c90010",
+      "seed": 2,
+      "log": "ttt-o-vs-minimax-f8c90010/ttt-o-2.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-minimax-f8c90010",
+      "seed": 3,
+      "log": "ttt-o-vs-minimax-f8c90010/ttt-o-3.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 5,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-minimax-f8c90010",
+      "seed": 4,
+      "log": "ttt-o-vs-minimax-f8c90010/ttt-o-4.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-minimax-f8c90010",
+      "seed": 5,
+      "log": "ttt-o-vs-minimax-f8c90010/ttt-o-5.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 5,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-minimax-f8c90010",
+      "seed": 6,
+      "log": "ttt-o-vs-minimax-f8c90010/ttt-o-6.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-minimax-f8c90010",
+      "seed": 7,
+      "log": "ttt-o-vs-minimax-f8c90010/ttt-o-7.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 5,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-minimax-f8c90010",
+      "seed": 8,
+      "log": "ttt-o-vs-minimax-f8c90010/ttt-o-8.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-minimax-f8c90010",
+      "seed": 9,
+      "log": "ttt-o-vs-minimax-f8c90010/ttt-o-9.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 9,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-minimax-f8c90010",
+      "seed": 10,
+      "log": "ttt-o-vs-minimax-f8c90010/ttt-o-10.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 5,
+      "error": null
+    },
+    {
+      "cell": "rps-vs-biased-375e46b3",
+      "seed": 1,
+      "log": "rps-vs-biased-375e46b3/rps-1.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 18,
+      "error": null
+    },
+    {
+      "cell": "rps-vs-biased-375e46b3",
+      "seed": 2,
+      "log": "rps-vs-biased-375e46b3/rps-2.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 18,
+      "error": null
+    },
+    {
+      "cell": "rps-vs-biased-375e46b3",
+      "seed": 3,
+      "log": "rps-vs-biased-375e46b3/rps-3.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 18,
+      "error": null
+    },
+    {
+      "cell": "rps-vs-biased-375e46b3",
+      "seed": 4,
+      "log": "rps-vs-biased-375e46b3/rps-4.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 18,
+      "error": null
+    },
+    {
+      "cell": "rps-vs-biased-375e46b3",
+      "seed": 5,
+      "log": "rps-vs-biased-375e46b3/rps-5.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 18,
+      "error": null
+    },
+    {
+      "cell": "rps-vs-biased-375e46b3",
+      "seed": 6,
+      "log": "rps-vs-biased-375e46b3/rps-6.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 18,
+      "error": null
+    },
+    {
+      "cell": "rps-vs-biased-375e46b3",
+      "seed": 7,
+      "log": "rps-vs-biased-375e46b3/rps-7.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 18,
+      "error": null
+    },
+    {
+      "cell": "rps-vs-biased-375e46b3",
+      "seed": 8,
+      "log": "rps-vs-biased-375e46b3/rps-8.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 18,
+      "error": null
+    },
+    {
+      "cell": "rps-vs-biased-375e46b3",
+      "seed": 9,
+      "log": "rps-vs-biased-375e46b3/rps-9.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 18,
+      "error": null
+    },
+    {
+      "cell": "rps-vs-biased-375e46b3",
+      "seed": 10,
+      "log": "rps-vs-biased-375e46b3/rps-10.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 18,
+      "error": null
+    },
+    {
+      "cell": "treasure-f64bc3e2",
+      "seed": 1,
+      "log": "treasure-f64bc3e2/treasure-1.jsonl",
+      "state": "done",
+      "reason": "step_limit",
+      "cost_usd": 0.0,
+      "steps": 20,
+      "error": null,
+      "problem": {
+        "code": "limit.steps",
+        "what": "the run reached limits.max_steps (20)",
+        "fix": "raise limits.max_steps",
+        "docs": "https://agentplay.itejas.dev/troubleshooting/#limit.steps"
+      }
+    },
+    {
+      "cell": "treasure-f64bc3e2",
+      "seed": 2,
+      "log": "treasure-f64bc3e2/treasure-2.jsonl",
+      "state": "done",
+      "reason": "step_limit",
+      "cost_usd": 0.0,
+      "steps": 20,
+      "error": null,
+      "problem": {
+        "code": "limit.steps",
+        "what": "the run reached limits.max_steps (20)",
+        "fix": "raise limits.max_steps",
+        "docs": "https://agentplay.itejas.dev/troubleshooting/#limit.steps"
+      }
+    },
+    {
+      "cell": "treasure-f64bc3e2",
+      "seed": 3,
+      "log": "treasure-f64bc3e2/treasure-3.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 1,
+      "error": null
+    },
+    {
+      "cell": "treasure-f64bc3e2",
+      "seed": 4,
+      "log": "treasure-f64bc3e2/treasure-4.jsonl",
+      "state": "done",
+      "reason": "step_limit",
+      "cost_usd": 0.0,
+      "steps": 20,
+      "error": null,
+      "problem": {
+        "code": "limit.steps",
+        "what": "the run reached limits.max_steps (20)",
+        "fix": "raise limits.max_steps",
+        "docs": "https://agentplay.itejas.dev/troubleshooting/#limit.steps"
+      }
+    },
+    {
+      "cell": "treasure-f64bc3e2",
+      "seed": 5,
+      "log": "treasure-f64bc3e2/treasure-5.jsonl",
+      "state": "done",
+      "reason": "step_limit",
+      "cost_usd": 0.0,
+      "steps": 20,
+      "error": null,
+      "problem": {
+        "code": "limit.steps",
+        "what": "the run reached limits.max_steps (20)",
+        "fix": "raise limits.max_steps",
+        "docs": "https://agentplay.itejas.dev/troubleshooting/#limit.steps"
+      }
+    },
+    {
+      "cell": "treasure-f64bc3e2",
+      "seed": 6,
+      "log": "treasure-f64bc3e2/treasure-6.jsonl",
+      "state": "done",
+      "reason": "step_limit",
+      "cost_usd": 0.0,
+      "steps": 20,
+      "error": null,
+      "problem": {
+        "code": "limit.steps",
+        "what": "the run reached limits.max_steps (20)",
+        "fix": "raise limits.max_steps",
+        "docs": "https://agentplay.itejas.dev/troubleshooting/#limit.steps"
+      }
+    },
+    {
+      "cell": "treasure-f64bc3e2",
+      "seed": 7,
+      "log": "treasure-f64bc3e2/treasure-7.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 3,
+      "error": null
+    },
+    {
+      "cell": "treasure-f64bc3e2",
+      "seed": 8,
+      "log": "treasure-f64bc3e2/treasure-8.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 1,
+      "error": null
+    },
+    {
+      "cell": "treasure-f64bc3e2",
+      "seed": 9,
+      "log": "treasure-f64bc3e2/treasure-9.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 16,
+      "error": null
+    },
+    {
+      "cell": "treasure-f64bc3e2",
+      "seed": 10,
+      "log": "treasure-f64bc3e2/treasure-10.jsonl",
+      "state": "done",
+      "reason": "step_limit",
+      "cost_usd": 0.0,
+      "steps": 20,
+      "error": null,
+      "problem": {
+        "code": "limit.steps",
+        "what": "the run reached limits.max_steps (20)",
+        "fix": "raise limits.max_steps",
+        "docs": "https://agentplay.itejas.dev/troubleshooting/#limit.steps"
+      }
+    },
+    {
+      "cell": "guess-2bf10516",
+      "seed": 1,
+      "log": "guess-2bf10516/guess-1.jsonl",
+      "state": "done",
+      "reason": "forfeit",
+      "cost_usd": 0.0,
+      "steps": 3,
+      "error": null,
+      "problem": {
+        "code": "agent.format",
+        "what": "player sent 3 rejected moves in a row; most often (3 times): random agent needs a non-empty list of actions",
+        "fix": "add wrap: [format_hints] to the agent, set json_mode: true, or raise limits.max_illegal (now 3)",
+        "docs": "https://agentplay.itejas.dev/troubleshooting/#agent.format",
+        "where": {
+          "agent": "player",
+          "step": 3
+        }
+      }
+    },
+    {
+      "cell": "guess-2bf10516",
+      "seed": 2,
+      "log": "guess-2bf10516/guess-2.jsonl",
+      "state": "done",
+      "reason": "forfeit",
+      "cost_usd": 0.0,
+      "steps": 3,
+      "error": null,
+      "problem": {
+        "code": "agent.format",
+        "what": "player sent 3 rejected moves in a row; most often (3 times): random agent needs a non-empty list of actions",
+        "fix": "add wrap: [format_hints] to the agent, set json_mode: true, or raise limits.max_illegal (now 3)",
+        "docs": "https://agentplay.itejas.dev/troubleshooting/#agent.format",
+        "where": {
+          "agent": "player",
+          "step": 3
+        }
+      }
+    },
+    {
+      "cell": "guess-2bf10516",
+      "seed": 3,
+      "log": "guess-2bf10516/guess-3.jsonl",
+      "state": "done",
+      "reason": "forfeit",
+      "cost_usd": 0.0,
+      "steps": 3,
+      "error": null,
+      "problem": {
+        "code": "agent.format",
+        "what": "player sent 3 rejected moves in a row; most often (3 times): random agent needs a non-empty list of actions",
+        "fix": "add wrap: [format_hints] to the agent, set json_mode: true, or raise limits.max_illegal (now 3)",
+        "docs": "https://agentplay.itejas.dev/troubleshooting/#agent.format",
+        "where": {
+          "agent": "player",
+          "step": 3
+        }
+      }
+    },
+    {
+      "cell": "guess-2bf10516",
+      "seed": 4,
+      "log": "guess-2bf10516/guess-4.jsonl",
+      "state": "done",
+      "reason": "forfeit",
+      "cost_usd": 0.0,
+      "steps": 3,
+      "error": null,
+      "problem": {
+        "code": "agent.format",
+        "what": "player sent 3 rejected moves in a row; most often (3 times): random agent needs a non-empty list of actions",
+        "fix": "add wrap: [format_hints] to the agent, set json_mode: true, or raise limits.max_illegal (now 3)",
+        "docs": "https://agentplay.itejas.dev/troubleshooting/#agent.format",
+        "where": {
+          "agent": "player",
+          "step": 3
+        }
+      }
+    },
+    {
+      "cell": "guess-2bf10516",
+      "seed": 5,
+      "log": "guess-2bf10516/guess-5.jsonl",
+      "state": "done",
+      "reason": "forfeit",
+      "cost_usd": 0.0,
+      "steps": 3,
+      "error": null,
+      "problem": {
+        "code": "agent.format",
+        "what": "player sent 3 rejected moves in a row; most often (3 times): random agent needs a non-empty list of actions",
+        "fix": "add wrap: [format_hints] to the agent, set json_mode: true, or raise limits.max_illegal (now 3)",
+        "docs": "https://agentplay.itejas.dev/troubleshooting/#agent.format",
+        "where": {
+          "agent": "player",
+          "step": 3
+        }
+      }
+    },
+    {
+      "cell": "guess-2bf10516",
+      "seed": 6,
+      "log": "guess-2bf10516/guess-6.jsonl",
+      "state": "done",
+      "reason": "forfeit",
+      "cost_usd": 0.0,
+      "steps": 3,
+      "error": null,
+      "problem": {
+        "code": "agent.format",
+        "what": "player sent 3 rejected moves in a row; most often (3 times): random agent needs a non-empty list of actions",
+        "fix": "add wrap: [format_hints] to the agent, set json_mode: true, or raise limits.max_illegal (now 3)",
+        "docs": "https://agentplay.itejas.dev/troubleshooting/#agent.format",
+        "where": {
+          "agent": "player",
+          "step": 3
+        }
+      }
+    },
+    {
+      "cell": "guess-2bf10516",
+      "seed": 7,
+      "log": "guess-2bf10516/guess-7.jsonl",
+      "state": "done",
+      "reason": "forfeit",
+      "cost_usd": 0.0,
+      "steps": 3,
+      "error": null,
+      "problem": {
+        "code": "agent.format",
+        "what": "player sent 3 rejected moves in a row; most often (3 times): random agent needs a non-empty list of actions",
+        "fix": "add wrap: [format_hints] to the agent, set json_mode: true, or raise limits.max_illegal (now 3)",
+        "docs": "https://agentplay.itejas.dev/troubleshooting/#agent.format",
+        "where": {
+          "agent": "player",
+          "step": 3
+        }
+      }
+    },
+    {
+      "cell": "guess-2bf10516",
+      "seed": 8,
+      "log": "guess-2bf10516/guess-8.jsonl",
+      "state": "done",
+      "reason": "forfeit",
+      "cost_usd": 0.0,
+      "steps": 3,
+      "error": null,
+      "problem": {
+        "code": "agent.format",
+        "what": "player sent 3 rejected moves in a row; most often (3 times): random agent needs a non-empty list of actions",
+        "fix": "add wrap: [format_hints] to the agent, set json_mode: true, or raise limits.max_illegal (now 3)",
+        "docs": "https://agentplay.itejas.dev/troubleshooting/#agent.format",
+        "where": {
+          "agent": "player",
+          "step": 3
+        }
+      }
+    },
+    {
+      "cell": "guess-2bf10516",
+      "seed": 9,
+      "log": "guess-2bf10516/guess-9.jsonl",
+      "state": "done",
+      "reason": "forfeit",
+      "cost_usd": 0.0,
+      "steps": 3,
+      "error": null,
+      "problem": {
+        "code": "agent.format",
+        "what": "player sent 3 rejected moves in a row; most often (3 times): random agent needs a non-empty list of actions",
+        "fix": "add wrap: [format_hints] to the agent, set json_mode: true, or raise limits.max_illegal (now 3)",
+        "docs": "https://agentplay.itejas.dev/troubleshooting/#agent.format",
+        "where": {
+          "agent": "player",
+          "step": 3
+        }
+      }
+    },
+    {
+      "cell": "guess-2bf10516",
+      "seed": 10,
+      "log": "guess-2bf10516/guess-10.jsonl",
+      "state": "done",
+      "reason": "forfeit",
+      "cost_usd": 0.0,
+      "steps": 3,
+      "error": null,
+      "problem": {
+        "code": "agent.format",
+        "what": "player sent 3 rejected moves in a row; most often (3 times): random agent needs a non-empty list of actions",
+        "fix": "add wrap: [format_hints] to the agent, set json_mode: true, or raise limits.max_illegal (now 3)",
+        "docs": "https://agentplay.itejas.dev/troubleshooting/#agent.format",
+        "where": {
+          "agent": "player",
+          "step": 3
+        }
+      }
+    },
+    {
+      "cell": "negotiation-301c4b76",
+      "seed": 1,
+      "log": "negotiation-301c4b76/negotiation-1.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 4,
+      "error": null
+    },
+    {
+      "cell": "negotiation-301c4b76",
+      "seed": 2,
+      "log": "negotiation-301c4b76/negotiation-2.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 8,
+      "error": null
+    },
+    {
+      "cell": "negotiation-301c4b76",
+      "seed": 3,
+      "log": "negotiation-301c4b76/negotiation-3.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 6,
+      "error": null
+    },
+    {
+      "cell": "negotiation-301c4b76",
+      "seed": 4,
+      "log": "negotiation-301c4b76/negotiation-4.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 2,
+      "error": null
+    },
+    {
+      "cell": "negotiation-301c4b76",
+      "seed": 5,
+      "log": "negotiation-301c4b76/negotiation-5.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 6,
+      "error": null
+    },
+    {
+      "cell": "negotiation-301c4b76",
+      "seed": 6,
+      "log": "negotiation-301c4b76/negotiation-6.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 2,
+      "error": null
+    },
+    {
+      "cell": "negotiation-301c4b76",
+      "seed": 7,
+      "log": "negotiation-301c4b76/negotiation-7.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 2,
+      "error": null
+    },
+    {
+      "cell": "negotiation-301c4b76",
+      "seed": 8,
+      "log": "negotiation-301c4b76/negotiation-8.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 2,
+      "error": null
+    },
+    {
+      "cell": "negotiation-301c4b76",
+      "seed": 9,
+      "log": "negotiation-301c4b76/negotiation-9.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 2,
+      "error": null
+    },
+    {
+      "cell": "negotiation-301c4b76",
+      "seed": 10,
+      "log": "negotiation-301c4b76/negotiation-10.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 5,
+      "error": null
+    },
+    {
+      "cell": "sandbox-hello-12140151",
+      "seed": 1,
+      "log": "sandbox-hello-12140151/sandbox-hello-1.jsonl",
+      "state": "done",
+      "reason": "forfeit",
+      "cost_usd": 0.0,
+      "steps": 3,
+      "error": null,
+      "problem": {
+        "code": "agent.format",
+        "what": "agent sent 3 rejected moves in a row; most often (3 times): random agent needs a non-empty list of actions",
+        "fix": "add wrap: [format_hints] to the agent, set json_mode: true, or raise limits.max_illegal (now 3)",
+        "docs": "https://agentplay.itejas.dev/troubleshooting/#agent.format",
+        "where": {
+          "agent": "agent",
+          "step": 3
+        }
+      }
+    },
+    {
+      "cell": "sandbox-hello-12140151",
+      "seed": 2,
+      "log": "sandbox-hello-12140151/sandbox-hello-2.jsonl",
+      "state": "done",
+      "reason": "forfeit",
+      "cost_usd": 0.0,
+      "steps": 3,
+      "error": null,
+      "problem": {
+        "code": "agent.format",
+        "what": "agent sent 3 rejected moves in a row; most often (3 times): random agent needs a non-empty list of actions",
+        "fix": "add wrap: [format_hints] to the agent, set json_mode: true, or raise limits.max_illegal (now 3)",
+        "docs": "https://agentplay.itejas.dev/troubleshooting/#agent.format",
+        "where": {
+          "agent": "agent",
+          "step": 3
+        }
+      }
+    },
+    {
+      "cell": "sandbox-hello-12140151",
+      "seed": 3,
+      "log": "sandbox-hello-12140151/sandbox-hello-3.jsonl",
+      "state": "done",
+      "reason": "forfeit",
+      "cost_usd": 0.0,
+      "steps": 3,
+      "error": null,
+      "problem": {
+        "code": "agent.format",
+        "what": "agent sent 3 rejected moves in a row; most often (3 times): random agent needs a non-empty list of actions",
+        "fix": "add wrap: [format_hints] to the agent, set json_mode: true, or raise limits.max_illegal (now 3)",
+        "docs": "https://agentplay.itejas.dev/troubleshooting/#agent.format",
+        "where": {
+          "agent": "agent",
+          "step": 3
+        }
+      }
+    }
+  ],
+  "model_revisions": []
+}

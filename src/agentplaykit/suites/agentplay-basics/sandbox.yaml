@@ -1,0 +1,14 @@
+agentplay: 1
+name: sandbox-hello
+description: A real task in a locked-down container; needs Docker or Podman.
+world:
+  use: sandbox
+  config:
+    task: "Create a file hello.txt in /work that contains exactly the word hello."
+    image: python:3.12-slim
+    checks:
+      - {name: file exists, run: "test -f /work/hello.txt"}
+      - {name: says hello, run: "test \"$(cat /work/hello.txt)\" = hello"}
+agents:
+  - {id: agent, use: scripted/random}
+limits: {max_steps: 20, max_illegal: 3, max_cost_usd: 0.25}

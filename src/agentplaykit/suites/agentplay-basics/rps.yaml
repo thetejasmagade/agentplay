@@ -1,0 +1,8 @@
+agentplay: 1
+name: rps
+description: Nine rounds of rock-paper-scissors against an opponent with a habit.
+world: {use: rps, config: {rounds: 9}}
+agents:
+  - {id: a, use: scripted/random}
+  - {id: b, use: scripted/biased, config: {favourite: rock, p: 0.6}}
+limits: {max_steps: 40, max_illegal: 3, max_cost_usd: 0.25}

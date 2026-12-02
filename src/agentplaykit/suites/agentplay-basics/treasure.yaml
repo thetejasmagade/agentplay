@@ -1,0 +1,9 @@
+agentplay: 1
+name: treasure
+description: Find the treasure on a 4x4 grid within 8 moves, guided by the distance to it.
+world: {use: treasure_world.py, config: {size: 4}}
+agents:
+  - {id: seeker, use: scripted/random}
+evaluators:
+  - {use: treasure_checker.py, config: {within: 8}}
+limits: {max_steps: 20, max_illegal: 3, max_cost_usd: 0.25}

@@ -1,0 +1,20 @@
+{
+  "log": "benchmarks/agentplay-basics-1.0.0/scripted-random/guess-2bf10516/guess-8.jsonl",
+  "results": [
+    {
+      "name": "outcome",
+      "passed": false,
+      "score": 0.0,
+      "details": {
+        "reason": "forfeit",
+        "winners": [],
+        "scores": {
+          "player": 0.0
+        }
+      },
+      "evidence": [
+        11
+      ]
+    }
+  ]
+}

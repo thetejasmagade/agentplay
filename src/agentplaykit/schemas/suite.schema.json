@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentplay.itejas.dev/schemas/suite.schema.json",
+  "title": "AgentPlay benchmark suite (SPEC-020)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "suite",
+    "version",
+    "description",
+    "tasks"
+  ],
+  "properties": {
+    "agentplay": {
+      "const": 1
+    },
+    "suite": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*$",
+      "maxLength": 64
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tasks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/task"
+      }
+    }
+  },
+  "$defs": {
+    "agent": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "object",
+          "required": [
+            "use"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "use": {
+              "type": "string",
+              "minLength": 1
+            },
+            "config": {
+              "type": "object"
+            },
+            "wrap": {
+              "type": "array"
+            }
+          }
+        }
+      ]
+    },
+    "anchor": {
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "$ref": "#/$defs/agent"
+        }
+      ]
+    },
+    "task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "scenario",
+        "role",
+        "seeds",
+        "metric",
+        "baseline",
+        "reference"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "maxLength": 64
+        },
+        "scenario": {
+          "type": "string",
+          "minLength": 1
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1
+        },
+        "opponents": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/agent"
+          }
+        },
+        "seeds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "metric": {
+          "type": "string",
+          "pattern": "^(win_rate|pass_rate|evaluator:[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+)$"
+        },
+        "baseline": {
+          "$ref": "#/$defs/anchor"
+        },
+        "reference": {
+          "$ref": "#/$defs/anchor"
+        },
+        "weight": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "requires": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "docker",
+              "gpu"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

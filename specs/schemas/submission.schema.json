@@ -1,0 +1,297 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentplay.itejas.dev/schemas/submission.schema.json",
+  "title": "AgentPlay benchmark submission (SPEC-020)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "submission_version",
+    "suite",
+    "agent",
+    "created",
+    "versions",
+    "bootstrap",
+    "tasks",
+    "partial",
+    "skipped",
+    "score",
+    "cost_usd",
+    "tokens"
+  ],
+  "properties": {
+    "submission_version": {
+      "const": 1
+    },
+    "suite": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version",
+        "sha256"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "agent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "spec",
+        "model_revisions"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_.-]*$"
+        },
+        "spec": {
+          "type": "object"
+        },
+        "model_revisions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "created": {
+      "type": "string"
+    },
+    "versions": {
+      "type": "object"
+    },
+    "bootstrap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "samples",
+        "seed",
+        "confidence"
+      ],
+      "properties": {
+        "samples": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "seed": {
+          "type": "integer"
+        },
+        "confidence": {
+          "type": "number"
+        }
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/task"
+      }
+    },
+    "partial": {
+      "type": "boolean"
+    },
+    "skipped": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "task",
+          "reason"
+        ],
+        "properties": {
+          "task": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "score": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/interval"
+        }
+      ]
+    },
+    "cost_usd": {
+      "type": "number",
+      "minimum": 0
+    },
+    "tokens": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "$defs": {
+    "interval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "low",
+        "high"
+      ],
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "low": {
+          "type": "number"
+        },
+        "high": {
+          "type": "number"
+        }
+      }
+    },
+    "anchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "from"
+      ],
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "from": {
+          "type": "string"
+        }
+      }
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "seed",
+        "log",
+        "log_sha256",
+        "eval_sha256",
+        "value",
+        "reason"
+      ],
+      "properties": {
+        "seed": {
+          "type": "integer"
+        },
+        "log": {
+          "type": "string"
+        },
+        "log_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "eval_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          ]
+        },
+        "value": {
+          "type": "number"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "role",
+        "metric",
+        "weight",
+        "baseline",
+        "reference",
+        "state",
+        "raw",
+        "normalised",
+        "runs"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "metric": {
+          "type": "string"
+        },
+        "weight": {
+          "type": "number"
+        },
+        "baseline": {
+          "$ref": "#/$defs/anchor"
+        },
+        "reference": {
+          "$ref": "#/$defs/anchor"
+        },
+        "state": {
+          "enum": [
+            "scored",
+            "skipped"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "raw": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/interval"
+            }
+          ]
+        },
+        "normalised": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/interval"
+            }
+          ]
+        },
+        "runs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/run"
+          }
+        }
+      }
+    }
+  }
+}

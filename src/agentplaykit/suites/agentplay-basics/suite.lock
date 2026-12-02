@@ -1,0 +1,125 @@
+{
+  "agentplaykit": "0.12.0",
+  "anchors": {
+    "guess": {
+      "baseline": {
+        "from": "fixed",
+        "value": 0.0
+      },
+      "reference": {
+        "from": "basics_agents.py:Bisect",
+        "value": 0.177381
+      }
+    },
+    "negotiation": {
+      "baseline": {
+        "from": "scripted/random",
+        "value": 0.39
+      },
+      "reference": {
+        "from": "basics_agents.py:Negotiator",
+        "value": 0.65
+      }
+    },
+    "rps-vs-biased": {
+      "baseline": {
+        "from": "scripted/random",
+        "value": 0.1
+      },
+      "reference": {
+        "from": "scripted/biased {\"config\":{\"favourite\":\"paper\",\"p\":1.0}}",
+        "value": 0.9
+      }
+    },
+    "sandbox-hello": {
+      "baseline": {
+        "from": "fixed",
+        "value": 0.0
+      },
+      "reference": {
+        "from": "fixed",
+        "value": 1.0
+      }
+    },
+    "treasure": {
+      "baseline": {
+        "from": "scripted/random",
+        "value": 0.3
+      },
+      "reference": {
+        "from": "fixed",
+        "value": 1.0
+      }
+    },
+    "ttt-o-vs-minimax": {
+      "baseline": {
+        "from": "scripted/random",
+        "value": 0.0
+      },
+      "reference": {
+        "from": "scripted/minimax",
+        "value": 0.5
+      }
+    },
+    "ttt-o-vs-random": {
+      "baseline": {
+        "from": "scripted/random",
+        "value": 0.4
+      },
+      "reference": {
+        "from": "scripted/minimax",
+        "value": 1.0
+      }
+    },
+    "ttt-x-vs-minimax": {
+      "baseline": {
+        "from": "scripted/random",
+        "value": 0.0
+      },
+      "reference": {
+        "from": "scripted/minimax",
+        "value": 0.5
+      }
+    },
+    "ttt-x-vs-random": {
+      "baseline": {
+        "from": "scripted/random",
+        "value": 0.6
+      },
+      "reference": {
+        "from": "scripted/minimax",
+        "value": 1.0
+      }
+    }
+  },
+  "files": {
+    "basics_agents.py": "3de491137cf0c15635e56bdc3fa0fa3d2084cce3e9237dfdf84ff2e2e2e765dd",
+    "guess.yaml": "5b6555bd5447508f8c492d99e705acdd548cc44c019ecc53d81675c2645578a1",
+    "guess_world.py": "1c1665df8117067f271c8d683398a8209937d87fb4680c145bc661e2fd900158",
+    "negotiation.yaml": "e4b87848e080973284a08aac52813b63892e45c77a51617022d905706a163225",
+    "negotiation_world.py": "1ae369e9396c22c489627a37b01da984fabac64680dc1285f6282abe8d2bda36",
+    "rps.yaml": "dec686fbe15c6d48fb53f1e57255a46c479dabbb1f8707196be9603e0136331f",
+    "sandbox.yaml": "96714950e3a976a7a481ff9a43e0749ac8d46db7a809f177ccc3e28bc84fd600",
+    "suite.yaml": "aba63c129a238254e79dc6648b0f6c56355ad75db4587c2f9434aa409a63abac",
+    "treasure.yaml": "14168e4b18f4da21a5f1ddbe6efba62c2d33f3613a8640e90df7a9f349aa4f80",
+    "treasure_checker.py": "04af297509e560c8574f68dffc642854cc811c0c0712da4962418c45095087fd",
+    "treasure_world.py": "e5dbce4700d7e676b5c2f2413c861fee541def255a37fac8427cfa428e41760f",
+    "ttt-o.yaml": "7b793206389dbe6b8b34599061a6013626251e64088736ba7d3a69331f9e5ab0",
+    "ttt-x.yaml": "46260fe00022ee37e274bf264318d577229d93b7bd71695d9a4d62be0bb8d40a"
+  },
+  "lock_version": 1,
+  "sha256": "92a15cf692f297fbe25754855599ecc8e734c56a6920f7a3c9066224e950103f",
+  "suite": "agentplay-basics",
+  "version": "1.0.0",
+  "worlds": {
+    "guess": "guess 1",
+    "negotiation": "negotiation 1",
+    "rps-vs-biased": "rps 1",
+    "sandbox-hello": "sandbox 1",
+    "treasure": "treasure 1",
+    "ttt-o-vs-minimax": "tic-tac-toe 1",
+    "ttt-o-vs-random": "tic-tac-toe 1",
+    "ttt-x-vs-minimax": "tic-tac-toe 1",
+    "ttt-x-vs-random": "tic-tac-toe 1"
+  }
+}

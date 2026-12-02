@@ -1,0 +1,23 @@
+{
+  "log": "benchmarks/agentplay-basics-1.0.0/reference/negotiation-cdc593be/negotiation-5.jsonl",
+  "results": [
+    {
+      "name": "outcome",
+      "passed": false,
+      "score": 0.4,
+      "details": {
+        "reason": "finished",
+        "winners": [
+          "b"
+        ],
+        "scores": {
+          "a": 0.4,
+          "b": 0.8
+        }
+      },
+      "evidence": [
+        46
+      ]
+    }
+  ]
+}

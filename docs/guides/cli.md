@@ -10,6 +10,10 @@
 | `agentplaykit play arena.yaml` | Play a tournament (a scenario with `tournament:`), then write the report |
 | `agentplaykit report runs/` | Compare agents across logs, summaries or folders: leaderboard, ratings, costs |
 | `agentplaykit experiment plan\|run\|status ...` | Plan, run (`--workers N`, `--fresh`, `--stop-on-error`) or check on an experiment file |
+| `agentplaykit bench run <suite> --agent <agent>` | Score an agent on a benchmark suite (`--name`, `--workers N`, `--budget USD`, `--out DIR`); see [Benchmarks](benchmarks.md) |
+| `agentplaykit bench verify <submission>` | Recompute a submission's scores from its logs; exits 1 on any difference |
+| `agentplaykit bench board <submissions...> --out DIR` | Build a leaderboard page (`board.html`, `board.json`, replays) |
+| `agentplaykit bench lock <suite>` | Hash a suite and measure its baseline and reference agents into `suite.lock` |
 | `agentplaykit sandbox prune` | Remove leftover sandbox containers (only AgentPlay's) |
 | `agentplaykit check s.yaml` | Report every problem in a scenario without running or importing code |
 | `agentplaykit env list` | List available worlds |

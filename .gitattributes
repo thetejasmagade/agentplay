@@ -1,0 +1,3 @@
+# Shipped benchmark submissions record each log's sha256 (SPEC-020 BEN-008): keep the bytes
+# exactly as written, with no line-ending conversion on Windows checkouts.
+benchmarks/** -text

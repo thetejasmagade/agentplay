@@ -1,0 +1,21 @@
+{
+  "log": "benchmarks/agentplay-basics-1.0.0/reference/ttt-x-vs-minimax-3a06ff98/ttt-x-3.jsonl",
+  "results": [
+    {
+      "name": "outcome",
+      "passed": false,
+      "score": 0.5,
+      "details": {
+        "reason": "finished",
+        "winners": [],
+        "scores": {
+          "x": 0.5,
+          "o": 0.5
+        }
+      },
+      "evidence": [
+        46
+      ]
+    }
+  ]
+}

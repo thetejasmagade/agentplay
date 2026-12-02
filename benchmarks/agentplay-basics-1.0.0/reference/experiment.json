@@ -1,0 +1,1103 @@
+{
+  "manifest_version": 1,
+  "experiment": "agentplay-basics-1.0.0",
+  "file": "agentplay-basics/suite.yaml",
+  "file_sha256": "92a15cf692f297fbe25754855599ecc8e734c56a6920f7a3c9066224e950103f",
+  "versions": {
+    "agentplaykit": "0.12.0",
+    "python": "3.13.18",
+    "platform": "linux"
+  },
+  "vary": {},
+  "max_total_cost_usd": null,
+  "cells": [
+    {
+      "id": "ttt-x-vs-random-d604c4cf",
+      "label": "ttt-x-vs-random",
+      "scenario": "ttt-x.yaml",
+      "scenario_sha256": "d604c4cfeec24734f91fd52b9ee46e2d286d85b653df39cdf2eef784ef116511",
+      "vary": {},
+      "seating": null,
+      "agents": [
+        {
+          "id": "x",
+          "use": "basics_agents.py:Reference"
+        },
+        {
+          "id": "o",
+          "use": "scripted/random"
+        }
+      ],
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    {
+      "id": "ttt-o-vs-random-d1120d92",
+      "label": "ttt-o-vs-random",
+      "scenario": "ttt-o.yaml",
+      "scenario_sha256": "d1120d92a31b94807819686aadf5a463fde96b0490e06d9a95eb62c16eb93fed",
+      "vary": {},
+      "seating": null,
+      "agents": [
+        {
+          "id": "x",
+          "use": "scripted/random"
+        },
+        {
+          "id": "o",
+          "use": "basics_agents.py:Reference"
+        }
+      ],
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    {
+      "id": "ttt-x-vs-minimax-3a06ff98",
+      "label": "ttt-x-vs-minimax",
+      "scenario": "ttt-x.yaml",
+      "scenario_sha256": "3a06ff98480fb56b218eed99d3b8eccd23024cf2b23cf0c62a79842a6c7a93e8",
+      "vary": {},
+      "seating": null,
+      "agents": [
+        {
+          "id": "x",
+          "use": "basics_agents.py:Reference"
+        },
+        {
+          "id": "o",
+          "use": "scripted/minimax"
+        }
+      ],
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    {
+      "id": "ttt-o-vs-minimax-a06b6092",
+      "label": "ttt-o-vs-minimax",
+      "scenario": "ttt-o.yaml",
+      "scenario_sha256": "a06b6092c89f7e0ae0408c8e1d504231748db79c899289d00c8d1c503d74e0d2",
+      "vary": {},
+      "seating": null,
+      "agents": [
+        {
+          "id": "x",
+          "use": "scripted/minimax"
+        },
+        {
+          "id": "o",
+          "use": "basics_agents.py:Reference"
+        }
+      ],
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    {
+      "id": "rps-vs-biased-72ca890c",
+      "label": "rps-vs-biased",
+      "scenario": "rps.yaml",
+      "scenario_sha256": "72ca890c02aad35be2d5e9182798b685cb9fb6b527271cbbdc1a5e4e1cb3bb36",
+      "vary": {},
+      "seating": null,
+      "agents": [
+        {
+          "id": "a",
+          "use": "basics_agents.py:Reference"
+        },
+        {
+          "id": "b",
+          "use": "scripted/biased",
+          "config": {
+            "favourite": "rock",
+            "p": 0.6
+          }
+        }
+      ],
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    {
+      "id": "treasure-22f6cf2d",
+      "label": "treasure",
+      "scenario": "treasure.yaml",
+      "scenario_sha256": "22f6cf2d15d9a691a90839440c42802f5c61456ec7fb59678b8dcf4692930a0c",
+      "vary": {},
+      "seating": null,
+      "agents": [
+        {
+          "id": "seeker",
+          "use": "basics_agents.py:Reference"
+        }
+      ],
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    {
+      "id": "guess-0b891e15",
+      "label": "guess",
+      "scenario": "guess.yaml",
+      "scenario_sha256": "0b891e15a3016163bedbbb988914fd3b83390efee6c8ad2f6456c6305a2b9065",
+      "vary": {},
+      "seating": null,
+      "agents": [
+        {
+          "id": "player",
+          "use": "basics_agents.py:Reference"
+        }
+      ],
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    {
+      "id": "negotiation-cdc593be",
+      "label": "negotiation",
+      "scenario": "negotiation.yaml",
+      "scenario_sha256": "cdc593be2dd185a8007c3a758d59be0e58e39f023d49ed7ca5d1b079e5ff2caa",
+      "vary": {},
+      "seating": null,
+      "agents": [
+        {
+          "id": "a",
+          "use": "basics_agents.py:Reference"
+        },
+        {
+          "id": "b",
+          "use": "basics_agents.py:Negotiator"
+        }
+      ],
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    {
+      "id": "sandbox-hello-5f1590a5",
+      "label": "sandbox-hello",
+      "scenario": "sandbox.yaml",
+      "scenario_sha256": "5f1590a573d0e0e879433eb63649891969b9b551fca82e153a5f7e2c86024bfb",
+      "vary": {},
+      "seating": null,
+      "agents": [
+        {
+          "id": "agent",
+          "use": "basics_agents.py:Reference"
+        }
+      ],
+      "seeds": [
+        1,
+        2,
+        3
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "cell": "ttt-x-vs-random-d604c4cf",
+      "seed": 1,
+      "log": "ttt-x-vs-random-d604c4cf/ttt-x-1.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 5,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-random-d604c4cf",
+      "seed": 2,
+      "log": "ttt-x-vs-random-d604c4cf/ttt-x-2.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-random-d604c4cf",
+      "seed": 3,
+      "log": "ttt-x-vs-random-d604c4cf/ttt-x-3.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 5,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-random-d604c4cf",
+      "seed": 4,
+      "log": "ttt-x-vs-random-d604c4cf/ttt-x-4.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-random-d604c4cf",
+      "seed": 5,
+      "log": "ttt-x-vs-random-d604c4cf/ttt-x-5.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 5,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-random-d604c4cf",
+      "seed": 6,
+      "log": "ttt-x-vs-random-d604c4cf/ttt-x-6.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-random-d604c4cf",
+      "seed": 7,
+      "log": "ttt-x-vs-random-d604c4cf/ttt-x-7.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 5,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-random-d604c4cf",
+      "seed": 8,
+      "log": "ttt-x-vs-random-d604c4cf/ttt-x-8.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-random-d604c4cf",
+      "seed": 9,
+      "log": "ttt-x-vs-random-d604c4cf/ttt-x-9.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 9,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-random-d604c4cf",
+      "seed": 10,
+      "log": "ttt-x-vs-random-d604c4cf/ttt-x-10.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 5,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-random-d1120d92",
+      "seed": 1,
+      "log": "ttt-o-vs-random-d1120d92/ttt-o-1.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 6,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-random-d1120d92",
+      "seed": 2,
+      "log": "ttt-o-vs-random-d1120d92/ttt-o-2.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 8,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-random-d1120d92",
+      "seed": 3,
+      "log": "ttt-o-vs-random-d1120d92/ttt-o-3.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 8,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-random-d1120d92",
+      "seed": 4,
+      "log": "ttt-o-vs-random-d1120d92/ttt-o-4.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 8,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-random-d1120d92",
+      "seed": 5,
+      "log": "ttt-o-vs-random-d1120d92/ttt-o-5.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 8,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-random-d1120d92",
+      "seed": 6,
+      "log": "ttt-o-vs-random-d1120d92/ttt-o-6.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 8,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-random-d1120d92",
+      "seed": 7,
+      "log": "ttt-o-vs-random-d1120d92/ttt-o-7.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 6,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-random-d1120d92",
+      "seed": 8,
+      "log": "ttt-o-vs-random-d1120d92/ttt-o-8.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 8,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-random-d1120d92",
+      "seed": 9,
+      "log": "ttt-o-vs-random-d1120d92/ttt-o-9.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 8,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-random-d1120d92",
+      "seed": 10,
+      "log": "ttt-o-vs-random-d1120d92/ttt-o-10.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 6,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-minimax-3a06ff98",
+      "seed": 1,
+      "log": "ttt-x-vs-minimax-3a06ff98/ttt-x-1.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 9,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-minimax-3a06ff98",
+      "seed": 2,
+      "log": "ttt-x-vs-minimax-3a06ff98/ttt-x-2.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 9,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-minimax-3a06ff98",
+      "seed": 3,
+      "log": "ttt-x-vs-minimax-3a06ff98/ttt-x-3.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 9,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-minimax-3a06ff98",
+      "seed": 4,
+      "log": "ttt-x-vs-minimax-3a06ff98/ttt-x-4.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 9,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-minimax-3a06ff98",
+      "seed": 5,
+      "log": "ttt-x-vs-minimax-3a06ff98/ttt-x-5.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 9,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-minimax-3a06ff98",
+      "seed": 6,
+      "log": "ttt-x-vs-minimax-3a06ff98/ttt-x-6.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 9,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-minimax-3a06ff98",
+      "seed": 7,
+      "log": "ttt-x-vs-minimax-3a06ff98/ttt-x-7.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 9,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-minimax-3a06ff98",
+      "seed": 8,
+      "log": "ttt-x-vs-minimax-3a06ff98/ttt-x-8.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 9,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-minimax-3a06ff98",
+      "seed": 9,
+      "log": "ttt-x-vs-minimax-3a06ff98/ttt-x-9.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 9,
+      "error": null
+    },
+    {
+      "cell": "ttt-x-vs-minimax-3a06ff98",
+      "seed": 10,
+      "log": "ttt-x-vs-minimax-3a06ff98/ttt-x-10.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 9,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-minimax-a06b6092",
+      "seed": 1,
+      "log": "ttt-o-vs-minimax-a06b6092/ttt-o-1.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 9,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-minimax-a06b6092",
+      "seed": 2,
+      "log": "ttt-o-vs-minimax-a06b6092/ttt-o-2.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 9,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-minimax-a06b6092",
+      "seed": 3,
+      "log": "ttt-o-vs-minimax-a06b6092/ttt-o-3.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 9,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-minimax-a06b6092",
+      "seed": 4,
+      "log": "ttt-o-vs-minimax-a06b6092/ttt-o-4.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 9,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-minimax-a06b6092",
+      "seed": 5,
+      "log": "ttt-o-vs-minimax-a06b6092/ttt-o-5.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 9,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-minimax-a06b6092",
+      "seed": 6,
+      "log": "ttt-o-vs-minimax-a06b6092/ttt-o-6.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 9,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-minimax-a06b6092",
+      "seed": 7,
+      "log": "ttt-o-vs-minimax-a06b6092/ttt-o-7.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 9,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-minimax-a06b6092",
+      "seed": 8,
+      "log": "ttt-o-vs-minimax-a06b6092/ttt-o-8.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 9,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-minimax-a06b6092",
+      "seed": 9,
+      "log": "ttt-o-vs-minimax-a06b6092/ttt-o-9.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 9,
+      "error": null
+    },
+    {
+      "cell": "ttt-o-vs-minimax-a06b6092",
+      "seed": 10,
+      "log": "ttt-o-vs-minimax-a06b6092/ttt-o-10.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 9,
+      "error": null
+    },
+    {
+      "cell": "rps-vs-biased-72ca890c",
+      "seed": 1,
+      "log": "rps-vs-biased-72ca890c/rps-1.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 18,
+      "error": null
+    },
+    {
+      "cell": "rps-vs-biased-72ca890c",
+      "seed": 2,
+      "log": "rps-vs-biased-72ca890c/rps-2.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 18,
+      "error": null
+    },
+    {
+      "cell": "rps-vs-biased-72ca890c",
+      "seed": 3,
+      "log": "rps-vs-biased-72ca890c/rps-3.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 18,
+      "error": null
+    },
+    {
+      "cell": "rps-vs-biased-72ca890c",
+      "seed": 4,
+      "log": "rps-vs-biased-72ca890c/rps-4.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 18,
+      "error": null
+    },
+    {
+      "cell": "rps-vs-biased-72ca890c",
+      "seed": 5,
+      "log": "rps-vs-biased-72ca890c/rps-5.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 18,
+      "error": null
+    },
+    {
+      "cell": "rps-vs-biased-72ca890c",
+      "seed": 6,
+      "log": "rps-vs-biased-72ca890c/rps-6.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 18,
+      "error": null
+    },
+    {
+      "cell": "rps-vs-biased-72ca890c",
+      "seed": 7,
+      "log": "rps-vs-biased-72ca890c/rps-7.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 18,
+      "error": null
+    },
+    {
+      "cell": "rps-vs-biased-72ca890c",
+      "seed": 8,
+      "log": "rps-vs-biased-72ca890c/rps-8.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 18,
+      "error": null
+    },
+    {
+      "cell": "rps-vs-biased-72ca890c",
+      "seed": 9,
+      "log": "rps-vs-biased-72ca890c/rps-9.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 18,
+      "error": null
+    },
+    {
+      "cell": "rps-vs-biased-72ca890c",
+      "seed": 10,
+      "log": "rps-vs-biased-72ca890c/rps-10.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 18,
+      "error": null
+    },
+    {
+      "cell": "treasure-22f6cf2d",
+      "seed": 1,
+      "log": "treasure-22f6cf2d/treasure-1.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 5,
+      "error": null
+    },
+    {
+      "cell": "treasure-22f6cf2d",
+      "seed": 2,
+      "log": "treasure-22f6cf2d/treasure-2.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 5,
+      "error": null
+    },
+    {
+      "cell": "treasure-22f6cf2d",
+      "seed": 3,
+      "log": "treasure-22f6cf2d/treasure-3.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 1,
+      "error": null
+    },
+    {
+      "cell": "treasure-22f6cf2d",
+      "seed": 4,
+      "log": "treasure-22f6cf2d/treasure-4.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 1,
+      "error": null
+    },
+    {
+      "cell": "treasure-22f6cf2d",
+      "seed": 5,
+      "log": "treasure-22f6cf2d/treasure-5.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 6,
+      "error": null
+    },
+    {
+      "cell": "treasure-22f6cf2d",
+      "seed": 6,
+      "log": "treasure-22f6cf2d/treasure-6.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 4,
+      "error": null
+    },
+    {
+      "cell": "treasure-22f6cf2d",
+      "seed": 7,
+      "log": "treasure-22f6cf2d/treasure-7.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 5,
+      "error": null
+    },
+    {
+      "cell": "treasure-22f6cf2d",
+      "seed": 8,
+      "log": "treasure-22f6cf2d/treasure-8.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 1,
+      "error": null
+    },
+    {
+      "cell": "treasure-22f6cf2d",
+      "seed": 9,
+      "log": "treasure-22f6cf2d/treasure-9.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 2,
+      "error": null
+    },
+    {
+      "cell": "treasure-22f6cf2d",
+      "seed": 10,
+      "log": "treasure-22f6cf2d/treasure-10.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 6,
+      "error": null
+    },
+    {
+      "cell": "guess-0b891e15",
+      "seed": 1,
+      "log": "guess-0b891e15/guess-1.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 4,
+      "error": null
+    },
+    {
+      "cell": "guess-0b891e15",
+      "seed": 2,
+      "log": "guess-0b891e15/guess-2.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    },
+    {
+      "cell": "guess-0b891e15",
+      "seed": 3,
+      "log": "guess-0b891e15/guess-3.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 4,
+      "error": null
+    },
+    {
+      "cell": "guess-0b891e15",
+      "seed": 4,
+      "log": "guess-0b891e15/guess-4.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 4,
+      "error": null
+    },
+    {
+      "cell": "guess-0b891e15",
+      "seed": 5,
+      "log": "guess-0b891e15/guess-5.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    },
+    {
+      "cell": "guess-0b891e15",
+      "seed": 6,
+      "log": "guess-0b891e15/guess-6.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    },
+    {
+      "cell": "guess-0b891e15",
+      "seed": 7,
+      "log": "guess-0b891e15/guess-7.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    },
+    {
+      "cell": "guess-0b891e15",
+      "seed": 8,
+      "log": "guess-0b891e15/guess-8.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    },
+    {
+      "cell": "guess-0b891e15",
+      "seed": 9,
+      "log": "guess-0b891e15/guess-9.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 6,
+      "error": null
+    },
+    {
+      "cell": "guess-0b891e15",
+      "seed": 10,
+      "log": "guess-0b891e15/guess-10.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    },
+    {
+      "cell": "negotiation-cdc593be",
+      "seed": 1,
+      "log": "negotiation-cdc593be/negotiation-1.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 2,
+      "error": null
+    },
+    {
+      "cell": "negotiation-cdc593be",
+      "seed": 2,
+      "log": "negotiation-cdc593be/negotiation-2.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 9,
+      "error": null
+    },
+    {
+      "cell": "negotiation-cdc593be",
+      "seed": 3,
+      "log": "negotiation-cdc593be/negotiation-3.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 4,
+      "error": null
+    },
+    {
+      "cell": "negotiation-cdc593be",
+      "seed": 4,
+      "log": "negotiation-cdc593be/negotiation-4.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 9,
+      "error": null
+    },
+    {
+      "cell": "negotiation-cdc593be",
+      "seed": 5,
+      "log": "negotiation-cdc593be/negotiation-5.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 9,
+      "error": null
+    },
+    {
+      "cell": "negotiation-cdc593be",
+      "seed": 6,
+      "log": "negotiation-cdc593be/negotiation-6.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 5,
+      "error": null
+    },
+    {
+      "cell": "negotiation-cdc593be",
+      "seed": 7,
+      "log": "negotiation-cdc593be/negotiation-7.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 2,
+      "error": null
+    },
+    {
+      "cell": "negotiation-cdc593be",
+      "seed": 8,
+      "log": "negotiation-cdc593be/negotiation-8.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 9,
+      "error": null
+    },
+    {
+      "cell": "negotiation-cdc593be",
+      "seed": 9,
+      "log": "negotiation-cdc593be/negotiation-9.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 6,
+      "error": null
+    },
+    {
+      "cell": "negotiation-cdc593be",
+      "seed": 10,
+      "log": "negotiation-cdc593be/negotiation-10.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 3,
+      "error": null
+    },
+    {
+      "cell": "sandbox-hello-5f1590a5",
+      "seed": 1,
+      "log": "sandbox-hello-5f1590a5/sandbox-hello-1.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 2,
+      "error": null
+    },
+    {
+      "cell": "sandbox-hello-5f1590a5",
+      "seed": 2,
+      "log": "sandbox-hello-5f1590a5/sandbox-hello-2.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 2,
+      "error": null
+    },
+    {
+      "cell": "sandbox-hello-5f1590a5",
+      "seed": 3,
+      "log": "sandbox-hello-5f1590a5/sandbox-hello-3.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 2,
+      "error": null
+    }
+  ],
+  "model_revisions": []
+}

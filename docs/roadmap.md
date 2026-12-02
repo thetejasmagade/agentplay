@@ -26,7 +26,7 @@ strategies, and behaviour.**
 | **Build environments** | A small world interface and world helpers, `agentplaykit new`, worlds from files and plugins, a test kit with sloppy models; built-in tic-tac-toe, rock-paper-scissors, blank and sandbox (Docker) worlds; debate and negotiation examples | No-code world templates (matrix games, conversations, quizzes); reusing Gymnasium, PettingZoo and OpenSpiel environments; hidden-information and cooperation worlds |
 | **Connect AI agents** | The same prompt for every model, chat between agents, limits, retries and forfeits; wrappers for memory, instructions and format hints | Playing a world yourself (`play --human`) |
 | **Run experiments** | Scenarios, seeds, `--runs N`, tournaments, cost budgets, live view, replays, sandboxed tasks; experiment files that sweep agents, worlds, settings and seeds, in parallel and resumable | Running workers on other machines; stopping a cell early once results are clear |
-| **Evaluate intelligence** | Outcomes, pass rates, ratings with intervals (Bradley–Terry), leaderboards | Versioned benchmark suites with a combined score |
+| **Evaluate intelligence** | Outcomes, pass rates, ratings with intervals (Bradley–Terry), leaderboards; versioned benchmark suites with a combined score, verification and static leaderboards | Held-out seeds; publishing boards to the Hugging Face Hub |
 | **Evaluate strategy** | Complete logs and replays of every move | Strategy analysis: mistakes against an optimal player, how play changes between games |
 | **Evaluate behaviour** | A judge with behaviour tags (for example "deceived") | Built-in behaviour metrics: says versus does, rule-following, consistency |
 
@@ -45,6 +45,7 @@ strategies, and behaviour.**
 | v0.9 | Build your own: agent wrappers, world helpers, `agentplaykit new` and the sloppy model |
 | v0.10 | Experiments: scenarios × agents × settings × seeds from one file, parallel and resumable |
 | v0.11 | Errors and diagnostics: a code, a plain sentence and a fix for every problem, everywhere |
+| v0.12 | Benchmarks: versioned suites, one comparable score with intervals, verification and leaderboards |
 
 The [changelog](https://github.com/thetejasmagade/agentplay/blob/master/CHANGELOG.md) lists
 every change.
@@ -81,12 +82,13 @@ feedback.
   where the log is.
 - A Troubleshooting page with a section for every code.
 
-**v0.12: Benchmarks** (evaluate intelligence) · draft spec:
+**v0.12: Benchmarks** (evaluate intelligence), **released** · spec:
 [SPEC-020 benchmark suites](specs/SPEC-020-benchmark-suites.md)
 
 - Versioned benchmark suites: a fixed set of worlds, seeds and limits with a combined score and
-  confidence intervals.
-- Leaderboards published as static pages, for example on a Hugging Face Space.
+  confidence intervals; the built-in `agentplay-basics` suite needs no key.
+- `bench verify` recomputes any submission from its logs.
+- Leaderboards as static pages, for GitHub Pages or a Hugging Face Space.
 
 **v0.13: Behaviour and strategy** (evaluate strategy and behaviour) · draft specs:
 [SPEC-021 behaviour metrics](specs/SPEC-021-behaviour-metrics.md),

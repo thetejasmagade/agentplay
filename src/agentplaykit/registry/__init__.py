@@ -62,6 +62,10 @@ BUILTINS: Dict[str, Dict[str, Tuple[str, str]]] = {
             "agentplaykit.agents.scripted:MinimaxTicTacToe",
             "Perfect tic-tac-toe player; free",
         ),
+        "scripted/biased": (
+            "agentplaykit.agents.scripted:BiasedAgent",
+            "Plays a favourite move with probability p, else a random one; free",
+        ),
         "scripted/shell": (
             "agentplaykit.agents.scripted:ShellAgent",
             "Sends a fixed list of sandbox tool actions, then done; free",

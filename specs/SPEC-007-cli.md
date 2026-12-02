@@ -28,6 +28,7 @@ Commands users run: `play`, `check`, `env list`, `doctor` (and `--runs N` in M5)
 - **CLI-016** `doctor` MUST report the Hugging Face extra, PyTorch and the available devices as SPEC-015 HFM-014 describes, without failing when they are missing, and loading a Hub model MUST print the download notice of HFM-011.
 - **CLI-017** `agentplaykit new world|agent|wrapper <name> [--dir DIR]` MUST write a working starter as SPEC-018 SCF-001 to SCF-006 describe, and `agentplaykit test <file> --sloppy` MUST report how a world copes with small-model mistakes (SCF-010).
 - **CLI-018** `agentplaykit experiment plan|run|status` MUST behave as SPEC-019 describes, and `agentplaykit check` MUST also accept an experiment file (EXP-002).
+- **CLI-019** `agentplaykit bench lock|run|verify|board` MUST behave as SPEC-020 describes; a suite MAY be named by a built-in suite's name, its folder or its `suite.yaml`.
 - **CLI-010** Output MUST work without color or TTY; color is optional.
 
 ## 4. Acceptance criteria
@@ -58,3 +59,4 @@ error: unknown world "tic-tac-tow" (scenario.yaml:world.use) -> did you mean "ti
 - 2026-12-01: Added CLI-017 (`new`, `test --sloppy`), with SPEC-018.
 - 2026-12-01: Added CLI-018 (`experiment`), with SPEC-019.
 - 2026-12-01: CLI-007 adds the error code and crash handling, with SPEC-023.
+- 2026-12-02: Added CLI-019 (`bench`), with SPEC-020.
