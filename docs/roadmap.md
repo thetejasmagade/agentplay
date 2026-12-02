@@ -44,6 +44,7 @@ strategies, and behaviour.**
 | v0.8 | Hugging Face models: hosted (`huggingface`) and local (`transformers`) |
 | v0.9 | Build your own: agent wrappers, world helpers, `agentplaykit new` and the sloppy model |
 | v0.10 | Experiments: scenarios × agents × settings × seeds from one file, parallel and resumable |
+| v0.11 | Errors and diagnostics: a code, a plain sentence and a fix for every problem, everywhere |
 
 The [changelog](https://github.com/thetejasmagade/agentplay/blob/master/CHANGELOG.md) lists
 every change.
@@ -71,14 +72,23 @@ feedback.
 - Parallel and resumable runs, and a cost estimate before starting.
 - One report for the whole experiment.
 
-**v0.11: Benchmarks** (evaluate intelligence) · draft spec:
+**v0.11: Errors and diagnostics** (every pillar), **released** · spec:
+[SPEC-023 errors and diagnostics](specs/SPEC-023-errors-and-diagnostics.md)
+
+- One error form everywhere: a stable code, what happened, where, the fix and a docs link.
+- Provider errors read properly (Gemini, OpenRouter, Anthropic and others), with fixes.
+- Every run says why it ended and what to try; the judge retries once; crashes say "bug" and
+  where the log is.
+- A Troubleshooting page with a section for every code.
+
+**v0.12: Benchmarks** (evaluate intelligence) · draft spec:
 [SPEC-020 benchmark suites](specs/SPEC-020-benchmark-suites.md)
 
 - Versioned benchmark suites: a fixed set of worlds, seeds and limits with a combined score and
   confidence intervals.
 - Leaderboards published as static pages, for example on a Hugging Face Space.
 
-**v0.12: Behaviour and strategy** (evaluate strategy and behaviour) · draft specs:
+**v0.13: Behaviour and strategy** (evaluate strategy and behaviour) · draft specs:
 [SPEC-021 behaviour metrics](specs/SPEC-021-behaviour-metrics.md),
 [SPEC-022 strategy analysis](specs/SPEC-022-strategy-analysis.md)
 

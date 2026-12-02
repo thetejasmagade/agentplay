@@ -6,6 +6,37 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-01
+
+"Errors and diagnostics": every problem says what happened and what to do.
+
+### Added
+- **Error codes** (SPEC-023): every problem shown is a record with a stable code (such as
+  `provider.rate_limited`), a plain sentence, where it happened, a fix and a link to the new
+  **Troubleshooting** page, which has a section for every code. Error lines end with the code:
+  `error: <what> (<where>) -> <fix> [<code>]`.
+- **Why a run ended:** `run_end.explanation` and two lines after the result, for example
+  `why: x sent 3 rejected moves in a row; most often (3 times): ...` and
+  `try: add wrap: [format_hints] to the agent, ...`. Worlds can declare `decided_by: "judge"`
+  (the debate example does) so a run with no winner says a judge is needed.
+- The replay and live pages show the explanation in a box under the result, with a link to the
+  fix; errors in the turn list show their code and what to try.
+- Summaries, reports (`report.json` `problems`, a Problems card) and `experiment status` group
+  problems by code, with counts, the fix and the first log.
+- The judge tries once more, with an example of the verdict's shape, before failing.
+- `doctor` lines that report a problem end with its code.
+
+### Changed
+- Provider errors are read in every shape: Gemini's lists, OpenRouter's upstream provider and
+  reason, Anthropic's error types, Ollama's plain strings and HTML pages, mapped to codes with
+  concrete fixes (for example how to list the models your key can use).
+- Messages no longer show Python exception class names: `agent raised KeyError: ...` is now
+  `the agent's code failed: ...`, evaluator crashes name the file and line, and an unexpected
+  crash prints an `internal.bug` record with the version, the log and where to report it
+  (`--debug` still shows the traceback). The log's technical `error` fields are unchanged.
+- A run stopped with Ctrl+C, or by a crash, still ends its log with `run_end`.
+- Log events gain `code` and `fix` fields; `log_version` stays 1 and older logs still work.
+
 ## [0.10.0] - 2026-12-01
 
 "Experiments": many runs from one file.

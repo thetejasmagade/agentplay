@@ -17,7 +17,7 @@ import tempfile
 import traceback
 from importlib import metadata
 from pathlib import Path
-from typing import Any, List, Optional
+from typing import Any, Dict, List, Optional
 
 from agentplaykit import __version__
 
@@ -28,6 +28,26 @@ EXIT_HELP = """exit codes:
   2  usage or scenario error
   3  environment problem (see `agentplaykit doctor`)
 """
+
+
+def _fail(what: str, fix: str = "", code: str = "config.invalid", where: str = "") -> None:
+    """Print one error line: `error: <what> (<where>) -> <fix> [<code>]` (CLI-007, ERR-001)."""
+    place = f" ({where})" if where else ""
+    _err(f"error: {what}{place}" + (f" -> {fix}" if fix else "") + f" [{code}]")
+
+
+def _explain(explanation: Optional[Dict[str, Any]], reason: str, winners: List[str]) -> None:
+    """The lines under a result that say why the run ended and what to try (ERR-008, ERR-009)."""
+    if not explanation:
+        return
+    if reason == "finished" and (winners or not explanation.get("fix")):
+        return  # a normal win or draw needs no explanation
+    print(
+        f"  why: {explanation['what']}"
+        + (f" [{explanation['code']}]" if explanation.get("code") else "")
+    )
+    if explanation.get("fix"):
+        print(f"  try: {explanation['fix']}")
 
 
 def _err(message: str) -> None:
@@ -170,15 +190,24 @@ def _play(scenario: Any, args: argparse.Namespace, many: bool, out_dir: Path) ->
         f"{result.reason}: {verdict} in {result.steps} steps, "
         f"cost ${result.total_cost_usd:.4f} -> {result.log_path}"
     )
+    _explain(result.explanation, result.reason, list((outcome or {}).get("winners") or []))
     for ev in result.evals:
         if "error" in ev and ev.get("passed") is None:
-            print(f"  {ev['name']}: error: {ev['error']}")
+            fix = f" -> {ev['fix']}" if ev.get("fix") else ""
+            code = f" [{ev['code']}]" if ev.get("code") else ""
+            print(f"  {ev['name']}: error: {ev['error']}{fix}{code}")  # ERR-012
             continue
         state = {True: "passed", False: "failed", None: "no verdict"}[ev.get("passed")]
         score = f" (score {ev['score']})" if isinstance(ev.get("score"), (int, float)) else ""
         print(f"  {ev['name']}: {state}{score}")
     if result.reason in ("world_error", "aborted"):
-        _err(f"error: {result.error} ({result.log_path}) -> see the log for details")
+        rec = result.explanation or {}
+        _fail(
+            str(rec.get("what") or result.error),
+            str(rec.get("fix") or "see the log for details"),
+            str(rec.get("code") or "internal.bug"),
+            str(result.log_path),
+        )
         return EXIT_RUN
     return EXIT_OK
 
@@ -239,7 +268,9 @@ def cmd_test(args: argparse.Namespace) -> int:
 
     path = Path(args.plugin)
     if not path.is_file():
-        _err(f"error: file not found ({path}) -> give the path to a .py file with a world or agent")
+        _fail(
+            "file not found", "give the path to a .py file with a world or agent", where=str(path)
+        )
         return EXIT_USAGE
     classes = load_classes(path)
     if not classes:
@@ -271,7 +302,7 @@ def _test_sloppy(path: Path, classes: List[Any], seeds: int) -> int:
 
     worlds = [cls for cls, kind in classes if kind == "world"]
     if not worlds:
-        _err(f"error: no world classes in {path.name} -> --sloppy checks worlds")
+        _fail(f"no world classes in {path.name}", "--sloppy checks worlds")
         return EXIT_USAGE
     failed = 0
     for cls in worlds:
@@ -290,7 +321,7 @@ def cmd_new(args: argparse.Namespace) -> int:
     try:
         files = new(args.kind, args.name, Path(args.dir) if args.dir else None)
     except ScaffoldError as exc:
-        _err(f"error: {exc.what} -> {exc.fix}")
+        _fail(exc.what, exc.fix)
         return EXIT_USAGE
     for f in files:
         print(f"wrote {f}")
@@ -388,22 +419,33 @@ def cmd_env_list(args: argparse.Namespace) -> int:
 def cmd_doctor(args: argparse.Namespace) -> int:
     failed = False
 
-    def line(status: str, text: str, fix: str = "") -> None:
-        print(f"{status:<5}{text}" + (f" -> {fix}" if fix else ""))
+    def line(status: str, text: str, fix: str = "", code: str = "") -> None:
+        tail = f" [{code}]" if code else ""  # SPEC-023 ERR-016
+        print(f"{status:<5}{text}" + (f" -> {fix}" if fix else "") + tail)
 
     v = sys.version_info
     if v >= (3, 8):
         line("ok", f"python {v.major}.{v.minor}.{v.micro}")
     else:  # pragma: no cover
         failed = True
-        line("FAIL", f"python {v.major}.{v.minor}", "install Python 3.8 or newer")
+        line(
+            "FAIL",
+            f"python {v.major}.{v.minor}",
+            "install Python 3.8 or newer",
+            "environment.python",
+        )
     for module, dist in (("jsonschema", "jsonschema"), ("yaml", "PyYAML")):
         try:
             importlib.import_module(module)
             line("ok", f"{dist} {metadata.version(dist)}")
         except Exception:
             failed = True
-            line("FAIL", f"{dist} missing", "pip install --force-reinstall agentplaykit")
+            line(
+                "FAIL",
+                f"{dist} missing",
+                "pip install --force-reinstall agentplaykit",
+                "config.missing_extra",
+            )
     try:
         from agentplaykit.core import load_schema
 
@@ -412,7 +454,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         line("ok", "schemas packaged")
     except Exception:
         failed = True
-        line("FAIL", "schemas missing", "reinstall agentplaykit")
+        line("FAIL", "schemas missing", "reinstall agentplaykit", "internal.bug")
     for extra in ("anthropic", "mcp"):
         try:
             metadata.version(extra)
@@ -422,6 +464,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
                 "info",
                 f"optional extra {extra}: not installed",
                 f'pip install "agentplaykit[{extra}]"',
+                "config.missing_extra",
             )
     keys = sorted(k for k in os.environ if k.endswith(("_API_KEY", "_TOKEN")) and os.environ[k])
     line(
@@ -433,7 +476,12 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         line("ok", f"can write logs in {Path.cwd()}")
     except OSError:
         failed = True
-        line("FAIL", f"cannot write in {Path.cwd()}", "run from a writable directory, or use --out")
+        line(
+            "FAIL",
+            f"cannot write in {Path.cwd()}",
+            "run from a writable directory, or use --out",
+            "environment.not_writable",
+        )
     _doctor_sandbox(line)
     _doctor_hf(line)
     return EXIT_ENV if failed else EXIT_OK
@@ -458,10 +506,16 @@ def _doctor_hf(line: Any) -> None:
             "info",
             "optional extra hf: not installed (only the transformers agent needs it)",
             EXTRA_FIX,
+            "config.missing_extra",
         )
     torch_version = version("torch")
     if not torch_version:
-        line("info", "PyTorch: not installed (only the transformers agent needs it)", TORCH_FIX)
+        line(
+            "info",
+            "PyTorch: not installed (only the transformers agent needs it)",
+            TORCH_FIX,
+            "config.missing_extra",
+        )
         return
     try:
         torch = importlib.import_module("torch")
@@ -476,8 +530,9 @@ def _doctor_hf(line: Any) -> None:
     except Exception as exc:  # a broken install must not break doctor
         line(
             "info",
-            f"PyTorch {torch_version}: cannot start ({type(exc).__name__}: {exc})",
+            f"PyTorch {torch_version}: cannot start ({exc})",
             TORCH_FIX,
+            "config.missing_extra",
         )
 
 
@@ -492,12 +547,16 @@ def _doctor_sandbox(line: Any) -> None:
             "info",
             "no Docker or Podman: only sandbox worlds need one",
             "install Docker to use them",
+            "environment.runtime_missing",
         )
         return
     ok, info = runtime.running()
     if not ok:
         line(
-            "info", f"{runtime.name} is installed but not running ({info})", f"start {runtime.name}"
+            "info",
+            f"{runtime.name} is installed but not running ({info})",
+            f"start {runtime.name}",
+            "environment.runtime_missing",
         )
         return
     line("ok", f"{runtime.name} {info} (for sandbox worlds)")
@@ -690,8 +749,26 @@ def _main(argv: Optional[List[str]] = None) -> int:
     except RegistryError as exc:
         if args.debug:
             traceback.print_exc()
-        _err(f"error: {exc} -> run `agentplaykit env list` or check agentplaykit.yaml")
+        _fail(str(exc), "run `agentplaykit env list` or check agentplaykit.yaml")
         return EXIT_USAGE
+    except KeyboardInterrupt:
+        _err("stopped with Ctrl+C [run.interrupted]")
+        return 130
+    except Exception as exc:  # ERR-013: an unexpected problem is a bug in AgentPlay
+        if args.debug:
+            traceback.print_exc()
+        from agentplaykit.core.errors import CATALOG
+        from agentplaykit.core.runner import last_log
+
+        log = last_log()
+        where = f"agentplaykit {__version__}" + (f", log {log}" if log else "")
+        _fail(
+            f"an unexpected problem in AgentPlay: {exc}",
+            CATALOG["internal.bug"].fix,
+            "internal.bug",
+            where,
+        )
+        return EXIT_RUN
 
 
 if __name__ == "__main__":

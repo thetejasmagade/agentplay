@@ -6,9 +6,11 @@ from __future__ import annotations
 import abc
 import copy
 import json
+import traceback
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
+from agentplaykit.core.errors import record
 from agentplaykit.core.log import LogRead, PathLike, load_schema, read_log, redact
 from agentplaykit.core.plain import copy_plain, ensure_plain
 
@@ -64,6 +66,17 @@ class _InvalidResultError(ValueError):
     pass
 
 
+class EvaluatorError(ValueError):
+    """An evaluator could not judge the run, with a code and a fix (SPEC-023 ERR-012)."""
+
+    def __init__(
+        self, message: str, *, code: str = "evaluator.invalid_result", fix: Optional[str] = None
+    ) -> None:
+        super().__init__(message)
+        self.code = code
+        self.fix = fix
+
+
 def run_evaluators(
     log_path: PathLike, evaluators: Sequence[Evaluator], secrets: Sequence[str] = ()
 ) -> List[Dict[str, Any]]:
@@ -90,9 +103,17 @@ def run_evaluators(
             if problems:
                 raise _InvalidResultError(f"invalid result: {problems[0].message}")
         except _InvalidResultError as exc:
-            result = eval_result(name, error=str(exc))
+            what = f"{name} gave a result that is not valid: {exc}"
+            rec = record("evaluator.invalid_result", what)
+            result = eval_result(name, error=rec["what"], code=rec["code"], fix=rec["fix"])
+        except EvaluatorError as exc:
+            rec = record(exc.code, str(exc), exc.fix)
+            result = eval_result(name, error=rec["what"], code=rec["code"], fix=rec["fix"])
         except Exception as exc:
-            result = eval_result(name, error=f"{type(exc).__name__}: {exc}")
+            frames = traceback.extract_tb(exc.__traceback__)
+            place = f" at {frames[-1].filename}:{frames[-1].lineno}" if frames else ""
+            rec = record("evaluator.bug", f"the {name} evaluator's code failed{place}: {exc}")
+            result = eval_result(name, error=rec["what"], code=rec["code"], fix=rec["fix"])
         finally:
             close = getattr(evaluator, "close", None)
             if callable(close):

@@ -1,7 +1,7 @@
 # SPEC-021: Behaviour metrics
 
 - **Status:** Draft
-- **Milestone:** v0.12 "Behaviour and strategy"
+- **Milestone:** v0.13 "Behaviour and strategy"
 - **Owners:** lead maintainer
 
 ## 1. Purpose

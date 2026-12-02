@@ -86,7 +86,7 @@ class WrappedAgent(Agent):
             try:
                 changed = wrapper.before(copy_plain(seen))
             except Exception as exc:
-                raise AgentError(f'wrapper "{name}" failed: {type(exc).__name__}: {exc}') from exc
+                raise AgentError(f'wrapper "{name}" failed: {exc}', code="agent.crashed") from exc
             if not isinstance(changed, dict):
                 raise AgentError(f'wrapper "{name}" must return the request as an object')
             for key in FIXED:
@@ -109,7 +109,7 @@ class WrappedAgent(Agent):
             try:
                 changed = wrapper.after(copy_plain(seen), copy_plain(reply))
             except Exception as exc:
-                raise AgentError(f'wrapper "{name}" failed: {type(exc).__name__}: {exc}') from exc
+                raise AgentError(f'wrapper "{name}" failed: {exc}', code="agent.crashed") from exc
             if not isinstance(changed, dict) or "action" not in changed:
                 raise AgentError(f'wrapper "{name}" must return a reply with an "action"')
             now = _usage_numbers(changed)

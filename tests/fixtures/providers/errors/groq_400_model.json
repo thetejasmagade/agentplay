@@ -1,0 +1,7 @@
+{
+  "error": {
+    "message": "The model `llama-2-70b` has been decommissioned and is no longer supported.",
+    "type": "invalid_request_error",
+    "code": "model_decommissioned"
+  }
+}

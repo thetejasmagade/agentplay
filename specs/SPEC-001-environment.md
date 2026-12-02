@@ -48,6 +48,7 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
 - **ENV-017** An environment SHOULD expose `describe() -> dict` with `name`, `version`, a short `rules` text for agents, and `simultaneous` (bool, default false).
 - **ENV-019** `describe()` MAY include `view`, a plain-data hint telling viewers how to draw observations (SPEC-012 VWR-012).
 - **ENV-018** Environments MUST NOT read or write files, use the network, or write logs; only `core` writes the log (SEC-005). The one exception is the built-in `sandbox` world, which controls containers as SPEC-014 describes and reads only its task folders; ENV-001 to ENV-004 (same seed, same state) are relaxed for it, since programs inside a container may use the clock.
+- **ENV-020** `describe()` MAY include `decided_by: "judge"` for worlds with no rule-based winner, so a run that ends with no winner can say a judge is needed (SPEC-023 ERR-008).
 
 ## 4. Acceptance criteria
 Each requirement gets a conformance test with the same ID in `tests/conformance/`, run against every built-in world and against third-party worlds through `agentplaykit test` (later milestone).
@@ -101,3 +102,4 @@ Illegal tic-tac-toe move result: `{"ok": false, "error": "cell 4 is taken; legal
 - 2026-11-30: The reference world `ox` is renamed `tic-tac-toe` (ADR-0006); no alias.
 - 2026-12-01: Added ENV-019 (`view` in `describe()`), with SPEC-012.
 - 2026-12-01: ENV-018 exception for the `sandbox` world, with SPEC-014.
+- 2026-12-01: Added ENV-020 (`decided_by`), with SPEC-023.

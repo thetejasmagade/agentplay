@@ -3,9 +3,11 @@
 
 from __future__ import annotations
 
+import contextlib
 import http.client
 import json
 import random
+import re
 import socket
 import urllib.error
 import urllib.request
@@ -13,6 +15,7 @@ from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from agentplaykit.core import ProviderError
+from agentplaykit.core.errors import CATALOG, clean, status_code
 
 Transport = Callable[[str, Dict[str, str], bytes, float], Tuple[int, Dict[str, str], bytes]]
 RETRYABLE_STATUS = {408, 409, 425, 429}
@@ -23,6 +26,8 @@ class Failure:
     retryable: bool
     message: str
     retry_after: Optional[float] = None
+    code: str = "provider.unavailable"  # SPEC-023 ERR-006
+    fix: Optional[str] = None
 
 
 def scrub(text: str, secrets: Sequence[str]) -> str:
@@ -68,9 +73,20 @@ def call_with_retries(
                 raise
             if not failure.retryable or attempt > retries:
                 raise ProviderError(
-                    failure.message, retryable=failure.retryable, attempt=attempt
+                    failure.message,
+                    retryable=failure.retryable,
+                    attempt=attempt,
+                    code=failure.code,
+                    fix=failure.fix,
                 ) from exc
-            history.append({"attempt": attempt, "message": failure.message})
+            history.append(
+                {
+                    "attempt": attempt,
+                    "message": failure.message,
+                    "code": failure.code,
+                    "fix": failure.fix or "",
+                }
+            )
             delay = failure.retry_after
             if delay is None:
                 delay = 2.0 ** (attempt - 1) + random.uniform(0, 0.5)  # 1, 2, 4, 8, 16 s
@@ -108,17 +124,72 @@ class _NotJsonError(Exception):
     pass
 
 
+def _message(err: Any) -> str:
+    """The human message inside one provider error object, keeping useful details."""
+    if isinstance(err, str):
+        return err
+    if not isinstance(err, dict):
+        return json.dumps(err, ensure_ascii=False)
+    inner = err.get("error", err)
+    if isinstance(inner, str):
+        return inner
+    if not isinstance(inner, dict):
+        return json.dumps(inner, ensure_ascii=False)
+    message = str(inner.get("message") or inner.get("type") or inner.get("status") or "")
+    meta = inner.get("metadata")
+    if isinstance(meta, dict):  # OpenRouter: the upstream provider and its own message
+        provider = meta.get("provider_name")
+        raw = meta.get("raw")
+        if isinstance(raw, str):
+            with contextlib.suppress(ValueError):
+                raw = _message(json.loads(raw))
+        detail = clean(raw, 200) if isinstance(raw, str) and raw.strip() else ""
+        if provider and detail:
+            message = f"{message} ({provider}: {detail})"
+        elif provider:
+            message = f"{message} ({provider})"
+        elif detail:
+            message = f"{message} ({detail})"
+    kind = inner.get("type")
+    if isinstance(kind, str) and kind.endswith("_error") and kind not in message:
+        message = f"{message} ({kind})"  # Anthropic: rate_limit_error, overloaded_error, ...
+    return message or json.dumps(inner, ensure_ascii=False)
+
+
 def error_text(body: bytes) -> str:
+    """The provider's own error message as one clean line, whatever its shape (ERR-005):
+    an object with an `error` object or string, a list of them (Gemini), OpenRouter's nested
+    metadata, Anthropic's error types, plain text or an HTML page."""
+    text = body.decode("utf-8", "replace").strip()
+    if not text:
+        return "(empty body)"
     try:
-        data = json.loads(body)
+        data = json.loads(text)
     except ValueError:
-        return body.decode("utf-8", "replace").strip()[:300] or "(empty body)"
-    if isinstance(data, dict):
-        err = data.get("error", data.get("message", data))
-        if isinstance(err, dict):
-            err = err.get("message", err)
-        return str(err)[:300]
-    return str(data)[:300]
+        if "<" in text and ">" in text:  # an HTML error page: keep its title or text
+            title = re.search(r"<title[^>]*>(.*?)</title>", text, re.S | re.I)
+            text = title.group(1) if title else re.sub(r"<[^>]+>", " ", text)
+        return clean(text)
+    if isinstance(data, list):
+        return clean("; ".join(_message(item) for item in data[:3]))
+    return clean(_message(data))
+
+
+def provider_fix(code: str, server: str, payload: Any) -> str:
+    """A concrete fix for a provider code (ERR-007)."""
+    model = payload.get("model") if isinstance(payload, dict) else None
+    if code == "provider.model_not_found":
+        named = f' "{model}"' if model else ""
+        return (
+            f"the model{named} is not available to your key: copy an id from the service's "
+            f"model list (for OpenAI-compatible services: GET {server}/models)"
+        )
+    if code == "provider.rate_limited" and isinstance(model, str) and model.endswith(":free"):
+        return (
+            "free models have tight rate limits: wait a minute, pick another :free model, "
+            "or add credits to raise the free limits"
+        )
+    return CATALOG[code].fix
 
 
 def post_json(
@@ -166,26 +237,55 @@ def post_json(
         if isinstance(exc, _StatusError):
             text = error_text(exc.body)
             message = f"{exc.status} from {url}: {text}"
+            code = status_code(exc.status, text)
+            fix = provider_fix(code, where, payload)
             hint = status_hint(exc.status, text) if status_hint else None
             if hint:
                 message += f" -> {hint}"
+                fix = hint
             elif exc.status in (401, 403):
                 message += " (check the API key)"
             retryable = exc.status in RETRYABLE_STATUS or exc.status >= 500
-            return Failure(retryable, scrub(message, secrets), retry_after(exc.headers))
+            return Failure(
+                retryable,
+                scrub(message, secrets),
+                retry_after(exc.headers),
+                code=code,
+                fix=fix,
+            )
         if isinstance(exc, _NotJsonError):
-            return Failure(False, scrub(f"response from {url} was not JSON: {exc}", secrets))
+            return Failure(
+                False,
+                scrub(f"response from {url} was not JSON: {clean(exc, 200)}", secrets),
+                code="provider.bad_request",
+                fix=f"check base_url: {where} should be the service's API address, usually "
+                "ending in /v1",
+            )
         if isinstance(exc, (socket.timeout, TimeoutError)):
-            return Failure(True, f"no response from {where} within {timeout:g} s")
+            return Failure(
+                True, f"no response from {where} within {timeout:g} s", code="provider.timeout"
+            )
         if isinstance(exc, (urllib.error.URLError, OSError, http.client.HTTPException)):
             reason = getattr(exc, "reason", exc)
             if isinstance(reason, (socket.timeout, TimeoutError)):
-                return Failure(True, f"no response from {where} within {timeout:g} s")
+                return Failure(
+                    True, f"no response from {where} within {timeout:g} s", code="provider.timeout"
+                )
             if isinstance(reason, ConnectionRefusedError) or "refused" in str(reason).lower():
                 fix = down_hint or f"is the server at {where} running?"
-                return Failure(True, f"cannot reach {where}: connection refused; {fix}")
+                return Failure(
+                    True,
+                    f"cannot reach {where}: connection refused; {fix}",
+                    code="provider.unreachable",
+                    fix=fix,
+                )
             message = f"cannot reach {where}: {reason}" + (f"; {down_hint}" if down_hint else "")
-            return Failure(True, scrub(message, secrets))
+            return Failure(
+                True,
+                scrub(message, secrets),
+                code="provider.unreachable",
+                fix=down_hint or f"check the address {where} and your network",
+            )
         return None
 
     return call_with_retries(once, classify, retries=retries, sleep=sleep)

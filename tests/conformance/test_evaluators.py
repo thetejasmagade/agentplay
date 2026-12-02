@@ -147,7 +147,9 @@ def test_EVL_005_failing_evaluator_is_reported_not_fatal(tmp_path: Path) -> None
 
     results = run_evaluators(path, [Broken(), Bad(), OutcomeChecker()])
     assert results[0]["name"] == "broken" and results[0]["passed"] is None
-    assert "KeyError" in results[0]["error"]
+    assert results[0]["code"] == "evaluator.bug"  # SPEC-023 ERR-012: a code, not a class name
+    assert "test_evaluators.py:" in results[0]["error"] and "'missing'" in results[0]["error"]
+    assert "KeyError" not in results[0]["error"] and results[0]["fix"]
     assert results[1]["name"] == "bad" and "invalid result" in results[1]["error"]
     assert results[2]["passed"] is True
 
@@ -313,9 +315,8 @@ def test_RUN_013_a_failing_evaluator_never_changes_the_run(tmp_path: Path, reg: 
     r = run_scenario(load_scenario(scenario, registry=reg), registry=reg)
     before = (tmp_path / "r.jsonl").read_bytes()
     assert r.reason == "finished" and r.outcome is not None
-    assert [e["name"] for e in r.evals] == ["outcome", "crash"] and "RuntimeError" in r.evals[1][
-        "error"
-    ]
+    assert [e["name"] for e in r.evals] == ["outcome", "crash"]
+    assert r.evals[1]["code"] == "evaluator.bug" and "boom" in r.evals[1]["error"]
     assert (tmp_path / "r.jsonl").read_bytes() == before
 
 

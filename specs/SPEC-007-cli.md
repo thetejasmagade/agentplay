@@ -17,7 +17,7 @@ Commands users run: `play`, `check`, `env list`, `doctor` (and `--runs N` in M5)
 - **CLI-004** `agentplaykit env list` MUST list registered worlds with source and description (REG-007).
 - **CLI-005** `agentplaykit doctor` MUST check Python version, dependencies and optional extras, API key variables set (never printing values), write access to the log directory, and print a pass/fail line with the fix for each.
 - **CLI-006** Exit codes MUST follow the Terms above and be documented in `--help`.
-- **CLI-007** An error MUST print on stderr as `error: <what> (<file>:<field>) -> <fix>`; stack traces appear only with `--debug`.
+- **CLI-007** An error MUST print on stderr as `error: <what> (<file>:<field>) -> <fix> [<code>]` (SPEC-023); stack traces appear only with `--debug`, and an unexpected crash prints an `internal.bug` record (ERR-013).
 - **CLI-008** Flags MUST override scenario values and the log MUST record the effective values.
 - **CLI-009** `agentplaykit test <plugin.py> [--world NAME] [--seeds N]` SHOULD check every public `Environment` and `Agent` subclass in the file without changing it: worlds against the SPEC-001 rules, determinism under seeds and log validity; agents for reply shape, capabilities and determinism while playing `--world` (default `blank`). It prints one line per check, `ok` or `FAIL`, with the requirement ID, and exits 0 only if every check passes. For text-move worlds (an action schema of `type: string`) it MUST sample texts and probe with a value the schema rejects (SPEC-017 WLD-009, WLD-010).
 - **CLI-011** With `--runs N` (N > 1), `--out` MUST name a directory for the logs and summary (default `runs/`), and `play` MUST print the summary table (EVL-007, EVL-014).
@@ -57,3 +57,4 @@ error: unknown world "tic-tac-tow" (scenario.yaml:world.use) -> did you mean "ti
 - 2026-12-01: CLI-009 checks text-move worlds, with SPEC-017.
 - 2026-12-01: Added CLI-017 (`new`, `test --sloppy`), with SPEC-018.
 - 2026-12-01: Added CLI-018 (`experiment`), with SPEC-019.
+- 2026-12-01: CLI-007 adds the error code and crash handling, with SPEC-023.

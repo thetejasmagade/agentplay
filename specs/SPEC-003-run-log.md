@@ -42,6 +42,7 @@ The log is the product. Everything a viewer, evaluator or report needs MUST be i
 - **LOG-024** `run_end.outcome` MAY carry extra world data such as `checks` and `sandbox` (SPEC-014). `run_end` MUST carry `error` (redacted, SEC-002) when the run ended `world_error` or `aborted`. Additive; readers MUST treat both as optional.
 - **LOG-018** A schema change that breaks readers MUST bump `log_version` and add a migration note.
 - **LOG-025** `run_start.agents[]` MAY carry `wrap` (the agent's wrapper stack: names and redacted config), an `observation` event MAY carry `seen` (the request fields wrappers changed, SPEC-016 WRP-010), and an `action` event MAY carry `changed_by` (the wrapper that changed the action). Additive; `log_version` stays 1.
+- **LOG-026** `agent_error` and `provider_error` events MUST carry `code` and `fix`, a rejecting `step_result` MUST carry `code`, and `run_end` MUST carry `explanation` (SPEC-023 ERR-008, ERR-010). Additive; `log_version` stays 1.
 
 ## 4. Acceptance criteria
 | Requirement | Test ID | Notes |
@@ -73,3 +74,4 @@ The log is the product. Everything a viewer, evaluator or report needs MUST be i
 - 2026-12-01: Added LOG-023 (agent `use` and `name` in `run_start`), with SPEC-013. `log_version` stays 1.
 - 2026-12-01: Added LOG-024 (`run_end.error`, extra outcome data), with SPEC-014. `log_version` stays 1.
 - 2026-12-01: Added LOG-025 (`wrap`, `seen`, `changed_by`), with SPEC-016.
+- 2026-12-01: Added LOG-026 (error codes and `run_end.explanation`), with SPEC-023.

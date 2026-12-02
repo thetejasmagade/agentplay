@@ -52,6 +52,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .list { list-style: none; padding: 0; margin: 0 0 10px; }
 .list li { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 6px; }
 .who { font-weight: 700; }
+.why { margin: 10px 0 0; } .why p { margin: 4px 0; } .why .code { font-family: ui-monospace, monospace; font-size: 0.85em; opacity: 0.8; }
 .ok { color: var(--ok); } .bad { color: var(--bad); } .warn { color: var(--warn); }
 .reason { color: var(--muted); font-style: italic; display: block; margin-top: 2px; }
 .code { font-family: var(--mono); font-size: 0.88rem; }

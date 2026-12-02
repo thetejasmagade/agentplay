@@ -1,0 +1,7 @@
+{
+  "error": {
+    "message": "The requested model 'org/x' is not supported by any provider you have enabled.",
+    "type": "invalid_request_error",
+    "code": "model_not_supported"
+  }
+}

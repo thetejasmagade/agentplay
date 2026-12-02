@@ -1,7 +1,7 @@
 # SPEC-020: Benchmark suites
 
 - **Status:** Draft
-- **Milestone:** v0.11 "Benchmarks"
+- **Milestone:** v0.12 "Benchmarks"
 - **Owners:** lead maintainer
 
 ## 1. Purpose

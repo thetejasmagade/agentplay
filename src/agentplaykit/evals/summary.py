@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 from agentplaykit.core import RunResult
+from agentplaykit.core.errors import group_errors, run_problem
 from agentplaykit.registry import Registry
 from agentplaykit.scenario import Scenario, run_scenario
 
@@ -53,7 +54,7 @@ def summary_row(r: RunResult, seed: int) -> Dict[str, Any]:
         key, n = res["name"], 2
         while key in evals:
             key, n = f"{res['name']}#{n}", n + 1
-        evals[key] = {k: res[k] for k in ("passed", "score", "error") if k in res}
+        evals[key] = {k: res[k] for k in ("passed", "score", "error", "code", "fix") if k in res}
     row: Dict[str, Any] = {
         "seed": seed,
         "log": str(r.log_path),
@@ -65,7 +66,27 @@ def summary_row(r: RunResult, seed: int) -> Dict[str, Any]:
     }
     if r.reason in ("world_error", "aborted") and r.error:
         row["error"] = r.error  # EVL-015: already redacted by the runner
+    if r.explanation is not None:
+        row["explanation"] = r.explanation  # SPEC-023 ERR-008
     return row
+
+
+def problems(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Problems of the runs grouped by code, with the first log of each (ERR-015)."""
+    items = []
+    for row in rows:
+        rec = run_problem({"type": "run_end", **row}) if "explanation" in row else None
+        if rec is None and row.get("reason") in ("forfeit", "aborted", "world_error"):
+            end = {"type": "run_end", "reason": row["reason"], "error": row.get("error")}
+            rec = run_problem(end)
+        if rec:
+            items.append((rec, str(row["log"])))
+        for name, res in (row.get("evals") or {}).items():
+            if res.get("code"):
+                what = f"{name}: {res.get('error', '')}"
+                rec = {"code": res["code"], "what": what, "fix": res.get("fix")}
+                items.append((rec, str(row["log"])))
+    return group_errors(items)
 
 
 def summarize(scenario: Scenario, rows: List[Dict[str, Any]]) -> Dict[str, Any]:
@@ -99,6 +120,7 @@ def summarize(scenario: Scenario, rows: List[Dict[str, Any]]) -> Dict[str, Any]:
         "reasons": dict(sorted(Counter(row["reason"] for row in rows).items())),
         "outcomes": dict(sorted(Counter(_outcome_key(row["winners"]) for row in rows).items())),
         "errors": _count_errors(rows),
+        "problems": problems(rows),
         "steps": stats([row["steps"] for row in rows]),
         "cost_usd": {**cost_stats, "total": round(sum(costs), 10)},
         "evals": evals_summary,
@@ -143,6 +165,12 @@ def format_summary(summary: Dict[str, Any], path: Optional[str] = None) -> str:
         "reasons:   " + ", ".join(f"{k} {v}" for k, v in summary["reasons"].items()),
         "outcomes:  " + ", ".join(f"{k} {v}" for k, v in summary["outcomes"].items()),
         *(f"errors:    {n}x {message}" for message, n in summary.get("errors", {}).items()),
+        *(
+            f"problems:  {g['count']}x [{g['code']}] {g['what']}"
+            + (f"\n           try: {g['fix']}" if g["fix"] else "")
+            + f"\n           first: {g['first']}"
+            for g in summary.get("problems", [])
+        ),
         f"steps:     mean {steps['mean']:.2f}, stdev {steps['stdev']:.2f}, "
         f"min {steps['min']:g}, max {steps['max']:g}",
         f"cost:      mean ${cost['mean']:.4f}, max ${cost['max']:.4f}, total ${cost['total']:.4f}",

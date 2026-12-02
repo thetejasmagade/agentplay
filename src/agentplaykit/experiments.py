@@ -28,6 +28,7 @@ import yaml
 
 from agentplaykit import __version__
 from agentplaykit.core import load_schema
+from agentplaykit.core.errors import group_errors, run_problem
 from agentplaykit.core.log import redact
 from agentplaykit.registry import Registry
 from agentplaykit.scenario import Problem, ScenarioError, _load, run_scenario
@@ -325,12 +326,16 @@ def _play(job: Dict[str, Any]) -> Dict[str, Any]:
         scenario = _load(job["text"], job["source"], Path(job["base_dir"]), None)
         scenario = dataclasses.replace(scenario, seed=job["seed"], log_path=job["log"])
         result = run_scenario(scenario)
-        return {
+        out = {
             "reason": result.reason,
             "cost_usd": result.total_cost_usd,
             "steps": result.steps,
             "error": result.error,
         }
+        problem = run_problem({"type": "run_end", "explanation": result.explanation})
+        if problem:
+            out["problem"] = problem  # SPEC-023 ERR-015
+        return out
     except Exception as exc:  # a broken cell must not stop the experiment (EXP-007)
         return {
             "reason": "world_error",
@@ -364,12 +369,16 @@ def _log_state(log: Path, sha: str) -> Optional[Dict[str, Any]]:
         return None
     if first.get("scenario_sha256") != sha:
         return None
-    return {
+    state = {
         "reason": last.get("reason"),
         "cost_usd": last.get("total_cost_usd"),
         "steps": last.get("steps"),
         "error": last.get("error"),
     }
+    problem = run_problem(last)
+    if problem:
+        state["problem"] = problem
+    return state
 
 
 def _models(log: Path) -> List[str]:
@@ -666,7 +675,15 @@ def status(folder: PathLike) -> Dict[str, Any]:
     manifest = read_manifest(folder)
     runs = manifest["runs"]
     states = Counter(r["state"] for r in runs)
-    errors = Counter(str(r["error"]).splitlines()[0][:120] for r in runs if r.get("error"))
+    items = []
+    for r in runs:  # ERR-015: grouped by code
+        problem = r.get("problem")
+        if problem is None and r.get("reason") in FAILED:
+            end = {"type": "run_end", "reason": r["reason"], "error": r.get("error")}
+            problem = run_problem(end)
+        if problem:
+            items.append((problem, str(r.get("log", ""))))
+    errors = group_errors(items)
     cost = sum(r.get("cost_usd") or 0.0 for r in runs if r["state"] in ("done", "failed"))
     return {
         "experiment": manifest["experiment"],
@@ -675,7 +692,7 @@ def status(folder: PathLike) -> Dict[str, Any]:
         "failed": states.get("failed", 0),
         "left": states.get("not played", 0),
         "cost_usd": round(cost, 10),
-        "errors": errors.most_common(3),
+        "errors": errors[:5],
     }
 
 
@@ -684,8 +701,10 @@ def format_status(s: Dict[str, Any]) -> str:
         f"experiment {s['experiment']}: {s['done']} done, {s['failed']} failed, {s['left']} left "
         f"of {s['runs']} runs; cost so far ${s['cost_usd']:.4f}"
     ]
-    for text, count in s["errors"]:
-        lines.append(f"  {count} x {text}")
+    for g in s["errors"]:
+        lines.append(f"  {g['count']}x [{g['code']}] {g['what']}")
+        if g["fix"]:
+            lines.append(f"     try: {g['fix']}")
     return "\n".join(lines)
 
 

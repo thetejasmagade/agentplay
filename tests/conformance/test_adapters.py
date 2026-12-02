@@ -193,7 +193,13 @@ def test_ADP_012_retry_after_honored_and_reported(tmp_path: Path) -> None:
         reply = agent.act(dict(TIC_TAC_TOE_REQUEST))
     assert agent.slept == [2.0]  # type: ignore[attr-defined]
     assert reply["meta"]["retries"] == [
-        {"attempt": 1, "message": f"429 from {srv.url}/v1/chat/completions: slow down"}
+        {
+            "attempt": 1,
+            "message": f"429 from {srv.url}/v1/chat/completions: slow down",
+            "code": "provider.rate_limited",  # SPEC-023 ERR-006
+            "fix": "wait a minute and try again, run fewer games at once, or raise the agent's "
+            "retries",
+        }
     ]
 
 
