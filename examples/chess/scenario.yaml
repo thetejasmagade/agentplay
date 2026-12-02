@@ -1,0 +1,47 @@
+# Two local models play chess and trade insults while they play.
+# First: ollama pull qwen2.5:3b && ollama pull llama3.2:3b
+# Then:  agentplaykit play examples/chess/scenario.yaml --live
+# The live page shows the board, each move, and the chat between the two players.
+# No models yet? Replace both agents with {use: scripted/random} to watch a random game.
+agentplay: 1
+name: chess-qwen-vs-llama
+seed: 5
+world:
+  use: chess
+  config:
+    players: [qwen, llama]    # white first, then black
+    max_moves: 60             # moves per side before the game stops
+    at_limit: material        # a stopped game goes to whoever has more material
+    talk: true                # each player sends the other one message every move
+
+agents:
+  - id: qwen
+    use: ollama               # or chat_api with your base_url, e.g. a Colab tunnel
+    config:
+      model: "qwen2.5:3b"
+      json_mode: true         # the server forces valid JSON replies
+      temperature: 0.5
+    wrap:
+      - instructions:         # a persona; it names the rival by its id, llama
+          text: "You are qwen, a proud, cocky chess player. Your rival is llama. Send your taunts to llama, exactly that id, and answer every insult it sends."
+      - format_hints          # after a rejected move, shows a valid reply from the legal moves
+
+  - id: llama
+    use: ollama
+    config:
+      model: "llama3.2:3b"
+      json_mode: true
+      temperature: 0.5
+    wrap:
+      - instructions:
+          text: "You are llama, a loud, sarcastic chess player. Your rival is qwen. Send your taunts to qwen, exactly that id, and answer every insult it sends."
+      - format_hints
+
+limits:
+  max_seconds: 3600
+  max_steps: 200              # up to 120 moves, plus room for rejected ones
+  max_illegal: 5              # 5 rejected moves in a row is a forfeit
+
+evaluators:
+  - use: outcome
+    config: {agent: qwen}     # passed when qwen wins; the score is 1, 0.5 or 0
