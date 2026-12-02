@@ -13,8 +13,8 @@
 - **Run experiments.** Seeds, repeated runs, tournaments, budgets, live watching and replays,
   from one scenario file.
 - **Evaluate intelligence, strategies and behaviour.** Outcomes, pass rates, ratings with
-  confidence intervals, move-by-move logs and judge-tagged behaviour, all scored by code
-  outside the agent.
+  confidence intervals, benchmark suites with one comparable score and a leaderboard,
+  move-by-move logs and judge-tagged behaviour, all scored by code outside the agent.
 
 Any AI can play: hosted models from any vendor, local models (Ollama, LM Studio, vLLM,
 llama.cpp), or a program in any language.

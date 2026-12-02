@@ -6,6 +6,37 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-02
+
+"Benchmarks": one score that means the same for everyone, every time.
+
+### Added
+- **Benchmark suites** (SPEC-020): a versioned set of tasks with fixed worlds, opponents, seeds
+  and limits. `agentplaykit bench run <suite> --agent <agent>` scores any agent on every task.
+  Each task scores 0 for its baseline and 1 for its reference, and the combined score is their
+  weighted mean. Every score has a 95% bootstrap interval that is the same on every computer
+  (ADR-0012). Runs use the experiment machinery, so they are parallel (`--workers`), budgeted
+  (`--budget`) and resumable.
+- `submission.json` records the suite's identity, the agent, every log's hash and the scores.
+  `agentplaykit bench verify` recomputes everything from the logs and reports any difference.
+- `agentplaykit bench lock` hashes a suite folder, records its world versions and measures its
+  baseline and reference agents into `suite.lock`. A suite whose files or worlds changed refuses
+  to run until it gets a new version.
+- `agentplaykit bench board` builds a leaderboard: `board.html` (one static page, linked to a
+  replay of every game) and `board.json`. Only submissions of the same suite version are ranked
+  together, and neighbours whose intervals overlap are marked "not clearly different".
+- The built-in suite **agentplay-basics 1.0.0**:
+  - tic-tac-toe as `x` and as `o` against random and against minimax;
+  - rock-paper-scissors against a biased bot;
+  - the treasure hunt, the guessing game and negotiation;
+  - a sandbox task that needs Docker.
+
+  It is scored against scripted agents only, so it needs no key.
+  `benchmarks/agentplay-basics-1.0.0/` ships submissions for the random baseline (score 0)
+  and the suite's reference player (score 1).
+- `scripted/biased`: plays a favourite move with probability `p`, else a random one.
+- A Benchmarks guide, including how to publish a board on GitHub Pages or a Hugging Face Space.
+
 ## [0.11.0] - 2026-12-01
 
 "Errors and diagnostics": every problem says what happened and what to do.

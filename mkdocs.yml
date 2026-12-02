@@ -45,6 +45,7 @@ nav:
       - Watch and replay: guides/viewer.md
       - Compare agents: guides/reports.md
       - Experiments: guides/experiments.md
+      - Benchmarks: guides/benchmarks.md
       - World helpers: guides/world-helpers.md
       - Wrappers: guides/wrappers.md
       - Sandbox tasks: guides/sandbox.md
