@@ -1,7 +1,7 @@
 # SPEC-022: Strategy analysis
 
 - **Status:** Draft
-- **Milestone:** v0.13 "Behaviour and strategy"
+- **Milestone:** v0.14 "Behaviour and strategy"
 - **Owners:** lead maintainer
 
 ## 1. Purpose
@@ -95,3 +95,4 @@ llama3.2-3b                         0.58       0.31          0.16
 - **SPEC-001, new ENV-0xx:** the optional `analyst`, `blunder_threshold` and best responses.
 - **SPEC-006:** the entry-point group `agentplaykit.analysts`.
 - **SPEC-010, SPEC-012 and SPEC-013:** the `strategy` evaluator, viewer marks and report sections.
+- 2026-12-02: Moved to v0.14, after the chess world (SPEC-024) in v0.13.
