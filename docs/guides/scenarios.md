@@ -34,7 +34,7 @@ In this order; the first match wins:
 2. A local name from `@register` or the nearest `agentplaykit.yaml`.
 3. An installed plugin (entry points `agentplaykit.envs`, `agentplaykit.agents`,
    `agentplaykit.evaluators`).
-4. A built-in: worlds `tic-tac-toe`, `blank`, `rps`; agents `scripted/random`, `scripted/minimax`, `scripted/biased`,
+4. A built-in: worlds `tic-tac-toe`, `blank`, `rps`, `chess`; agents `scripted/random`, `scripted/minimax`, `scripted/biased`,
    `chat_api`, `openai`, `openrouter`, `groq`, `deepseek`, `gemini`, `mistral`, `together`,
    `ollama`, `huggingface`, `transformers`, `anthropic`, `command`, `http`, `mcp`; evaluators `outcome`, `judge`.
 

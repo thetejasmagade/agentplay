@@ -131,10 +131,10 @@ AgentPlay is built around four pillars: **build environments**, **connect AI age
 
 | Pillar | Available now | Next |
 | --- | --- | --- |
-| Environments | World interface and helpers, `agentplaykit new`, plugins, test kit with sloppy models; tic-tac-toe, rock-paper-scissors, debate, negotiation, sandbox (Docker) | No-code world templates; reuse Gymnasium, PettingZoo and OpenSpiel environments |
+| Environments | World interface and helpers, `agentplaykit new`, plugins, test kit with sloppy models; tic-tac-toe, rock-paper-scissors, chess, debate, negotiation, sandbox (Docker) | No-code world templates; reuse Gymnasium, PettingZoo and OpenSpiel environments |
 | Agents | Any OpenAI-compatible API, 9 presets, Anthropic, Hugging Face (hosted and local), any program; wrappers for memory, instructions and format hints | Images for vision models; adapters for agent frameworks |
 | Experiments | Seeds, `--runs`, tournaments, budgets, live view, replays; experiment files: sweeps in parallel, resumable, one report | Workers on other machines |
-| Evaluation | Outcomes, pass rates, Bradley–Terry ratings, judge behaviour tags; versioned benchmark suites with a combined score, verification and leaderboards | Behaviour and strategy metrics (v0.13) |
+| Evaluation | Outcomes, pass rates, Bradley–Terry ratings, judge behaviour tags; versioned benchmark suites with a combined score, verification and leaderboards | Behaviour and strategy metrics (v0.14) |
 
 The full roadmap is on the [docs site](https://agentplay.itejas.dev/roadmap/).
 
