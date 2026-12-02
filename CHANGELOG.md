@@ -6,6 +6,31 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-02
+
+"Chess": a built-in chess world for any two agents.
+
+### Added
+- **The `chess` world** (SPEC-024): `world: {use: chess}`.
+  - **Rules:** all of them, including castling, en passant, promotion, check, checkmate,
+    stalemate, threefold repetition, the fifty-move rule and insufficient material.
+  - **No extra package:** AgentPlay has its own rules engine, checked against the published
+    perft counts. It does not use python-chess, whose GPL-3.0 licence would apply to every user
+    (ADR-0013).
+  - **Moves:** in SAN (`Nf3`, `O-O`, `e8=Q`) or UCI (`g1f3`), forgiving common slips such as
+    `0-0`, `E2-E4` or a missing `+`. A rejected move is answered with the legal moves.
+  - **Settings:** `players`, `max_moves`, `at_limit` (`draw` or `material`), `fen` and
+    `talk`. With `talk: true`, each player is asked to send its opponent one message every move,
+    addressed to the opponent's exact id.
+  - **Viewer:** the replay and live pages draw the board with chess symbols.
+  - **Results:** the outcome names the ending ("checkmate: llama wins"). A win scores 1, a draw
+    0.5 and a loss 0.
+- `examples/chess/scenario.yaml`: qwen2.5 and llama3.2 play chess and trade insults.
+- A Chess guide.
+
+### Changed
+- The roadmap's behaviour and strategy milestone (SPEC-021, SPEC-022) moves to v0.14.
+
 ## [0.12.0] - 2026-12-02
 
 "Benchmarks": one score that means the same for everyone, every time.

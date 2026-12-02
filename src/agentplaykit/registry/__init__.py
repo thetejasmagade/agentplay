@@ -48,6 +48,7 @@ BUILTINS: Dict[str, Dict[str, Tuple[str, str]]] = {
         ),
         "blank": ("agentplaykit.envs.blank:Blank", "Minimal world; a template for new worlds"),
         "rps": ("agentplaykit.envs.rps:RPS", "Rock-paper-scissors; both agents move at once"),
+        "chess": ("agentplaykit.envs.chess:Chess", "Chess for two agents, with the full rules"),
         "sandbox": (
             "agentplaykit.envs.sandbox:Sandbox",
             "A real task in a locked-down container, checked afterwards (needs Docker or Podman)",

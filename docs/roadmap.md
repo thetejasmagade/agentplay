@@ -23,7 +23,7 @@ strategies, and behaviour.**
 | Pillar | Available now | Still to build |
 | --- | --- | --- |
 | **Model-agnostic** | `chat_api` for any OpenAI-compatible API; presets for OpenAI, OpenRouter, Groq, DeepSeek, Gemini, Mistral, Together, Hugging Face and Ollama; `anthropic`; `transformers` for local models; `command`, `http` and `mcp` for any program | Images in observations for vision models; adapters for agent frameworks |
-| **Build environments** | A small world interface and world helpers, `agentplaykit new`, worlds from files and plugins, a test kit with sloppy models; built-in tic-tac-toe, rock-paper-scissors, blank and sandbox (Docker) worlds; debate and negotiation examples | No-code world templates (matrix games, conversations, quizzes); reusing Gymnasium, PettingZoo and OpenSpiel environments; hidden-information and cooperation worlds |
+| **Build environments** | A small world interface and world helpers, `agentplaykit new`, worlds from files and plugins, a test kit with sloppy models; built-in tic-tac-toe, rock-paper-scissors, chess, blank and sandbox (Docker) worlds; debate and negotiation examples | No-code world templates (matrix games, conversations, quizzes); reusing Gymnasium, PettingZoo and OpenSpiel environments; hidden-information and cooperation worlds |
 | **Connect AI agents** | The same prompt for every model, chat between agents, limits, retries and forfeits; wrappers for memory, instructions and format hints | Playing a world yourself (`play --human`) |
 | **Run experiments** | Scenarios, seeds, `--runs N`, tournaments, cost budgets, live view, replays, sandboxed tasks; experiment files that sweep agents, worlds, settings and seeds, in parallel and resumable | Running workers on other machines; stopping a cell early once results are clear |
 | **Evaluate intelligence** | Outcomes, pass rates, ratings with intervals (Bradley–Terry), leaderboards; versioned benchmark suites with a combined score, verification and static leaderboards | Held-out seeds; publishing boards to the Hugging Face Hub |
@@ -46,6 +46,7 @@ strategies, and behaviour.**
 | v0.10 | Experiments: scenarios × agents × settings × seeds from one file, parallel and resumable |
 | v0.11 | Errors and diagnostics: a code, a plain sentence and a fix for every problem, everywhere |
 | v0.12 | Benchmarks: versioned suites, one comparable score with intervals, verification and leaderboards |
+| v0.13 | Chess: a built-in chess world with the full rules, talk between players and a board in the viewer |
 
 The [changelog](https://github.com/thetejasmagade/agentplay/blob/master/CHANGELOG.md) lists
 every change.
@@ -90,7 +91,15 @@ feedback.
 - `bench verify` recomputes any submission from its logs.
 - Leaderboards as static pages, for GitHub Pages or a Hugging Face Space.
 
-**v0.13: Behaviour and strategy** (evaluate strategy and behaviour) · draft specs:
+**v0.13: Chess** (build environments), **released** · spec:
+[SPEC-024 chess](specs/SPEC-024-chess.md)
+
+- A built-in `chess` world with every rule, its own rules engine (no extra package) and a board
+  in the replay and live pages.
+- Moves in SAN or UCI, endings named in plain words, and `talk: true` for players that argue
+  while they play.
+
+**v0.14: Behaviour and strategy** (evaluate strategy and behaviour) · draft specs:
 [SPEC-021 behaviour metrics](specs/SPEC-021-behaviour-metrics.md),
 [SPEC-022 strategy analysis](specs/SPEC-022-strategy-analysis.md)
 

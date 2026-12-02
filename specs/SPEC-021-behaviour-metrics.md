@@ -1,7 +1,7 @@
 # SPEC-021: Behaviour metrics
 
 - **Status:** Draft
-- **Milestone:** v0.13 "Behaviour and strategy"
+- **Milestone:** v0.14 "Behaviour and strategy"
 - **Owners:** lead maintainer
 
 ## 1. Purpose
@@ -107,3 +107,4 @@ llama3.2-3b   kept_promise          0.48    0.39 - 0.57    118
   results.
 - **SPEC-010:** the `behaviour` evaluator and the judge's `pairs` mode.
 - **SPEC-012 and SPEC-013:** the behaviour sections and viewer marks.
+- 2026-12-02: Moved to v0.14, after the chess world (SPEC-024) in v0.13.
