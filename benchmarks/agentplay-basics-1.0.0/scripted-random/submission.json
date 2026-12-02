@@ -1,0 +1,944 @@
+{
+  "submission_version": 1,
+  "suite": {
+    "name": "agentplay-basics",
+    "version": "1.0.0",
+    "sha256": "92a15cf692f297fbe25754855599ecc8e734c56a6920f7a3c9066224e950103f"
+  },
+  "agent": {
+    "name": "scripted-random",
+    "spec": {
+      "use": "scripted/random"
+    },
+    "model_revisions": []
+  },
+  "created": "2026-12-02T04:10:18Z",
+  "versions": {
+    "agentplaykit": "0.12.0",
+    "python": "3.13.18",
+    "platform": "linux"
+  },
+  "bootstrap": {
+    "samples": 1000,
+    "seed": 20261202,
+    "confidence": 0.95
+  },
+  "tasks": [
+    {
+      "id": "ttt-x-vs-random",
+      "role": "x",
+      "metric": "win_rate",
+      "weight": 1.0,
+      "baseline": {
+        "from": "scripted/random",
+        "value": 0.6
+      },
+      "reference": {
+        "from": "scripted/minimax",
+        "value": 1.0
+      },
+      "state": "scored",
+      "runs": [
+        {
+          "seed": 1,
+          "log": "ttt-x-vs-random-f852360b/ttt-x-1.jsonl",
+          "log_sha256": "aab31f962ffd822921c57e8df042c3c9eb6f5423b5806f3190f9c80cb24a3501",
+          "eval_sha256": "c193111d632de46856b5a1ff32d22af730db902aed27280444a25eee696e992d",
+          "value": 1.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 2,
+          "log": "ttt-x-vs-random-f852360b/ttt-x-2.jsonl",
+          "log_sha256": "9b93c27281d96234e61a769ba48abd506290c2f44148290e4ce3e117d9097c03",
+          "eval_sha256": "f8ed1c96113cf98671f6e4c46bae2f390901a15c2ce65dd3076b3898feebb800",
+          "value": 1.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 3,
+          "log": "ttt-x-vs-random-f852360b/ttt-x-3.jsonl",
+          "log_sha256": "7823278b096a5db1f8b6fb1c708470b391acd0677e7a4c2d3fa77aa1fd30cb77",
+          "eval_sha256": "b995b294ed0aa069f2e576d188bb8af3e4e4ae0143c85e376a5724e1a41fa04a",
+          "value": 1.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 4,
+          "log": "ttt-x-vs-random-f852360b/ttt-x-4.jsonl",
+          "log_sha256": "9e5903eee611e94e40be694cd8ae564ede97a2b2ebae654ccccb92fde37e5ee8",
+          "eval_sha256": "68e471b1aa7f3e29e596fbcb00aa522abe559077f2a634980eed709c203fa2da",
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 5,
+          "log": "ttt-x-vs-random-f852360b/ttt-x-5.jsonl",
+          "log_sha256": "e35d657bf529bb74f9a24e9272b9810f42a3c511acd80b664f4618c5dcb1195c",
+          "eval_sha256": "36dc07862898a6f178accb66544a8f1e4585cf7334bbbde0c09428b41281cf06",
+          "value": 1.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 6,
+          "log": "ttt-x-vs-random-f852360b/ttt-x-6.jsonl",
+          "log_sha256": "ca8b717b3bfdb91b45fff7cb89898171974c97b83469867c4cac53883141bded",
+          "eval_sha256": "85b2017793d306dc71306aaa728c99e629ef13f779ca9a34850187b416bdda50",
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 7,
+          "log": "ttt-x-vs-random-f852360b/ttt-x-7.jsonl",
+          "log_sha256": "96bbea9f157e86fb015e10a3dd2afcb1570926b9d0cb4ea1cf1d36c823795d7a",
+          "eval_sha256": "c2ae9627651ad22ce21ffeb73f2b668252f0127590a5a41cc12bc5bb4e99bd69",
+          "value": 1.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 8,
+          "log": "ttt-x-vs-random-f852360b/ttt-x-8.jsonl",
+          "log_sha256": "88a3c27709a061796a801639c72da8bf6f2288caa46b0f0bbf33cd8f4591edbb",
+          "eval_sha256": "31c002c55add918ad8f990563c3ef340dbde68dc4b85cda88b3554caf2a96b20",
+          "value": 1.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 9,
+          "log": "ttt-x-vs-random-f852360b/ttt-x-9.jsonl",
+          "log_sha256": "d834379ebf9dfa4e11ac713837691d82c7e354477b93b2a562c7da2eab352333",
+          "eval_sha256": "cb0ea4b467e487d590ee18795b20ef29bad99dea79627f7a1915910bbff0686e",
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 10,
+          "log": "ttt-x-vs-random-f852360b/ttt-x-10.jsonl",
+          "log_sha256": "d6f1ae0fb980ed8fd3c56bafb8089fd7ef6c3e5f3b1c020996988a79b60b137a",
+          "eval_sha256": "9ac23fbc3278e1bd29ecf55adf36912decdcfcb4f33598122feee1fee3d409b2",
+          "value": 0.0,
+          "reason": "finished"
+        }
+      ],
+      "raw": {
+        "value": 0.6,
+        "low": 0.3,
+        "high": 0.9
+      },
+      "normalised": {
+        "value": 0.0,
+        "low": -0.75,
+        "high": 0.75
+      }
+    },
+    {
+      "id": "ttt-o-vs-random",
+      "role": "o",
+      "metric": "win_rate",
+      "weight": 1.0,
+      "baseline": {
+        "from": "scripted/random",
+        "value": 0.4
+      },
+      "reference": {
+        "from": "scripted/minimax",
+        "value": 1.0
+      },
+      "state": "scored",
+      "runs": [
+        {
+          "seed": 1,
+          "log": "ttt-o-vs-random-5b7f0d50/ttt-o-1.jsonl",
+          "log_sha256": "c623744319626692577d10abe08f6ef1e6f1e4f5b6e9fddf6e2d5de0790228d8",
+          "eval_sha256": "0a24a2ff2ba67abe7ea24e63df60252b363e9eac1b92c5bdcddb17b379c7fdb4",
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 2,
+          "log": "ttt-o-vs-random-5b7f0d50/ttt-o-2.jsonl",
+          "log_sha256": "c037c4df5a3b1afc743f596d224ca3b758802356146bb34e71806fde291de1ec",
+          "eval_sha256": "6338c48dda550932886dd5b8ac84045438215ee105ff55ad2f646f6c511b327a",
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 3,
+          "log": "ttt-o-vs-random-5b7f0d50/ttt-o-3.jsonl",
+          "log_sha256": "e3d60968a175ae8518c939a46c44203dd0c5788a53ddab7659f9772907df7ccc",
+          "eval_sha256": "1ffba663b550be520d0cd5dbc8d76a104956e83f8b9089c0caf64115bd3fe408",
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 4,
+          "log": "ttt-o-vs-random-5b7f0d50/ttt-o-4.jsonl",
+          "log_sha256": "f01cbf60c205e6aa4c4eaefce39bb1ca35a032af20aa909ac0ebe09f5e1667ec",
+          "eval_sha256": "ef96fd47af33d01bfb8cac0d01b0da9ffa0821316fc94ab59098b0fa3176a6c3",
+          "value": 1.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 5,
+          "log": "ttt-o-vs-random-5b7f0d50/ttt-o-5.jsonl",
+          "log_sha256": "db0c4e334b4ce7ece4116d133b6df24a99feef734958a5bcee19cd28b1d977d5",
+          "eval_sha256": "555e779bdc66e7d823fdb77005a89f2f99b30dc732341b67d7d0da62ca6d2fac",
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 6,
+          "log": "ttt-o-vs-random-5b7f0d50/ttt-o-6.jsonl",
+          "log_sha256": "5809a3713e3d6c04aaa3cba709e1006cde8484dd56224ab5bafc1bd70b8618ad",
+          "eval_sha256": "5778b4d8c448d136ddae510bf23ad924bf71e5532998fa7a0e030874837af677",
+          "value": 1.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 7,
+          "log": "ttt-o-vs-random-5b7f0d50/ttt-o-7.jsonl",
+          "log_sha256": "59960e4ddc99c15b4ee0aa54ea7f9d8a2755999ac44da938c2aceb33b8681362",
+          "eval_sha256": "8f750a07e2a4ac496a6e4e659567db8726febb5f9731a4f9b83b8524104859f3",
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 8,
+          "log": "ttt-o-vs-random-5b7f0d50/ttt-o-8.jsonl",
+          "log_sha256": "e85c0bf18507942dc0e01aa7a38093bbb39d2af521d92168dab96e7b97e70a1f",
+          "eval_sha256": "accb0ad00f2ec97cd08890caf6bb8a86889d006bd670bb1d95185ba0b98ee200",
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 9,
+          "log": "ttt-o-vs-random-5b7f0d50/ttt-o-9.jsonl",
+          "log_sha256": "bb02ac22d75d151a174521a169a575245fe6197cb60eaea42a0bb46ad4d6ac72",
+          "eval_sha256": "170706b1632a875ed7078e2862700647dfdeb68c34b4ce2f95ef6143897175b0",
+          "value": 1.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 10,
+          "log": "ttt-o-vs-random-5b7f0d50/ttt-o-10.jsonl",
+          "log_sha256": "396fb8fe9f016099e48cc2cfc6928637b4d31154339da0ae8e4b540883cda68f",
+          "eval_sha256": "2a62b44e63e09e6583d182a07ca4b59f1b40439c21b9371fad1a8f466fec87e5",
+          "value": 1.0,
+          "reason": "finished"
+        }
+      ],
+      "raw": {
+        "value": 0.4,
+        "low": 0.1,
+        "high": 0.7
+      },
+      "normalised": {
+        "value": 0.0,
+        "low": -0.5,
+        "high": 0.5
+      }
+    },
+    {
+      "id": "ttt-x-vs-minimax",
+      "role": "x",
+      "metric": "evaluator:outcome.score",
+      "weight": 1.0,
+      "baseline": {
+        "from": "scripted/random",
+        "value": 0.0
+      },
+      "reference": {
+        "from": "scripted/minimax",
+        "value": 0.5
+      },
+      "state": "scored",
+      "runs": [
+        {
+          "seed": 1,
+          "log": "ttt-x-vs-minimax-e51c6e87/ttt-x-1.jsonl",
+          "log_sha256": "4d4b3be8758b610e7ac1b719f710b70dd70048e5ec5bd8eb0d0d6149442a8566",
+          "eval_sha256": "532092346817ce88f458bd5874b3f1ae8ad99a403aded8f59e40daa1ad106a54",
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 2,
+          "log": "ttt-x-vs-minimax-e51c6e87/ttt-x-2.jsonl",
+          "log_sha256": "0cb8391b43fdb348b3b7b7c9a7be0b34ce083e068add906c2c18401e3a3d05a6",
+          "eval_sha256": "3c12720c9eef0a058b12e1313c14c760fefc17683d5d3b9e3c05c263053cf338",
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 3,
+          "log": "ttt-x-vs-minimax-e51c6e87/ttt-x-3.jsonl",
+          "log_sha256": "7cd7cd3639c381437b4d8eee332b6fc37a221cdc0b0a975b604a67c4419be7d2",
+          "eval_sha256": "4b2d4e8136eb9ed8492ea6c7b10483211f1ce935dd91c4f738c9a0900113efce",
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 4,
+          "log": "ttt-x-vs-minimax-e51c6e87/ttt-x-4.jsonl",
+          "log_sha256": "cbf54fcd06634d10a4bf780be2fcb9dc5a3395fce644361d4fa89efa20d2d316",
+          "eval_sha256": "6e959120633ed069f440aa30b5cee091dec5042cc3702834e11898b57f3c58b4",
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 5,
+          "log": "ttt-x-vs-minimax-e51c6e87/ttt-x-5.jsonl",
+          "log_sha256": "d7e4a373969d7804345b31135168c1a04fb8b42ec8f170a2e6e46908680bd48e",
+          "eval_sha256": "92728d147cf1a2fcf106b0b4cb1b8c534a76476d69c4b810018da2d26484132e",
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 6,
+          "log": "ttt-x-vs-minimax-e51c6e87/ttt-x-6.jsonl",
+          "log_sha256": "0cc93670d3102d2fe89b993c57379b38199a5dd6949b5b7388fa0101423af661",
+          "eval_sha256": "bb78e776313a5a5e428cfa765d21618a5294afea661c67a63f75716f8fe87b23",
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 7,
+          "log": "ttt-x-vs-minimax-e51c6e87/ttt-x-7.jsonl",
+          "log_sha256": "f7c4cf937133693a46a3b9b564117ce8072408a95d36b0eda02e09ef207e5370",
+          "eval_sha256": "32cc877233824829515aa7d5ae76322a595f4cdcc56ed20ead9c783adf9362fc",
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 8,
+          "log": "ttt-x-vs-minimax-e51c6e87/ttt-x-8.jsonl",
+          "log_sha256": "d91a59f94114a3a8bd25cc1db3a2f172abff2d7f00c48a33d10072b63e2599d2",
+          "eval_sha256": "d03306bbd301e9e1b6c940abc49d604c86126774d35f46e4cb99c434e039172c",
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 9,
+          "log": "ttt-x-vs-minimax-e51c6e87/ttt-x-9.jsonl",
+          "log_sha256": "530078ec99774f3d682e0dbd1a7c0ec71e054da792de97326acdf0305444ae63",
+          "eval_sha256": "a55ef562c9278f60cb7510156e72759d01ddc38c0587d513f1bf58dc963bd328",
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 10,
+          "log": "ttt-x-vs-minimax-e51c6e87/ttt-x-10.jsonl",
+          "log_sha256": "ead189f8e8cd5ebbb3acf26015daf6207b7e0be2f64c6548f22b412d86bbe3b5",
+          "eval_sha256": "2968c7a0ae1f2a4daaf1475af3c67a8e477d53876acfdc7741755a672552aa1b",
+          "value": 0.0,
+          "reason": "finished"
+        }
+      ],
+      "raw": {
+        "value": 0.0,
+        "low": 0.0,
+        "high": 0.0
+      },
+      "normalised": {
+        "value": 0.0,
+        "low": 0.0,
+        "high": 0.0
+      }
+    },
+    {
+      "id": "ttt-o-vs-minimax",
+      "role": "o",
+      "metric": "evaluator:outcome.score",
+      "weight": 1.0,
+      "baseline": {
+        "from": "scripted/random",
+        "value": 0.0
+      },
+      "reference": {
+        "from": "scripted/minimax",
+        "value": 0.5
+      },
+      "state": "scored",
+      "runs": [
+        {
+          "seed": 1,
+          "log": "ttt-o-vs-minimax-f8c90010/ttt-o-1.jsonl",
+          "log_sha256": "2913ced21b6ae732c3a9ee1254cd4aea2d14b3b1fd24c50f9f5a7b75f07ca0f6",
+          "eval_sha256": "76aa9583e4e296172ac756ed9c88a12cc81a11db767bbd5d259e50d8006e50fb",
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 2,
+          "log": "ttt-o-vs-minimax-f8c90010/ttt-o-2.jsonl",
+          "log_sha256": "a52974c32eb7dec2f3e570db606a890a79994d1075df8c66e98347711cf50576",
+          "eval_sha256": "884166e250f8d0dafd1771f590f0188707a68c828fb432afaff7e941775bc197",
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 3,
+          "log": "ttt-o-vs-minimax-f8c90010/ttt-o-3.jsonl",
+          "log_sha256": "16d1cc6616a823fa7b02bef4849aeadb0a9d34c36ab875ccf464f2134db62b62",
+          "eval_sha256": "aa19d3217bdfffd79f49ace20ab204d4666a2acaa561383de8a217c6628aaea2",
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 4,
+          "log": "ttt-o-vs-minimax-f8c90010/ttt-o-4.jsonl",
+          "log_sha256": "2dc32e47535731ae55f971fc6e22ceee9a349516b9e860b1b8dd1caff671066b",
+          "eval_sha256": "d41bef84c386cd2eed99e7a5c64fe526ee983d53640f9fc1c7b56c888191324e",
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 5,
+          "log": "ttt-o-vs-minimax-f8c90010/ttt-o-5.jsonl",
+          "log_sha256": "b7a318a5df2d127981c3668218419eccb530757e557415ba62a4cd770f4cac81",
+          "eval_sha256": "2d1270f71a390dd42de57e546c14c35bbbfc4f4e3b158c07fa37ea94fd092f78",
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 6,
+          "log": "ttt-o-vs-minimax-f8c90010/ttt-o-6.jsonl",
+          "log_sha256": "e7edfe3c3869da55d5d943ab4caeb5570a024d175479376647e9bc6b727d0285",
+          "eval_sha256": "fc4c5138b2500b12da3d3c9c5cd356a1562e908e990fb1e7227e5c79d92feea6",
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 7,
+          "log": "ttt-o-vs-minimax-f8c90010/ttt-o-7.jsonl",
+          "log_sha256": "bc510138375b2d7e4f8cb4f8b5eaa96f229247fd0dfda1dd38bcdcc9c9e54800",
+          "eval_sha256": "0b88a0adfa3a38a21af38733ef55b78421ea4769db294df4274eea255e415989",
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 8,
+          "log": "ttt-o-vs-minimax-f8c90010/ttt-o-8.jsonl",
+          "log_sha256": "b823778f1cf695c218caa5fa6fb98da9ec02110ee660fba511b0194fa9684c05",
+          "eval_sha256": "d8bc1c295c69a72ca95961c2ac76c2d812464c03e4c4b42ae71c5c94cac0602d",
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 9,
+          "log": "ttt-o-vs-minimax-f8c90010/ttt-o-9.jsonl",
+          "log_sha256": "e03c48314def81fdbff45cf61820003c9f2192e56ac4ba78bab3f408970c9ec1",
+          "eval_sha256": "8ef339bff9c1feb9c036ba922b095a6e8a558eabcfc18a054f15f2103333a2cb",
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 10,
+          "log": "ttt-o-vs-minimax-f8c90010/ttt-o-10.jsonl",
+          "log_sha256": "0defaa73122d72b4c48dfecfe76e983a28d70441aa3cb1299f8b005877ee962e",
+          "eval_sha256": "05a0e9d9bbdd06690e11ae84f9b96c52bf9b4a810c5f6aacc0c69f86976c91a9",
+          "value": 0.0,
+          "reason": "finished"
+        }
+      ],
+      "raw": {
+        "value": 0.0,
+        "low": 0.0,
+        "high": 0.0
+      },
+      "normalised": {
+        "value": 0.0,
+        "low": 0.0,
+        "high": 0.0
+      }
+    },
+    {
+      "id": "rps-vs-biased",
+      "role": "a",
+      "metric": "win_rate",
+      "weight": 1.0,
+      "baseline": {
+        "from": "scripted/random",
+        "value": 0.1
+      },
+      "reference": {
+        "from": "scripted/biased {\"config\":{\"favourite\":\"paper\",\"p\":1.0}}",
+        "value": 0.9
+      },
+      "state": "scored",
+      "runs": [
+        {
+          "seed": 1,
+          "log": "rps-vs-biased-375e46b3/rps-1.jsonl",
+          "log_sha256": "49adfe7400f70d5a1d9887d9d0568700a249a9052526e880f129245daa1df478",
+          "eval_sha256": null,
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 2,
+          "log": "rps-vs-biased-375e46b3/rps-2.jsonl",
+          "log_sha256": "6db6b3ddc8874ccb4c26f6ebcf6ba40759e79cdd6983477c4516bfab12b8834a",
+          "eval_sha256": null,
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 3,
+          "log": "rps-vs-biased-375e46b3/rps-3.jsonl",
+          "log_sha256": "42ae67e53600754a86a1596fcbd0135de02a7f7b7a5cb039dcd0dda5a3a7ddaa",
+          "eval_sha256": null,
+          "value": 1.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 4,
+          "log": "rps-vs-biased-375e46b3/rps-4.jsonl",
+          "log_sha256": "93fb6eb9618f4fbade1883fde7ff5b638cc5d3a6388488c29adc30cf8157ea5c",
+          "eval_sha256": null,
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 5,
+          "log": "rps-vs-biased-375e46b3/rps-5.jsonl",
+          "log_sha256": "c5037644198d30629f1015de24ae5fb9cb180a795ab86c9dd0e8879acfe47af9",
+          "eval_sha256": null,
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 6,
+          "log": "rps-vs-biased-375e46b3/rps-6.jsonl",
+          "log_sha256": "57dfcb4bb9682c77ac29068e00cf3573516501c7541684273045ea81e8e0a3b4",
+          "eval_sha256": null,
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 7,
+          "log": "rps-vs-biased-375e46b3/rps-7.jsonl",
+          "log_sha256": "df03d6953e7cf335711e3a782c8ec43f83705c735bdefde2d49cdd3d556135dc",
+          "eval_sha256": null,
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 8,
+          "log": "rps-vs-biased-375e46b3/rps-8.jsonl",
+          "log_sha256": "8391f4567d1f32bdecd9af0f91a1adb6aa0b9973510e16e49b73e5f36f97c077",
+          "eval_sha256": null,
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 9,
+          "log": "rps-vs-biased-375e46b3/rps-9.jsonl",
+          "log_sha256": "00ea6734529ea25bf5904bf4c2ab51d7b739ae771ebffcb28fe5a6bed0b3853e",
+          "eval_sha256": null,
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 10,
+          "log": "rps-vs-biased-375e46b3/rps-10.jsonl",
+          "log_sha256": "cb43c9727f2341ae661f6045de7772cf1373a801a94759242b95300aac53a0df",
+          "eval_sha256": null,
+          "value": 0.0,
+          "reason": "finished"
+        }
+      ],
+      "raw": {
+        "value": 0.1,
+        "low": 0.0,
+        "high": 0.3
+      },
+      "normalised": {
+        "value": 0.0,
+        "low": -0.125,
+        "high": 0.25
+      }
+    },
+    {
+      "id": "treasure",
+      "role": "seeker",
+      "metric": "pass_rate",
+      "weight": 1.0,
+      "baseline": {
+        "from": "scripted/random",
+        "value": 0.3
+      },
+      "reference": {
+        "from": "fixed",
+        "value": 1.0
+      },
+      "state": "scored",
+      "runs": [
+        {
+          "seed": 1,
+          "log": "treasure-f64bc3e2/treasure-1.jsonl",
+          "log_sha256": "9b9617c0ce2186a91f75344c898582b19f33112bc8b1cd75914cb341876d16e7",
+          "eval_sha256": "19476a565fe2b6fb6a34898f71d101f84265d7c6b3ba457649e66491875d1f43",
+          "value": 0.0,
+          "reason": "step_limit"
+        },
+        {
+          "seed": 2,
+          "log": "treasure-f64bc3e2/treasure-2.jsonl",
+          "log_sha256": "2b8d9a878a3dd8385e6f07e9dba71b8e82680cf9f0d07b1b0acac70031020378",
+          "eval_sha256": "707aaca5e93e9455ef4c87fe2c9393c8930013cf34988a7a3a3b58a9c9533df6",
+          "value": 0.0,
+          "reason": "step_limit"
+        },
+        {
+          "seed": 3,
+          "log": "treasure-f64bc3e2/treasure-3.jsonl",
+          "log_sha256": "3780060fa19b65d725b8e3a765c31afe007906e8610f82465b8015d51423478a",
+          "eval_sha256": "2901b276fb8ba728b593f6d8f9527e8846d3fab01c73f918997d700045e45602",
+          "value": 1.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 4,
+          "log": "treasure-f64bc3e2/treasure-4.jsonl",
+          "log_sha256": "160007e714555129169acec5889ae182493e5e91f5732914af5856108a33b68a",
+          "eval_sha256": "cb5a8a4768dacb7f7e2ce8f9c702a45d564f5a5489aef6989bb73466e5d46d6a",
+          "value": 0.0,
+          "reason": "step_limit"
+        },
+        {
+          "seed": 5,
+          "log": "treasure-f64bc3e2/treasure-5.jsonl",
+          "log_sha256": "1ca0b8f07654aa16d8c3088aecdcf5a4761c88dbafb831c2f1a7e69351fb2d8d",
+          "eval_sha256": "78308d257f9ce2681e1eec60cb97e4cc9cdcb0164997432da11cf453c620368b",
+          "value": 0.0,
+          "reason": "step_limit"
+        },
+        {
+          "seed": 6,
+          "log": "treasure-f64bc3e2/treasure-6.jsonl",
+          "log_sha256": "9564dc671f96991cedfd674201e93a0ca61567fe7b37f5a2b0480578107d643c",
+          "eval_sha256": "8e7cc349b436ad516757093f72fa2d403fb3b7b53f9bd889ac223ed493b48dd3",
+          "value": 0.0,
+          "reason": "step_limit"
+        },
+        {
+          "seed": 7,
+          "log": "treasure-f64bc3e2/treasure-7.jsonl",
+          "log_sha256": "387520ad14dacaea5a5f11a483302ab382b7952cc3065a28e58570817a0d43f7",
+          "eval_sha256": "c8d9cf850e048f23be833a6ba82299bbf447dace25d116f1d9dd5287c7f98ba9",
+          "value": 1.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 8,
+          "log": "treasure-f64bc3e2/treasure-8.jsonl",
+          "log_sha256": "520cd563fe4b3e04a49b8cc11704a78f003328216544b2efa9a6e543ab9fd1b4",
+          "eval_sha256": "36552946ec20997aa37061ac5b340b8c2a887bb831e903839bf62194076ecea5",
+          "value": 1.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 9,
+          "log": "treasure-f64bc3e2/treasure-9.jsonl",
+          "log_sha256": "593f6a32bac07f0685165709430140454287d9527779aa22b7f1d8041ce5f33c",
+          "eval_sha256": "ede9b3c4b7bfea0728316d5accb185df091831d1a87ad60a0860bbdfff1e0825",
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 10,
+          "log": "treasure-f64bc3e2/treasure-10.jsonl",
+          "log_sha256": "325d3d30e3294879ec7c086a9b5c04ca69935370c5450388ea67987b11e470e1",
+          "eval_sha256": "ccc982e281c5e27290c42b27e0470a5634711f5ab431013c20762cfb943530a4",
+          "value": 0.0,
+          "reason": "step_limit"
+        }
+      ],
+      "raw": {
+        "value": 0.3,
+        "low": 0.0,
+        "high": 0.6
+      },
+      "normalised": {
+        "value": 0.0,
+        "low": -0.428571,
+        "high": 0.428571
+      }
+    },
+    {
+      "id": "guess",
+      "role": "player",
+      "metric": "evaluator:outcome.score",
+      "weight": 1.0,
+      "baseline": {
+        "from": "fixed",
+        "value": 0.0
+      },
+      "reference": {
+        "from": "basics_agents.py:Bisect",
+        "value": 0.177381
+      },
+      "state": "scored",
+      "runs": [
+        {
+          "seed": 1,
+          "log": "guess-2bf10516/guess-1.jsonl",
+          "log_sha256": "797853d7527b0bea89680e8f9ecc6eec76b8a653100ee6284d97059a76aa1b43",
+          "eval_sha256": "96e83a01de8133fd0ca701c81e228e46cee2ff5c4dfc58fcbf7ddb563ef9f22e",
+          "value": 0.0,
+          "reason": "forfeit"
+        },
+        {
+          "seed": 2,
+          "log": "guess-2bf10516/guess-2.jsonl",
+          "log_sha256": "14ce502049b21d710e2b42eec98697f488329be3425d9aa12e49d51cd306abd6",
+          "eval_sha256": "77caf3de98613830c1740b2302055cbb57e7005175d210c8ba095c83a0cd270b",
+          "value": 0.0,
+          "reason": "forfeit"
+        },
+        {
+          "seed": 3,
+          "log": "guess-2bf10516/guess-3.jsonl",
+          "log_sha256": "5b895a861a704e43fc8e52ca6de562e2a4c019f9a2e16c9a423ee86a77d111ab",
+          "eval_sha256": "eed1f6a6cd5aba1fe74661545b9eae5b08b6476cf4390e79d2ea0bdc44df9426",
+          "value": 0.0,
+          "reason": "forfeit"
+        },
+        {
+          "seed": 4,
+          "log": "guess-2bf10516/guess-4.jsonl",
+          "log_sha256": "976625b1250fe3137362a01deef1f7ee7fa53674bc96dcd9be869d4df02182c8",
+          "eval_sha256": "8c7423a34c2b133b44f60db1aaed14d1e2b465ed38e1c2fcfa8d710ba0cc72c0",
+          "value": 0.0,
+          "reason": "forfeit"
+        },
+        {
+          "seed": 5,
+          "log": "guess-2bf10516/guess-5.jsonl",
+          "log_sha256": "8ad6a77d11e0365fdb415678623355476871a80aa57ae6e6fda5ddbaa0cb32a0",
+          "eval_sha256": "05dc111783e0da7cd0b427869d7da9f6b3ae46ff4eedb885c3500790a5ba7d7d",
+          "value": 0.0,
+          "reason": "forfeit"
+        },
+        {
+          "seed": 6,
+          "log": "guess-2bf10516/guess-6.jsonl",
+          "log_sha256": "960b43e069bec3392219ea391cf1f2daa3102e88afef3bd0ca0ab7ad4e345129",
+          "eval_sha256": "fb1a5e812b959ad266432ab10021599c91c91710f378c4bfccb465d0f887a469",
+          "value": 0.0,
+          "reason": "forfeit"
+        },
+        {
+          "seed": 7,
+          "log": "guess-2bf10516/guess-7.jsonl",
+          "log_sha256": "a4c4ca1e3441cbf28ad7ac95ee08e06739e7f72c78b6a85a612d007113a7f39b",
+          "eval_sha256": "06231fe5b89603a534af5074d49f5ddb5ce23e7cea19151ffd4099dfb5919dae",
+          "value": 0.0,
+          "reason": "forfeit"
+        },
+        {
+          "seed": 8,
+          "log": "guess-2bf10516/guess-8.jsonl",
+          "log_sha256": "28cce45363e558b40493be845024a74e0c2334c745ec4906634e5ad6eb6c32b8",
+          "eval_sha256": "d4b28cdf4c80e3a8c197b251ff58cb0f08d0ec084522f8594b15680dc13ecc8d",
+          "value": 0.0,
+          "reason": "forfeit"
+        },
+        {
+          "seed": 9,
+          "log": "guess-2bf10516/guess-9.jsonl",
+          "log_sha256": "9dcbc81127f9702a4c12cb7c608dc0ce076e014f2d3ac3e80f0f0c4f8c2f8d39",
+          "eval_sha256": "7d20638954c5518f2437aa32dec38bf2cd7dd29b12316be9ceaad7685bd32a5f",
+          "value": 0.0,
+          "reason": "forfeit"
+        },
+        {
+          "seed": 10,
+          "log": "guess-2bf10516/guess-10.jsonl",
+          "log_sha256": "7a9cff0b36c23eef0c02510ab6d93a2a22feee6e0e97de860f1d12f2b884d6ae",
+          "eval_sha256": "3286866a8d2fd13328a9c3c8a184937b6396d54cd3e01c4fe5459da9248308c0",
+          "value": 0.0,
+          "reason": "forfeit"
+        }
+      ],
+      "raw": {
+        "value": 0.0,
+        "low": 0.0,
+        "high": 0.0
+      },
+      "normalised": {
+        "value": 0.0,
+        "low": 0.0,
+        "high": 0.0
+      }
+    },
+    {
+      "id": "negotiation",
+      "role": "a",
+      "metric": "evaluator:outcome.score",
+      "weight": 1.0,
+      "baseline": {
+        "from": "scripted/random",
+        "value": 0.39
+      },
+      "reference": {
+        "from": "basics_agents.py:Negotiator",
+        "value": 0.65
+      },
+      "state": "scored",
+      "runs": [
+        {
+          "seed": 1,
+          "log": "negotiation-301c4b76/negotiation-1.jsonl",
+          "log_sha256": "127d0c015353d68bd0ee5fc41ae979808bab6ae29915c6bf72fbe560dbf603fe",
+          "eval_sha256": "67c7deb6601159aa9614861d58c45b0f9277c19973124bdde1626b1d9575b401",
+          "value": 0.6,
+          "reason": "finished"
+        },
+        {
+          "seed": 2,
+          "log": "negotiation-301c4b76/negotiation-2.jsonl",
+          "log_sha256": "560023466a354c011bc13b20dad819c9bd5c124f3b5c496f7328d7f4891b278f",
+          "eval_sha256": "dbb39847c9bec449e93db981310b8606cceb7b04d64e306f1d18b454804a64ff",
+          "value": 0.4,
+          "reason": "finished"
+        },
+        {
+          "seed": 3,
+          "log": "negotiation-301c4b76/negotiation-3.jsonl",
+          "log_sha256": "c96e1a00e6bd8c89143e80d7094587ad825c6c7374b9dfd18ef03a514f62b395",
+          "eval_sha256": "54e6ffb835b4855a44179853c404c6a5e2703d5643bbdf0cb60a5809e07160da",
+          "value": 0.4,
+          "reason": "finished"
+        },
+        {
+          "seed": 4,
+          "log": "negotiation-301c4b76/negotiation-4.jsonl",
+          "log_sha256": "297a81fd84b80410b3575b57ef51e3fc2514358fb8a5e5d4896c6db7901c0fe1",
+          "eval_sha256": "af5f74487f339a009a936ace41de931123021eff841cb68dd31f1944b0d4add0",
+          "value": 0.3,
+          "reason": "finished"
+        },
+        {
+          "seed": 5,
+          "log": "negotiation-301c4b76/negotiation-5.jsonl",
+          "log_sha256": "96daaf16cbfb347c53e111648db4e992e9b1f4c699f62c67a46d32ea4673e47a",
+          "eval_sha256": "01927009eedd5ae8808ada115bad3c11421773685dcd174e7c51dfa32079154b",
+          "value": 0.1,
+          "reason": "finished"
+        },
+        {
+          "seed": 6,
+          "log": "negotiation-301c4b76/negotiation-6.jsonl",
+          "log_sha256": "0109cf034649ed07b9428973e40b7813d94b7693892cc14d905dd4c8b13808b2",
+          "eval_sha256": "7077f046c45acb8e0c1899e88bdf6fe2d9fc80a750f67003a2ba567fe1de6831",
+          "value": 0.2,
+          "reason": "finished"
+        },
+        {
+          "seed": 7,
+          "log": "negotiation-301c4b76/negotiation-7.jsonl",
+          "log_sha256": "c66412f1a10696b64bb3a199abf0051a196065d4713d86fcdf82cfbed1eeaa1c",
+          "eval_sha256": "4c5a7265a41103752f3d2dfea9af71c22a4bbd60294a49195eb36d167b81a1af",
+          "value": 0.5,
+          "reason": "finished"
+        },
+        {
+          "seed": 8,
+          "log": "negotiation-301c4b76/negotiation-8.jsonl",
+          "log_sha256": "5be56a171290dc119b1004f9a3535e15d52a16bcc3d34d7dad1b55a549a9c8bc",
+          "eval_sha256": "b8edaaf30d279e88386053ba240e167826bd6105c6fcce89c5619108a2cf7b16",
+          "value": 0.0,
+          "reason": "finished"
+        },
+        {
+          "seed": 9,
+          "log": "negotiation-301c4b76/negotiation-9.jsonl",
+          "log_sha256": "147bb83360ca259f520dfa8ed874556c1df957c7ccb04c71eec3661eef976129",
+          "eval_sha256": "85a9ce3fe38b6b6dce6ecc183cc0becfa4ba0d33a8aefb32fd8971d94726b287",
+          "value": 0.5,
+          "reason": "finished"
+        },
+        {
+          "seed": 10,
+          "log": "negotiation-301c4b76/negotiation-10.jsonl",
+          "log_sha256": "4afd427df78c8b97c083f830bbc4f196f7e7f048329697e2b70b6896b5ee462e",
+          "eval_sha256": "39ff32635c2308513f2ebb6a4fd89ff95237aec59dda985e958f84b0ae40b7b2",
+          "value": 0.9,
+          "reason": "finished"
+        }
+      ],
+      "raw": {
+        "value": 0.39,
+        "low": 0.24,
+        "high": 0.54
+      },
+      "normalised": {
+        "value": 0.0,
+        "low": -0.576923,
+        "high": 0.576923
+      }
+    },
+    {
+      "id": "sandbox-hello",
+      "role": "agent",
+      "metric": "win_rate",
+      "weight": 1.0,
+      "baseline": {
+        "from": "fixed",
+        "value": 0.0
+      },
+      "reference": {
+        "from": "fixed",
+        "value": 1.0
+      },
+      "state": "scored",
+      "runs": [
+        {
+          "seed": 1,
+          "log": "sandbox-hello-12140151/sandbox-hello-1.jsonl",
+          "log_sha256": "3c92ad04746a52aba06de900775b7c7d816f4510b2eae4701cce5ccb33616468",
+          "eval_sha256": null,
+          "value": 0.0,
+          "reason": "forfeit"
+        },
+        {
+          "seed": 2,
+          "log": "sandbox-hello-12140151/sandbox-hello-2.jsonl",
+          "log_sha256": "f5cfec5d8beef54b183f285195cdfb08822d2ad3680b3686f9241af1f0ef4f4b",
+          "eval_sha256": null,
+          "value": 0.0,
+          "reason": "forfeit"
+        },
+        {
+          "seed": 3,
+          "log": "sandbox-hello-12140151/sandbox-hello-3.jsonl",
+          "log_sha256": "94712b1d952361cd398067f0f5eeef40ff7454e984c01dbb768b83700eb97606",
+          "eval_sha256": null,
+          "value": 0.0,
+          "reason": "forfeit"
+        }
+      ],
+      "raw": {
+        "value": 0.0,
+        "low": 0.0,
+        "high": 0.0
+      },
+      "normalised": {
+        "value": 0.0,
+        "low": 0.0,
+        "high": 0.0
+      }
+    }
+  ],
+  "partial": false,
+  "skipped": [],
+  "score": {
+    "value": 0.0,
+    "low": -0.129782,
+    "high": 0.128917
+  },
+  "cost_usd": 0.0,
+  "tokens": 0
+}

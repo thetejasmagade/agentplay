@@ -1,0 +1,23 @@
+{
+  "log": "benchmarks/agentplay-basics-1.0.0/scripted-random/ttt-o-vs-random-5b7f0d50/ttt-o-9.jsonl",
+  "results": [
+    {
+      "name": "outcome",
+      "passed": true,
+      "score": 1.0,
+      "details": {
+        "reason": "finished",
+        "winners": [
+          "o"
+        ],
+        "scores": {
+          "x": 0.0,
+          "o": 1.0
+        }
+      },
+      "evidence": [
+        41
+      ]
+    }
+  ]
+}

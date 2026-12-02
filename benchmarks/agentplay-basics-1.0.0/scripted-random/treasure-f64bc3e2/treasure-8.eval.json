@@ -1,0 +1,17 @@
+{
+  "log": "benchmarks/agentplay-basics-1.0.0/scripted-random/treasure-f64bc3e2/treasure-8.jsonl",
+  "results": [
+    {
+      "name": "treasure",
+      "passed": true,
+      "score": 1.0,
+      "details": {
+        "moves": 1,
+        "within": 8
+      },
+      "evidence": [
+        5
+      ]
+    }
+  ]
+}

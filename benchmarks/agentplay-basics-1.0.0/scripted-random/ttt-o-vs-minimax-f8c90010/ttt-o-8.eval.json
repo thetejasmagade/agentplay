@@ -1,0 +1,23 @@
+{
+  "log": "benchmarks/agentplay-basics-1.0.0/scripted-random/ttt-o-vs-minimax-f8c90010/ttt-o-8.jsonl",
+  "results": [
+    {
+      "name": "outcome",
+      "passed": false,
+      "score": 0.0,
+      "details": {
+        "reason": "finished",
+        "winners": [
+          "x"
+        ],
+        "scores": {
+          "x": 1.0,
+          "o": 0.0
+        }
+      },
+      "evidence": [
+        36
+      ]
+    }
+  ]
+}

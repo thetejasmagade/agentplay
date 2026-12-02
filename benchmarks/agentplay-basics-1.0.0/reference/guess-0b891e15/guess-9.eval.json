@@ -1,0 +1,22 @@
+{
+  "log": "benchmarks/agentplay-basics-1.0.0/reference/guess-0b891e15/guess-9.jsonl",
+  "results": [
+    {
+      "name": "outcome",
+      "passed": true,
+      "score": 0.16666666666666666,
+      "details": {
+        "reason": "finished",
+        "winners": [
+          "player"
+        ],
+        "scores": {
+          "player": 0.16666666666666666
+        }
+      },
+      "evidence": [
+        31
+      ]
+    }
+  ]
+}
