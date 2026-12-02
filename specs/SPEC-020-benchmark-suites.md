@@ -1,6 +1,6 @@
 # SPEC-020: Benchmark suites
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Milestone:** v0.12 "Benchmarks"
 - **Owners:** lead maintainer
 
@@ -18,8 +18,10 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
 - **Task:** one scenario in a suite, the role the tested agent plays, the opponents, the seeds,
   and how the task is scored.
 - **Submission:** the results of one agent on one suite version: logs plus `submission.json`.
-- **Baseline and reference:** two fixed agents per task (for example random and perfect play)
-  that set what a score of 0 and of 1 mean.
+- **Baseline and reference:** two fixed agents per task (for example random and perfect play),
+  or two fixed numbers, that set what a score of 0 and of 1 mean.
+- **Agent reference:** a registered name or file (`scripted/random`, `my_agent.py:Bot`), or a
+  mapping with `use` and optionally `config` and `wrap`, as an agent is written in a scenario.
 
 ## 3. Requirements
 
@@ -28,11 +30,16 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
   `description` and `tasks`. Each task MUST have `id`, `scenario`, `role` (the agent slot the
   tested agent takes), `seeds` (an explicit list), `metric` (`win_rate`, `pass_rate`, or
   `evaluator:<name>.<field>`), `baseline` and `reference` (each an agent reference or a fixed
-  number), and MAY have `weight` (default 1) and `requires` (such as `docker` or `gpu`). It
-  MUST validate against `specs/schemas/suite.schema.json`.
-- **BEN-002** A suite's identity MUST be its name, version and a content hash over the suite file
-  and every file it uses, written to `suite.lock` by `agentplaykit bench lock`. Running a suite
-  whose files no longer match its lock MUST fail with an error that says a new version is needed.
+  number), and MAY have `opponents` (agent references for the scenario's other slots),
+  `weight` (default 1) and `requires` (`docker` or `gpu`). It MUST validate against
+  `specs/schemas/suite.schema.json`, and every task's `scenario` (a path relative to the suite
+  file), `role` and `opponents` MUST name files and agent slots that exist.
+- **BEN-002** A suite's identity MUST be its name, version and a content hash over every file in
+  the suite's folder (the suite file and every file it uses), written to `suite.lock` by
+  `agentplaykit bench lock`. The lock MUST also record each task's world name and version, and
+  the raw score of every baseline and reference given as an agent, measured by playing it on
+  the task's seeds. Running a suite whose files or worlds no longer match its lock MUST fail with
+  an error that says a new version is needed.
 - **BEN-003** Any change to a task, seed, opponent, limit or world MUST need a new version;
   results from different versions MUST NOT be ranked together.
 
@@ -42,26 +49,39 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
   `agentplaykit bench run <suite> --agent <agent file or reference> [--workers N]`. It MUST write
   `submission.json` with the suite identity, the agent (redacted config, wrappers, model
   revisions), each log's hash, and the scores.
-- **BEN-005** A task's raw score MUST be its metric over its seeds. Its normalised score MUST be
-  `(raw - baseline) / (reference - baseline)`, so the baseline scores 0 and the reference
-  scores 1; values outside 0 to 1 are kept, not clipped, and shown as below the baseline or above
-  the reference. The combined score MUST be the weighted mean of normalised task scores.
+- **BEN-005** A task's raw score MUST be the mean of its metric over its seeds, where one run
+  scores:
+  - `win_rate`: 1 when the tested agent is among the winners, else 0;
+  - `pass_rate`: 1 when at least one evaluator gave a pass or fail and every such evaluator
+    passed, else 0;
+  - `evaluator:<name>.<field>`: that evaluator's `score`, `passed` (1 or 0) or `details` field,
+    and 0 when it is missing.
+
+  Its normalised score MUST be `(raw - baseline) / (reference - baseline)`, so the baseline
+  scores 0 and the reference scores 1; values outside 0 to 1 are kept, not clipped, and shown as
+  below the baseline or above the reference. `bench lock` MUST refuse a task whose baseline and
+  reference score the same. The combined score MUST be the weighted mean of normalised task
+  scores.
 - **BEN-006** Every score MUST come with a 95% interval from a seeded bootstrap over each task's
   seeds (1000 samples, a fixed seed recorded in the submission), and the suite's combined
   interval MUST be computed from the same samples.
-- **BEN-007** A submission that skipped tasks (missing `requires`, budget stop, failures) MUST be
-  marked `partial` and list them; partial submissions MUST NOT get a combined score, only task
-  scores.
-- **BEN-008** `agentplaykit bench verify <submission>` MUST recompute every score from the logs and
-  fail if anything differs, or if a log's hash does not match.
+- **BEN-007** A submission that skipped tasks MUST be marked `partial` and list them with the
+  reason (a missing requirement, a budget stop, or a run that failed with `aborted` or
+  `world_error`); partial submissions MUST NOT get a combined score, only task scores.
+- **BEN-008** `agentplaykit bench verify <submission>` MUST recompute every score from the logs
+  (and their evaluation files) and fail if anything differs, or if a log's or evaluation file's
+  hash does not match.
 
 ### Built-in suite
 - **BEN-009** The framework MUST ship `agentplay-basics` version 1.0.0: tic-tac-toe as `x` and as
-  `o` against random and against minimax, rock-paper-scissors against a biased bot, the
-  treasure hunt, the guessing game, and the negotiation world (SPEC-017) against a scripted
-  negotiator, with a sandbox task marked `requires: docker`. Its baselines and references MUST
-  be scripted, so it can be scored with no key.
-- **BEN-010** The framework MUST ship submissions for the suite's built-in baseline agents, so
+  `o` against random and against minimax, rock-paper-scissors against a biased bot
+  (`scripted/biased`, a new scripted agent), the treasure hunt, the guessing game, and the
+  negotiation world (SPEC-017) against a scripted negotiator, with a sandbox task marked
+  `requires: docker`. Its baselines and references MUST be scripted agents or fixed numbers, so
+  it can be scored with no key. The suite carries its own copies of the example worlds it uses,
+  since a suite version never changes.
+- **BEN-010** The framework MUST ship submissions for the suite's baseline agent
+  (`scripted/random`) and for a scripted reference agent that plays every task's reference, so
   every leaderboard starts with reference points.
 
 ### Leaderboards
@@ -122,8 +142,19 @@ agentplaykit bench board runs/agentplay-basics-1.0.0/*/submission.json --out boa
 
 ## 7. Change log
 - 2026-12-01: Initial draft.
+- 2026-12-02: Accepted by the lead maintainer for v0.12, with details settled for the build:
+  - tasks MAY name `opponents`, and an agent reference may be a mapping;
+  - the lock hashes the whole suite folder and records world versions and the measured raw
+    scores of agent baselines and references (BEN-002);
+  - the per-run value of each metric is defined, and equal baseline and reference scores are
+    refused (BEN-005);
+  - failed runs make a task skipped (BEN-007);
+  - verify also hashes evaluation files (BEN-008);
+  - the biased bot is `scripted/biased`, and the suite copies its example worlds (BEN-009);
+  - the shipped submissions are for `scripted/random` and a scripted reference agent (BEN-010).
 
 ## Changes to other specs on acceptance
 - **SPEC-007, new CLI-019:** `bench lock|run|verify|board`.
-- An ADR on normalising against baseline and reference agents, and on bootstrap intervals for
+- **SPEC-009, ADP-004:** the `scripted/biased` bot (ADP-013 applies).
+- ADR-0012 on normalising against baseline and reference agents, and on bootstrap intervals for
   combined scores.
