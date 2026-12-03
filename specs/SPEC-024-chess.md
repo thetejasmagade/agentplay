@@ -121,6 +121,7 @@ What `qwen` sees on its first move (shortened):
 ## 7. Change log
 - 2026-12-02: Initial draft.
 - 2026-12-02: Accepted by the lead maintainer, who asked for chess as a built-in world.
+- 2026-12-03: `describe()` gains `analysis` for the chess analyst (SPEC-022 STR-013 to STR-015).
 
 ## Changes to other specs on acceptance
 - **SPEC-006, REG-008:** the built-in worlds include `chess`.

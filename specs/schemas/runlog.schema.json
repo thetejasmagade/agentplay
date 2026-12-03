@@ -112,6 +112,41 @@
                   "type": "string"
                 }
               }
+            },
+            "behaviours": {
+              "type": "object",
+              "description": "Optional behaviour labels and definitions from describe() (ENV-021, SPEC-021 BHV-003).",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "analysis": {
+              "type": "object",
+              "description": "What the world's analyst values mean (ENV-022, SPEC-022 STR-003).",
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "exact",
+                    "approximate"
+                  ]
+                },
+                "blunder_threshold": {
+                  "type": "number"
+                },
+                "best_margin": {
+                  "type": "number"
+                },
+                "values": {
+                  "type": "string"
+                }
+              }
+            },
+            "best_responses": {
+              "type": "object",
+              "description": "Opponent move -> the move that beats it (ENV-022, SPEC-022 STR-009).",
+              "additionalProperties": {
+                "type": "string"
+              }
             }
           }
         },

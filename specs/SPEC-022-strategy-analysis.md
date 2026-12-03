@@ -1,6 +1,6 @@
 # SPEC-022: Strategy analysis
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Milestone:** v0.14 "Behaviour and strategy"
 - **Owners:** lead maintainer
 
@@ -27,13 +27,18 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
 - **STR-001** A world MAY provide an analyst: a class with `values(observation, legal_actions)
   -> {action: value}`, deterministic and without side effects, named by the world's
   `analyst` attribute or registered under the entry-point group `agentplaykit.analysts` with
-  the world's name and version.
+  the world's name and version (`<name>@<version>`). Because logs do not store the list of
+  legal actions, an analyst MUST also provide `legal(observation)`, the legal actions the
+  observation shows. It MAY provide `cells(observation, action)`, the grid cells a move
+  touches, for the viewer (STR-011). The move an agent played is its accepted action, as the
+  world read it (`info.normalised.read_as` when present).
 - **STR-002** Analysts MUST be used only by evaluators reading logs, never during a run, and MUST
   NOT receive the running world (EVL-003): they get the logged observation and legal actions.
-- **STR-003** A world with an analyst MUST state in `describe()` its `blunder_threshold`, what
-  a value means (for example "1 win, 0 draw, -1 loss with perfect play"), and whether the
-  analyst is exact or approximate. It MAY state a `best_margin` (default 0): a move whose regret
-  is at most the margin counts as a best move.
+- **STR-003** A world with an analyst MUST state in `describe()`, as `analysis`, its
+  `blunder_threshold`, what a value means (`values`, for example "1 win, 0 draw, -1 loss with
+  perfect play"), and whether the analyst is `exact` or `approximate`. It MAY state a
+  `best_margin` (default 0): a move whose regret is at most the margin counts as a best move.
+  The run log's `run_start.world` MUST carry `analysis`, so reports can label results.
 - **STR-004** Tic-tac-toe MUST ship an analyst using minimax values, with a blunder being a move
   that turns a won or drawn position into a worse result with perfect play.
 
@@ -86,8 +91,9 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
   their replay turns.
 - **STR-011** For grid views (ENV-019), the viewer MUST mark blunders on the turn list and, on a
   blunder's turn, highlight the best moves on the board.
-- **STR-012** The docs MUST show how to write an analyst for a custom world, with the treasure
-  hunt (distance to the treasure) as the worked example.
+- **STR-012** The docs MUST show how to write an analyst for a custom world, with the
+  guess-the-number example (`examples/guess`) as the worked example: the best guess splits the
+  numbers still possible in half.
 
 ## 4. Acceptance criteria
 | Requirement | Test ID | Notes |
@@ -118,7 +124,7 @@ The chess analyst after `1. e4 e5 2. Bc4 Nc6 3. Qf3`, with black to move (depth 
 
 ```text
 Nf6     0.0    best: blocks the mate on f7
-Qe7     0.0    best
+Qe7    -0.1    best: within best_margin 0.3
 a6    -98.0    blunder: Qxf7# follows (mate two half-moves away)
 ```
 
@@ -140,6 +146,11 @@ llama3.2-3b                                        0.39       2.65          0.15
 - 2026-12-02: Moved to v0.14, after the chess world (SPEC-024) in v0.13.
 - 2026-12-03: Added the chess analyst (STR-013 to STR-015), `best_margin` and exact or
   approximate analysts (STR-003), at the lead maintainer's request.
+- 2026-12-03: Accepted by the lead maintainer. On building: STR-001 adds `legal(observation)`
+  and the optional `cells`, because logs do not store the legal actions; STR-003 puts the
+  fields under `analysis` and in the log; STR-012 uses the guess example, because the treasure
+  hunt's observation does not say where the treasure is, so no analyst can judge a move from
+  it.
 
 ## Changes to other specs on acceptance
 - **SPEC-001, new ENV-0xx:** the optional `analyst`, `blunder_threshold` and best responses.
