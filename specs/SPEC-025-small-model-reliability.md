@@ -43,17 +43,17 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
 - **REL-002** The reply schema MUST require `action`. When `legal_actions` is a list, `action`
   MUST be limited to that list (`enum`); when it is a JSON Schema, `action` MUST use that
   schema. The schema MUST include `reasoning` (a string, listed before `action` so a model can
-  think before it chooses) and, only when the world allows messages, `say`. The prompt text MUST
-  NOT change (ADP-003): only the response format does.
+  think before it chooses) and `say`, both optional. The prompt text MUST NOT change (ADP-003):
+  only the response format does.
 - **REL-003** With `tool_calls: true`, the restriction MUST go in the `act` tool's parameters
   instead, and the tool call MUST be required (`tool_choice` names `act`).
 - **REL-004** `run_start` MUST record `capabilities.constrained: true` for a constrained agent,
   and the competitor key (RPT-002) MUST end with `+constrained`, so reports never pool
   constrained and unconstrained runs of one model.
-- **REL-005** When the server rejects a constrained agent's request with a 400 or 422 whose
-  message names `response_format`, `json_schema` or structured output, the run MUST end with a
-  provider error with the new code `provider.no_structured_output`, whose fix says to remove
-  `constrain` or update the server (for Ollama, version 0.5 or later).
+- **REL-005** The run MUST end with a provider error with the new code
+  `provider.no_structured_output` when the server rejects a constrained agent's request with a
+  400 or 422 whose message names `response_format`, `json_schema` or structured output. Its fix
+  says to remove `constrain` or update the server (for Ollama, version 0.5 or later).
 
 ### Lenient reading
 - **REL-006** The shared reply parser MUST read, in this order, after the readings it has today
@@ -103,7 +103,8 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
   common error and what to try (a larger model, or another variant).
 - **REL-015** The sloppy model (SCF-007) MUST accept `constrain: true`: it then makes no format
   mistakes (constrained output cannot have them), but still `repeat`s and plays badly as
-  configured. So the model check can be tested, and tried, with no model installed.
+  configured. It MUST be available as the built-in agent `testkit/sloppy`, so the model check
+  can be tested, and tried, with no model installed.
 
 ## 4. Acceptance criteria
 | Requirement | Test ID | Notes |
@@ -154,6 +155,9 @@ A reply read leniently, in the log:
   `strict_replies` to turn it off; `constrain` for the `anthropic` and `hf` adapters is left for
   a later version. REL-005 applies only to constrained agents, so other bad requests keep
   `provider.bad_request`.
+- 2026-12-03: On building: REL-002 always offers `say`, because a request does not say whether
+  the world allows messages, and the prompt offers `say` in every world (the bus drops messages
+  a world does not allow); REL-015 names the built-in agent `testkit/sloppy`.
 
 ## Changes to other specs on acceptance
 - **SPEC-003, new LOG-027:** the optional `read` field of `action` events (REL-009), in the run

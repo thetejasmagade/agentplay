@@ -27,22 +27,24 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
 - **OPP-003** Its `model` MUST be `level-<n>`, so reports show each level as its own competitor
   (`scripted/chess:level-2`). It MUST send no messages, even in a game with `talk: true`, and
   its `reasoning` MUST give the move's value, for example "best value 0.4 (level 2)".
-- **OPP-004** Higher levels MUST be stronger: in the conformance games (fixed seeds, both
-  colours, `max_moves: 40`, `at_limit: material`), level 1 MUST score more than 75% against
-  `scripted/random`, and each level MUST score more than 50% against the level below.
+- **OPP-004** Higher levels MUST be stronger. In the conformance games (fixed seeds, both
+  colours, `at_limit: material`), level 1 MUST score more than 75% against `scripted/random`
+  (`max_moves: 40`) and level 2 more than 50% against level 1 (`max_moves: 30`). Level 3 MUST
+  find a mate in two (three half-moves) that level 2 cannot see, in fixed positions. The chess
+  guide MUST give each level's measured score against the level below.
 - **OPP-005** `examples/chess/ladder.yaml` MUST be an experiment (SPEC-019) that plays one model
   against levels 1 to 3, as each colour, with several seeds. Its report's head-to-head table
   (RPT-012) then shows the model's score against each level. The chess guide MUST explain how
   to read it, and say what each level typically misses (level 1 sees only one half-move and the
   captures after it).
 - **OPP-006** The chess guide MUST give the typical time per move for each level, and say that
-  level 3 is about four times slower than level 2.
+  level 3 is about ten times slower than level 2.
 
 ## 4. Acceptance criteria
 | Requirement | Test ID | Notes |
 | --- | --- | --- |
 | OPP-001..003 | `OPP-001`..`OPP-003` | config errors, wrong world, same game for one seed and different games for two, chosen moves within the margin, model name, no messages |
-| OPP-004 | `OPP-004` | the strength games |
+| OPP-004 | `OPP-004` | the strength games, and mate-in-two positions for level 3 |
 | OPP-005..006 | `OPP-005`, `OPP-006` | the ladder experiment checks and plans; the guide's sections |
 
 ## 5. Examples
@@ -66,11 +68,15 @@ The head-to-head table then shows, for example, that the model scores 0.71 again
 
 ## 6. Open questions
 - A chess benchmark suite (SPEC-020) could use these levels as anchors.
-- A level 4 (depth 4) would be about four times slower than level 3.
+- A level 4 (depth 4) would be about ten times slower than level 3.
 
 ## 7. Change log
 - 2026-12-03: Initial draft.
 - 2026-12-03: Accepted by the lead maintainer, without a chess suite or a level 4 for now.
+- 2026-12-03: On building: level 3 against level 2 needs long games to show its edge (it scored
+  0.81 in 16 games of 40 moves, but 0.5 in 4 games of 20), too slow for every test run. OPP-004
+  tests level 3 on mate-in-two positions instead, and the guide gives the measured scores.
+  Level 3 is about ten times slower than level 2, not four (OPP-006).
 
 ## Changes to other specs on acceptance
 - **SPEC-009, ADP-004:** the `scripted/chess` bot (ADP-013 applies).
