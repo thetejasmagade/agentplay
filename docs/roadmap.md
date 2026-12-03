@@ -105,7 +105,8 @@ feedback.
 
 - Behaviour metrics computed from logs: whether what an agent says matches what it does,
   rule-following and consistency.
-- Strategy analysis for worlds that provide an optimal player or describe what to measure.
+- Strategy analysis for worlds that provide an analyst: tic-tac-toe exactly, and chess with a
+  short search that finds blunders such as a hanging piece.
 
 **Later**
 
