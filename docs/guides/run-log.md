@@ -9,7 +9,7 @@ Every run writes one JSONL file: one event per line, each with `seq`, `ts` and `
 | `run_start` | log version, run id, seed, world, agents (with seeds and capabilities), limits, scenario hash, versions |
 | `turn_start` | step and who acts |
 | `observation` | what one agent saw |
-| `action` | the action and optional reasoning |
+| `action` | the action, optional reasoning, and `read`: how the reply was read (`json`, `text`, `bare`, `tool`, or a lenient reading: `other_key`, `list`, `prose`) |
 | `usage` | tokens, cost, provider and model as reported, running total |
 | `message` / `message_dropped` | chat between agents, and messages that were refused |
 | `step_result` | whether the move was legal, rewards, info |

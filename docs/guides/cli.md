@@ -14,6 +14,7 @@
 | `agentplaykit bench verify <submission>` | Recompute a submission's scores from its logs; exits 1 on any difference |
 | `agentplaykit bench board <submissions...> --out DIR` | Build a leaderboard page (`board.html`, `board.json`, replays) |
 | `agentplaykit bench lock <suite>` | Hash a suite and measure its baseline and reference agents into `suite.lock` |
+| `agentplaykit model check --agent <agent>` | Play short games three ways (as configured, `+format_hints`, `+constrained`) and recommend a setting (`--games N`, `--worlds`, `--out DIR`, `--workers N`, `--budget USD`); exits 1 if none plays reliably. See [Small models](small-models.md) |
 | `agentplaykit sandbox prune` | Remove leftover sandbox containers (only AgentPlay's) |
 | `agentplaykit check s.yaml` | Report every problem in a scenario without running or importing code |
 | `agentplaykit env list` | List available worlds |

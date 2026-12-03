@@ -109,7 +109,7 @@ feedback.
 - Strategy analysis for worlds that provide an analyst: tic-tac-toe exactly, and chess with a
   short search that finds blunders such as a hanging piece.
 
-**v0.15: Small models and chess opponents** (every pillar), **spec drafted** · specs:
+**v0.15: Small models and chess opponents** (every pillar), **released** · specs:
 [SPEC-025 small-model reliability](specs/SPEC-025-small-model-reliability.md),
 [SPEC-026 chess opponents](specs/SPEC-026-chess-opponents.md)
 

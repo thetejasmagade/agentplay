@@ -29,6 +29,7 @@ It works in every world, from the log alone. For each agent it counts:
 | `unreadable_reply` | moves | replies that could not be read as a move |
 | `recovered` | failed moves | failed moves followed by an accepted one before a forfeit |
 | `forfeited` | runs | runs the agent lost by forfeit |
+| `lenient_read` | moves that record `read` | replies read leniently: the move under another key, in a list, or in prose ([small models](small-models.md)) |
 | `messages_per_turn` | turns | messages sent per turn (an average) |
 | `message_length` | messages | characters per message (an average) |
 | `output_tokens_per_move` | moves | output tokens per move (an average) |

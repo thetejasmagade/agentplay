@@ -87,6 +87,10 @@ No key, and cost is 0 on this machine. If Ollama is not running, the error says 
 with `ollama serve`. For Ollama on another machine, set `base_url: "http://<host>:11434/v1"`
 and `local: true` to keep it free; otherwise its cost is unknown and the token cap applies.
 
+Small models often send replies that are not moves. `constrain: true` makes the server allow
+only legal moves (Ollama 0.5 or later), and `agentplaykit model check` tells you which setting
+works best for your model. See [small models](small-models.md).
+
 ## Hugging Face
 
 Two ways to use the open models on the [Hugging Face Hub](https://huggingface.co/models)
@@ -170,6 +174,8 @@ not talk to OpenAI unless you point `base_url` there.
     price: {input_per_mtok: 0.5, output_per_mtok: 1.5}
     tool_calls: false     # default: the model answers with JSON text, which every server supports
     json_mode: false
+    constrain: false      # true: the server allows only legal moves (structured output); see small-models.md
+    strict_replies: false # true: read only JSON, text with JSON, or a bare move (as before 0.15)
     temperature: 0.2      # sent only if set
     max_output_tokens: 1024
     timeout_s: 120

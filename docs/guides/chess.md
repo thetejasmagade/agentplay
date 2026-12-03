@@ -132,18 +132,79 @@ Chess's analyst is **approximate**: it looks two half-moves ahead (the move and 
 then follows captures. So it finds a piece left to be taken, a capture that loses material, and
 mate in one. It does not see deep plans. A blunder is a move that loses 3 pawns or more (a
 knight, a bishop or worse). The replay lists the blunders and outlines the best move on the
-board. It takes about a third of a second per move. The
+board. It takes under a tenth of a second per move. The
 [strategy guide](strategy.md) explains every number.
+
+## Play against a scripted opponent
+
+`scripted/chess` is a computer player with three levels. It needs no model, costs nothing and
+plays a different game with each seed, so a model can be measured against a known strength:
+
+```yaml
+agents:
+  - {id: white, use: ollama, config: {model: "qwen2.5:7b", constrain: true}}
+  - {id: black, use: scripted/chess, config: {level: 2}}
+```
+
+| Level | Looks ahead | Sees | Misses | Time per move |
+| --- | --- | --- | --- | --- |
+| 1 | its move, then captures | a piece it can take, a capture that loses material, mate in one | any threat in the reply | about 5 ms |
+| 2 | its move and the reply, then captures | a piece left to be taken, a reply that wins material | mate in two, two-move plans | about 50 ms |
+| 3 | three half-moves, then captures | mate in two, a threat that needs a reply | deep plans and endgames | about 0.4 s |
+
+Level 3 is about ten times slower than level 2, so a 40-move game takes it about half a minute.
+Each level is clearly stronger than the one below. Over 16 games of 40 moves each, with a stopped
+game going to whoever has more material, the stronger side scored (a win counts 1, a draw 0.5):
+
+| Game | Score of the stronger side |
+| --- | --- |
+| level 1 against `scripted/random` | 1.00 |
+| level 2 against level 1 | 0.84 |
+| level 3 against level 2 | 0.81 |
+
+Settings:
+- `level`: 1, 2 or 3 (default 1).
+- `margin`: how many pawns worse than the best move a move may be and still be played
+  (0 to 2, default 0.3). It picks among those moves at random, from the run's seed, so it
+  does not play the same game every time. With `margin: 0` it plays only the best moves.
+
+Its reasoning in the log reads, for example, `value 1.0, best 1.0 (level 2)`. It sends no
+messages, and reports list it by level: `scripted/chess:level-2`.
+
+## The ladder
+
+`examples/chess/ladder.yaml` is an [experiment](experiments.md) that plays a model against all
+three levels, as each colour, with four seeds. The levels also play each other, so the ratings
+place the model among them. Set your model as `my-model`, then:
+
+```bash
+agentplaykit experiment plan examples/chess/ladder.yaml
+```
+
+```bash
+agentplaykit experiment run examples/chess/ladder.yaml --workers 4
+```
+
+```bash
+agentplaykit report runs/chess-ladder
+```
+
+Read the report's **head-to-head** table: each row is a pair, with wins, draws, losses and the
+score of the first (the higher-rated; when the model is second, its score is 1 minus that). A model that scores well above 0.5 against level 1 has learned the rules and
+takes free pieces; one that holds level 2 also guards its own. Above level 3 is a strong result
+for a small model. The ratings put all four players on one scale.
 
 ## Tips for small models
 
 Chess is hard for small models, so most of their mistakes are moves that are not legal. These
 settings help:
-- `json_mode: true`, so the reply is always valid JSON;
+- `constrain: true`, so the server only lets the model reply with a legal move (see
+  [small models](small-models.md));
 - `wrap: [format_hints]`, so a rejected move is followed by an example of a valid reply built
   from the legal moves;
 - `limits.max_illegal: 5`, to give more tries before a forfeit;
 - a lower `temperature`, such as 0.3, for steadier moves (higher is livelier talk).
 
-To compare many models over many games, use an [experiment](experiments.md) or a
+`agentplaykit model check` plays a few short games and tells you which of these works best for
+your model. To compare many models over many games, use an [experiment](experiments.md) or a
 [benchmark suite](benchmarks.md).

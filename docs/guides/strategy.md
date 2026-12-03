@@ -84,7 +84,7 @@ What it misses:
 So read a chess "blunder" as "loses about a piece or more within two half-moves". The
 analysis is deterministic: the same game always gets the same numbers, on any machine.
 
-`depth: 3` looks further, but takes about four times longer.
+`depth: 3` looks further, but takes about ten times longer.
 
 ## In reports
 
