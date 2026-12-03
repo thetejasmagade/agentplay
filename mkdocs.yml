@@ -47,6 +47,8 @@ nav:
       - Experiments: guides/experiments.md
       - Benchmarks: guides/benchmarks.md
       - Chess: guides/chess.md
+      - Behaviour metrics: guides/behaviour.md
+      - Strategy analysis: guides/strategy.md
       - World helpers: guides/world-helpers.md
       - Wrappers: guides/wrappers.md
       - Sandbox tasks: guides/sandbox.md
