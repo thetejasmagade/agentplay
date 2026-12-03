@@ -81,11 +81,26 @@ const modes = {
     await page.emulateMedia({ colorScheme: "dark" });
     const dark = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     const bars = await count(page, ".range span");
-    await page.locator("#report-worlds details summary").first().click();
+    await page.locator("#report-worlds details summary", { hasText: "All runs" }).first().click();
     const links = await page.locator("#report-worlds a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
     await page.locator("#report-worlds a").first().click();
     await page.waitForLoadState();
     return { rows, body, width, light, dark, bars, links, opened: await text(page, "#world"), errors };
+  },
+  async marks(page, url) {  // VWR-027: marked turns, from a report link
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.goto(url);
+    await page.waitForSelector("#marks-box:not([hidden])");
+    return {
+      errors,
+      title: await text(page, "#marks-title"),
+      definition: await text(page, "#marks-definition"),
+      buttons: await page.locator("#marks button").allInnerTexts(),
+      label: await text(page, "#step-label"),
+      best: await page.locator("#board .cell.best").evaluateAll((cs) => cs.map((c) => [...c.parentNode.children].indexOf(c))),
+      notes: await page.locator("#events li").allInnerTexts(),
+    };
   },
   async incomplete(page, url) {
     await page.goto(url);

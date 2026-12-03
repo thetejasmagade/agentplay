@@ -114,6 +114,27 @@ evaluators:
   - {use: outcome, config: {agent: qwen}}
 ```
 
+## Judge the moves
+
+Add the `strategy` evaluator to see how well each player played, move by move:
+
+```yaml
+evaluators:
+  - {use: outcome, config: {agent: qwen}}
+  - use: strategy
+```
+
+```text
+  strategy: llama accuracy 0.41, 6 blunders; qwen accuracy 0.38, 7 blunders (approximate, depth 2)
+```
+
+Chess's analyst is **approximate**: it looks two half-moves ahead (the move and the reply),
+then follows captures. So it finds a piece left to be taken, a capture that loses material, and
+mate in one. It does not see deep plans. A blunder is a move that loses 3 pawns or more (a
+knight, a bishop or worse). The replay lists the blunders and outlines the best move on the
+board. It takes about a third of a second per move. The
+[strategy guide](strategy.md) explains every number.
+
 ## Tips for small models
 
 Chess is hard for small models, so most of their mistakes are moves that are not legal. These

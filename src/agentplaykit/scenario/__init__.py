@@ -562,6 +562,9 @@ def prepare(scenario: Scenario, registry: Optional[Registry] = None) -> Prepared
         if isinstance(v := a.config.get("api_key_env"), str) and os.environ.get(v)
     ]
     evaluators: List[Evaluator] = [build(e, "evaluator") for e in scenario.evaluators]
+    for evaluator in evaluators:  # the world's class, to find its analyst (SPEC-022 STR-001)
+        if hasattr(evaluator, "world_class"):
+            evaluator.world_class = type(world)
     return Prepared(
         world=world,
         agents=agents,

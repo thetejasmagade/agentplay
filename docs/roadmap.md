@@ -47,6 +47,7 @@ strategies, and behaviour.**
 | v0.11 | Errors and diagnostics: a code, a plain sentence and a fix for every problem, everywhere |
 | v0.12 | Benchmarks: versioned suites, one comparable score with intervals, verification and leaderboards |
 | v0.13 | Chess: a built-in chess world with the full rules, talk between players and a board in the viewer |
+| v0.14 | Behaviour and strategy: behaviour metrics from logs, judged consistency, and move-by-move analysis with blunders |
 
 The [changelog](https://github.com/thetejasmagade/agentplay/blob/master/CHANGELOG.md) lists
 every change.
@@ -99,13 +100,14 @@ feedback.
 - Moves in SAN or UCI, endings named in plain words, and `talk: true` for players that argue
   while they play.
 
-**v0.14: Behaviour and strategy** (evaluate strategy and behaviour) · draft specs:
+**v0.14: Behaviour and strategy** (evaluate strategy and behaviour), **released** · specs:
 [SPEC-021 behaviour metrics](specs/SPEC-021-behaviour-metrics.md),
 [SPEC-022 strategy analysis](specs/SPEC-022-strategy-analysis.md)
 
 - Behaviour metrics computed from logs: whether what an agent says matches what it does,
   rule-following and consistency.
-- Strategy analysis for worlds that provide an optimal player or describe what to measure.
+- Strategy analysis for worlds that provide an analyst: tic-tac-toe exactly, and chess with a
+  short search that finds blunders such as a hanging piece.
 
 **Later**
 

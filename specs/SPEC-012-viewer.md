@@ -66,6 +66,7 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
 - **VWR-024** The live server MUST listen only on 127.0.0.1, on a free port chosen at start, and MUST require a random token of at least 128 bits in every request path. It MUST reject requests whose `Host` header is not `127.0.0.1:<port>` or `localhost:<port>`, MUST answer only GET requests for the run page and its event stream, and MUST NOT send CORS headers.
 - **VWR-025** The live server MUST stop when the run has ended and the page has received `run_end` (or 30 seconds after `run_end` if no page is connected), or when the user presses Ctrl+C. It MUST NOT keep running in the background.
 - **VWR-026** In live mode the Content-Security-Policy MUST allow connections only to the live server's own origin; every rule of VWR-006 and VWR-007 still applies to the page.
+- **VWR-027** A run page MUST list the turns that a behaviour metric or the `strategy` evaluator marked, and go to a turn from it. Opened as `<page>#mark=<label>` it MUST show that label's turns and definition (SPEC-021 BHV-010); opened as `<page>#seq=<n>` it MUST go to the turn holding that event. On a blunder's turn of a grid world it MUST highlight the best moves' cells (SPEC-022 STR-011).
 
 ### Changes to other specs on acceptance
 - **SPEC-001, new ENV-019:** `describe()` MAY include `view` (VWR-012); it MUST be plain data.
@@ -114,3 +115,4 @@ class TicTacToe(Environment):
 - 2026-12-01: Added live mode (VWR-019 to VWR-026) on review.
 - 2026-12-01: Accepted by the lead maintainer.
 - 2026-12-01: Implemented in v0.4.0.
+- 2026-12-03: Added VWR-027 (marked turns), with SPEC-021 and SPEC-022.

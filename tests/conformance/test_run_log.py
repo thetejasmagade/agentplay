@@ -81,6 +81,12 @@ def test_LOG_005_run_start_fields(tmp_path: Path) -> None:
         "name": "tic-tac-toe",
         "version": "1",
         "view": {"type": "grid", "key": "board", "rows": 3, "cols": 3},  # LOG-022
+        "analysis": {  # SPEC-022 STR-003
+            "kind": "exact",
+            "values": "1 win, 0 draw, -1 loss with perfect play",
+            "blunder_threshold": 1,
+            "best_margin": 0,
+        },
     }
     assert [a["id"] for a in s["agents"]] == ["x", "o"]
     assert set(s["versions"]) == {"agentplaykit", "python", "platform"}

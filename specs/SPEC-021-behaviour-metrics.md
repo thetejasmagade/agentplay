@@ -1,6 +1,6 @@
 # SPEC-021: Behaviour metrics
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Milestone:** v0.14 "Behaviour and strategy"
 - **Owners:** lead maintainer
 
@@ -26,7 +26,9 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
   any log: illegal moves per move, unreadable replies per move (`agent_error`), recovery (the
   share of rejected moves followed by an accepted one before a forfeit), forfeits, messages per
   turn, average message length, and output tokens per move, each with its number of
-  opportunities.
+  opportunities. Rates use the labels `illegal_move`, `unreadable_reply`, `recovered` and
+  `forfeited`; averages (`messages_per_turn`, `message_length`, `output_tokens_per_move`)
+  carry their count, sum and sum of squares, so reports can pool them across runs.
 - **BHV-002** It MUST link every counted event to the log by `seq` (as evidence, EVL-002), so the
   report and viewer can show the moments behind a number.
 
@@ -60,7 +62,7 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
   95% Wilson interval and its number of opportunities, "not enough data" below 10
   opportunities, and a mark on judged metrics. `report.json` MUST carry the same numbers.
 - **BHV-010** The viewer MUST mark the turns counted by a behaviour metric when the replay is
-  opened from a report link, and show the label and its definition.
+  opened from a report link (`<page>#mark=<label>`), and show the label and its definition.
 - **BHV-011** Custom evaluators MAY return behaviour metrics in a documented shape
   (`details.behaviours`: label to `{true, opportunities, evidence}` per agent); reports MUST
   aggregate them exactly like the built-in ones.
@@ -101,10 +103,12 @@ llama3.2-3b   kept_promise          0.48    0.39 - 0.57    118
 
 ## 7. Change log
 - 2026-12-01: Initial draft.
+- 2026-12-02: Moved to v0.14, after the chess world (SPEC-024) in v0.13.
+- 2026-12-03: Accepted by the lead maintainer. BHV-001 names the labels and how averages are
+  stored; BHV-010 gives the link format.
 
 ## Changes to other specs on acceptance
 - **SPEC-001, new ENV-0xx:** optional `behaviours` in `describe()` and `info.behaviour` in step
   results.
 - **SPEC-010:** the `behaviour` evaluator and the judge's `pairs` mode.
 - **SPEC-012 and SPEC-013:** the behaviour sections and viewer marks.
-- 2026-12-02: Moved to v0.14, after the chess world (SPEC-024) in v0.13.

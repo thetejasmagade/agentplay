@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from agentplaykit import __version__
+from agentplaykit.core.plain import as_dict
 
 EXIT_OK, EXIT_RUN, EXIT_USAGE, EXIT_ENV = 0, 1, 2, 3
 EXIT_HELP = """exit codes:
@@ -196,6 +197,10 @@ def _play(scenario: Any, args: argparse.Namespace, many: bool, out_dir: Path) ->
             fix = f" -> {ev['fix']}" if ev.get("fix") else ""
             code = f" [{ev['code']}]" if ev.get("code") else ""
             print(f"  {ev['name']}: error: {ev['error']}{fix}{code}")  # ERR-012
+            continue
+        details = as_dict(ev.get("details"))
+        if ev.get("passed") is None and isinstance(details.get("summary"), str):
+            print(f"  {ev['name']}: {details['summary']}")  # behaviour, strategy (RPT-023)
             continue
         state = {True: "passed", False: "failed", None: "no verdict"}[ev.get("passed")]
         score = f" (score {ev['score']})" if isinstance(ev.get("score"), (int, float)) else ""

@@ -45,3 +45,4 @@ limits:
 evaluators:
   - use: outcome
     config: {agent: qwen}     # passed when qwen wins; the score is 1, 0.5 or 0
+  # - use: strategy           # every move against a short search: accuracy and blunders

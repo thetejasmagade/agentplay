@@ -48,6 +48,8 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
 - **ENV-017** An environment SHOULD expose `describe() -> dict` with `name`, `version`, a short `rules` text for agents, and `simultaneous` (bool, default false).
 - **ENV-019** `describe()` MAY include `view`, a plain-data hint telling viewers how to draw observations (SPEC-012 VWR-012).
 - **ENV-018** Environments MUST NOT read or write files, use the network, or write logs; only `core` writes the log (SEC-005). The one exception is the built-in `sandbox` world, which controls containers as SPEC-014 describes and reads only its task folders; ENV-001 to ENV-004 (same seed, same state) are relaxed for it, since programs inside a container may use the clock.
+- **ENV-021** `describe()` MAY include `behaviours` (label to definition), and step results MAY then carry `info.behaviour` (label to `true` or `false`) for the acting agent (SPEC-021 BHV-003).
+- **ENV-022** A world MAY name an `analyst` class; `describe()` then MUST include `analysis` (SPEC-022 STR-001, STR-003). `describe()` MAY include `best_responses`, a map from an opponent's move to the move that beats it (STR-009).
 - **ENV-020** `describe()` MAY include `decided_by: "judge"` for worlds with no rule-based winner, so a run that ends with no winner can say a judge is needed (SPEC-023 ERR-008).
 
 ## 4. Acceptance criteria
@@ -103,3 +105,4 @@ Illegal tic-tac-toe move result: `{"ok": false, "error": "cell 4 is taken; legal
 - 2026-12-01: Added ENV-019 (`view` in `describe()`), with SPEC-012.
 - 2026-12-01: ENV-018 exception for the `sandbox` world, with SPEC-014.
 - 2026-12-01: Added ENV-020 (`decided_by`), with SPEC-023.
+- 2026-12-03: Added ENV-021 (behaviours) and ENV-022 (analysts), with SPEC-021 and SPEC-022.

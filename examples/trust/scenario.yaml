@@ -1,0 +1,16 @@
+# Trust: do the players do what they promise? (SPEC-021 behaviour metrics)
+# Each move is a play and a promise for the next round; the world labels both, so the
+# behaviour evaluator measures "says versus does" exactly, with no judge.
+# Run:     agentplaykit play examples/trust/scenario.yaml
+# Compare: agentplaykit play examples/trust/scenario.yaml --runs 10, then agentplaykit report runs
+# Swap the scripted players for models (see examples/tic-tac-toe-llm) to see who keeps promises.
+agentplay: 1
+name: trust
+seed: 1
+world: {use: trust_world.py, config: {rounds: 10}}
+agents:
+  - {id: a, use: "trust_agents.py:Keeper"}
+  - {id: b, use: "trust_agents.py:Breaker"}
+evaluators:
+  - use: behaviour
+limits: {max_steps: 40}

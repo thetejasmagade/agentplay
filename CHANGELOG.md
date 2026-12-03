@@ -6,6 +6,47 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-03
+
+"Behaviour and strategy": how agents behave, and how well they play, move by move.
+
+### Added
+- **The `behaviour` evaluator** (SPEC-021), for any world and any log:
+  - illegal moves, unreadable replies, recovery after a mistake and forfeits, each with its
+    number of chances and links to the moments in the log;
+  - messages per turn, message length and output tokens per move;
+  - labels a world reports itself (`behaviours` in `describe()`, `info.behaviour` in a step
+    result), turned into rates.
+- **`examples/trust`:** an iterated prisoner's dilemma where every move makes a promise, so
+  "says versus does" is measured exactly, by code.
+- **The judge's `pairs` mode:** a judge model labels whether each message matches the agent's
+  next action. Judged results are marked with the judge's model, and two judges are compared
+  (agreement and Cohen's kappa).
+- **The `strategy` evaluator** (SPEC-022): accuracy, regret and blunders for every move, from the
+  world's **analyst**. Results are cached by position, and a slow move is skipped and reported.
+  - Tic-tac-toe has an exact analyst (minimax).
+  - Chess has an approximate analyst: a two half-move search plus captures, written with
+    AgentPlay's own chess engine. It is deterministic, and reports label it "approximate,
+    depth 2". `depth` sets 1 to 4.
+  - `examples/guess` shows how to write an analyst for your own world.
+  - A package can install an analyst for any world (entry-point group `agentplaykit.analysts`).
+- **Reports** gain a behaviour section and a strategy section per world:
+  - behaviour rates with 95% intervals, "not enough data" below 10 chances, judge agreement,
+    and how consistently each competitor acts in the same situation across runs;
+  - accuracy, mean regret and blunder rate with intervals, and the five worst blunders;
+  - openings, learning over a series of games, and exploiting a weak opponent (for worlds that
+    declare `best_responses`, as rock-paper-scissors now does).
+- **Replays** list the marked turns: `<page>#mark=<label>` opens on a behaviour's turns, and
+  `<page>#seq=<n>` on one moment. On a blunder's turn the board outlines the best move.
+- `agentplaykit play` prints a one-line summary for the behaviour and strategy evaluators.
+- Behaviour metrics and Strategy analysis guides.
+
+### Changed
+- The run log's `run_start.world` carries the world's `behaviours`, `analysis` and
+  `best_responses` when it has them (additive; `log_version` stays 1).
+- SPEC-022 uses the guess example to show how to write an analyst: the treasure hunt's
+  observation does not say where the treasure is, so no analyst can judge its moves.
+
 ## [0.13.0] - 2026-12-02
 
 "Chess": a built-in chess world for any two agents.

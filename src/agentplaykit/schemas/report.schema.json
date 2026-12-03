@@ -331,6 +331,183 @@
           "items": {
             "$ref": "#/$defs/run"
           }
+        },
+        "behaviour": {
+          "type": "object",
+          "description": "Behaviour metrics per competitor, judge agreement and consistency (RPT-023, SPEC-021).",
+          "required": [
+            "definitions",
+            "competitors",
+            "agreement",
+            "consistency"
+          ],
+          "properties": {
+            "definitions": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "competitors": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "key",
+                  "metrics",
+                  "averages"
+                ]
+              }
+            },
+            "agreement": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "judges",
+                  "pairs",
+                  "agreement",
+                  "kappa",
+                  "low"
+                ]
+              }
+            },
+            "consistency": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "key",
+                  "observations",
+                  "consistent",
+                  "rate"
+                ],
+                "properties": {
+                  "rate": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/interval"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "strategy": {
+          "type": "object",
+          "description": "Analyst results, openings, learning and exploitation (RPT-023, SPEC-022).",
+          "required": [
+            "analysis",
+            "label",
+            "competitors",
+            "openings",
+            "learning",
+            "exploitation"
+          ],
+          "properties": {
+            "analysis": {
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "label": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "competitors": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "key",
+                  "moves",
+                  "accuracy",
+                  "mean_regret",
+                  "blunder_rate",
+                  "worst"
+                ],
+                "properties": {
+                  "accuracy": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/interval"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "mean_regret": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/interval"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "blunder_rate": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/interval"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "openings": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "key",
+                  "role",
+                  "games",
+                  "moves"
+                ]
+              }
+            },
+            "learning": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "key",
+                  "against",
+                  "games",
+                  "first_third",
+                  "last_third",
+                  "change"
+                ]
+              }
+            },
+            "exploitation": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "key",
+                  "opponent",
+                  "favourite",
+                  "best_response",
+                  "thirds"
+                ]
+              }
+            }
+          }
         }
       }
     },

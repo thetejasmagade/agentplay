@@ -3,8 +3,8 @@
 
 The engine covers every rule: castling, en passant, promotion, check, checkmate, stalemate,
 threefold repetition, the fifty-move rule and insufficient material, plus SAN and FEN. It is
-checked against the published perft counts. It only knows the rules; it does not search for
-good moves.
+checked against the published perft counts. Its analyst (SPEC-022 STR-013) values moves
+with a short search, for the `strategy` evaluator; agents never see it during a game.
 
 Config (all optional):
     players     the two agent ids, white first (default [white, black])
@@ -19,6 +19,7 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
+from agentplaykit.core import Analyst
 from agentplaykit.worlds import ChoiceMoves, TurnBased
 
 FILES = "abcdefgh"
@@ -140,6 +141,7 @@ class Position:
         """Whether side `by` attacks square `sq`."""
         f, r = sq % 8, sq // 8
         pawn, dr = ("P", -1) if by == "w" else ("p", 1)
+        white = by == "w"
         for df in (-1, 1):
             ff, rr = f + df, r + dr
             if 0 <= ff < 8 and 0 <= rr < 8 and self.board[rr * 8 + ff] == pawn:
@@ -149,7 +151,7 @@ class Position:
                 ff, rr = f + df, r + dr2
                 if 0 <= ff < 8 and 0 <= rr < 8:
                     p = self.board[rr * 8 + ff]
-                    if p is not None and colour(p) == by and p.upper() == kind:
+                    if p is not None and p.isupper() == white and p.upper() == kind:
                         return True
         for lines, kinds in ((STRAIGHT, "RQ"), (DIAGONAL, "BQ")):
             for df, dr2 in lines:
@@ -157,7 +159,7 @@ class Position:
                 while 0 <= ff < 8 and 0 <= rr < 8:
                     p = self.board[rr * 8 + ff]
                     if p is not None:
-                        if colour(p) == by and p.upper() in kinds:
+                        if p.isupper() == white and p.upper() in kinds:
                             return True
                         break
                     ff, rr = ff + df, rr + dr2
@@ -281,6 +283,13 @@ class Position:
             self._legal = [m for m in self._pseudo() if self._safe(m)] + self._castles()
         return self._legal
 
+    def noisy(self) -> List[Move]:
+        """The legal captures and promotions, in the order `legal()` lists them."""
+        if self._legal is not None:
+            return [m for m in self._legal if self.board[m[1]] is not None or m[2]]
+        pseudo = (m for m in self._pseudo() if self.board[m[1]] is not None or m[2])
+        return [m for m in pseudo if self._safe(m)]
+
     def any_legal(self) -> bool:
         if self._legal is not None:
             return bool(self._legal)
@@ -382,6 +391,116 @@ def perft(position: Position, depth: int) -> int:
     return sum(perft(position.play(m), depth - 1) for m in moves)
 
 
+# ---------------- the analyst (SPEC-022 STR-013 to STR-015) ----------------
+
+MATE = 100.0
+INFINITY = 1e9
+CAPTURE_LIMIT = 4  # captures and promotions followed after the fixed depth
+BONUS_CAP = 0.5  # positional bonuses per side, in pawns
+CENTRE = {square(n) for n in ("d4", "e4", "d5", "e5")}
+NEAR_CENTRE = {square(f + r) for f in "cdef" for r in "3456"} - CENTRE
+
+
+def _bonus(board: List[Optional[str]], side: str) -> float:
+    """Small bonuses for central and advanced pieces, at most BONUS_CAP for a side."""
+    total = 0.0
+    for i, piece in enumerate(board):
+        if piece is None or colour(piece) != side or piece.upper() == "K":
+            continue
+        total += 0.05 if i in CENTRE else 0.02 if i in NEAR_CENTRE else 0.0
+        if piece.upper() == "P":
+            rank = i // 8 if side == "w" else 7 - i // 8
+            total += 0.02 * max(0, rank - 1)
+    return min(total, BONUS_CAP)
+
+
+def evaluate(pos: Position) -> float:
+    """The position for the side to move: material plus small bonuses, in pawns."""
+    me, them = pos.turn, other(pos.turn)
+    material = pos.material(me) - pos.material(them)
+    return material + _bonus(pos.board, me) - _bonus(pos.board, them)
+
+
+def _ordered(pos: Position, moves: List[Move]) -> List[Move]:
+    """A fixed order: the biggest captures first, then promotions, then the rest as generated."""
+
+    def key(m: Move) -> int:
+        victim = pos.board[m[1]]
+        return -(VALUE[victim.upper()] * 10 if victim else 0) - (9 if m[2] else 0)
+
+    return sorted(moves, key=key)
+
+
+def _captures(pos: Position, alpha: float, beta: float, left: int) -> float:
+    stand = evaluate(pos)
+    if left == 0 or stand >= beta:
+        return stand
+    alpha = max(alpha, stand)
+    noisy = pos.noisy()
+    for m in _ordered(pos, noisy):
+        value = -_captures(pos.play(m), -beta, -alpha, left - 1)
+        if value >= beta:
+            return value
+        alpha = max(alpha, value)
+    return alpha
+
+
+def search(pos: Position, depth: int, alpha: float, beta: float, ply: int) -> float:
+    """Alpha-beta to a fixed depth, then captures only (STR-013). No clock: depth and the
+    capture limit bound the work, so every machine gets the same values (STR-014)."""
+    # At a leaf, only whether any move is legal matters: listing them all costs far more.
+    moves = pos.legal() if depth > 0 else []
+    if not (moves or (depth == 0 and pos.any_legal())):
+        return -(MATE - ply) if pos.in_check() else 0.0
+    if pos.halfmove >= 100 or pos.insufficient():
+        return 0.0
+    if depth == 0:
+        return _captures(pos, alpha, beta, CAPTURE_LIMIT)
+    best = -INFINITY
+    for m in _ordered(pos, moves):
+        value = -search(pos.play(m), depth - 1, -beta, -alpha, ply + 1)
+        best = max(best, value)
+        alpha = max(alpha, value)
+        if alpha >= beta:
+            break
+    return best
+
+
+def to_cell(sq: int) -> int:
+    """A square's index in `squares` (a8 first, h1 last)."""
+    return (7 - sq // 8) * 8 + sq % 8
+
+
+class ChessAnalyst(Analyst):
+    """Values each legal move in pawns with a `depth` half-move search (default 2)."""
+
+    def __init__(self, config: Optional[Dict[str, Any]] = None) -> None:
+        super().__init__(config)
+        depth = self.config.get("depth", 2)
+        if not isinstance(depth, int) or isinstance(depth, bool) or not 1 <= depth <= 4:
+            raise ValueError('chess analyst "depth" must be a whole number from 1 to 4')
+        self.depth = depth
+
+    def legal(self, observation: Dict[str, Any]) -> List[Any]:
+        pos = Position(str(observation["fen"]))
+        return [pos.san(m) for m in pos.legal()]
+
+    def values(self, observation: Dict[str, Any], legal_actions: List[Any]) -> Dict[Any, float]:
+        pos = Position(str(observation["fen"]))
+        out: Dict[Any, float] = {}
+        for san in legal_actions:
+            move = pos.parse(str(san))
+            if move is None:
+                continue
+            value = -search(pos.play(move), self.depth - 1, -INFINITY, INFINITY, 1)
+            out[san] = round(value + 0.0, 1) or 0.0
+        return out
+
+    def cells(self, observation: Dict[str, Any], action: Any) -> List[int]:
+        move = Position(str(observation["fen"])).parse(str(action))
+        return [] if move is None else [to_cell(move[0]), to_cell(move[1])]
+
+
 class Chess(TurnBased, ChoiceMoves):
     """Chess for two agents (SPEC-024)."""
 
@@ -389,6 +508,14 @@ class Chess(TurnBased, ChoiceMoves):
     version = "1"
     rounds = 60
     view = {"type": "grid", "key": "squares", "rows": 8, "cols": 8}  # CHS-007
+    analyst = ChessAnalyst  # SPEC-022 STR-013
+    analysis = {  # STR-015
+        "kind": "approximate",
+        "depth": 2,
+        "values": "pawns for the moving player; ±100 is a forced mate the search found",
+        "blunder_threshold": 3,
+        "best_margin": 0.3,
+    }
     rules = (
         "Standard chess. White moves first. On your turn send exactly one move from "
         'legal_moves, for example {"action": "e4"} or {"action": "Nf3"}; UCI such as "e2e4" '

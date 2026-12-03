@@ -26,6 +26,7 @@ Score what happened using code outside the agent, and summarize many runs. Evalu
 - **EVL-013** The built-in `judge` evaluator MUST take `agent: {use, config}` (any agent adapter, SPEC-009) and a `rubric`. It sends that agent one Request whose `observation` holds the rubric and a transcript of the log and whose `actions` is a JSON Schema for `{passed, score, reason}`. Judge usage MUST go in the result's `usage` and MUST NOT count toward the run's cost or limits. When its verdict is invalid, the judge MUST try once more with a note showing the verdict's shape, and only then report `evaluator.invalid_result` (SPEC-023 ERR-011).
 - **EVL-015** A summary row MUST carry the run's `error` when it ended `world_error` or `aborted`; the summary MUST list each distinct error with how many runs it ended (`errors`), and the printed summary MUST show them, so a failing provider is visible without opening logs.
 - **EVL-016** The `judge` evaluator MAY take `tags` (tag name to definition) and then MUST return per-agent behaviour tags as SPEC-013 RPT-020 describes; a result MAY carry `tags` (agent id to a list of tag names).
+- **EVL-017** The framework MUST ship the built-in evaluators `behaviour` (SPEC-021) and `strategy` (SPEC-022), and the `judge` evaluator MUST take `mode: pairs` (SPEC-021 BHV-006).
 - **EVL-014** With `--runs N`, run `i` (from 0) MUST use seed `base + i`; logs are named `<name>-<seed>.jsonl`; a summary `<name>-summary.json` goes next to them. The summary MUST NOT contain timestamps or durations, so the same inputs give an identical file. "Spread" means the population standard deviation, minimum and maximum.
 
 ## 4. Acceptance criteria
@@ -47,3 +48,4 @@ Score what happened using code outside the agent, and summarize many runs. Evalu
 - 2026-11-30: Added EVL-015 (errors in multi-run summaries), from user feedback on v0.1.0.
 - 2026-12-01: Added EVL-016 (judge behaviour tags), with SPEC-013.
 - 2026-12-01: EVL-013: one retry for invalid verdicts, with SPEC-023.
+- 2026-12-03: Added EVL-017 (behaviour, strategy and the judge's pairs mode), with SPEC-021 and SPEC-022.

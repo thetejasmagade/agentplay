@@ -22,6 +22,7 @@ Let worlds, agents and evaluators be found by name, from this repo, from the use
 - **REG-009** Registration MUST NOT require editing framework files.
 - **REG-010** Local names MUST come from two places: classes registered with `@register` in the running process, and a project file `agentplaykit.yaml`, found by searching from the scenario's directory upward (stopping at a directory containing `.git`). The file maps names to targets per kind, for example `envs: {maze: "worlds/maze.py:Maze"}`; a target is `path.py:Attr` (relative to the file) or `module:Attr`. Reading this file MUST NOT import code.
 - **REG-011** A reference that is a path to a `.py` file MAY omit `:Attr` when the file defines exactly one public subclass of the matching base class (`Environment`, `Agent`, `Evaluator`).
+- **REG-013** Analysts (SPEC-022) MAY be installed under the entry-point group `agentplaykit.analysts`, named `<world name>@<world version>`; an installed analyst MUST take precedence over the world's own `analyst` attribute.
 - **REG-012** Wrappers (SPEC-016) MUST be a registry kind like worlds, agents and evaluators: local names, the entry-point group `agentplaykit.wrappers`, and built-ins `memory`, `instructions` and `format_hints`.
 
 ## 4. Acceptance criteria
@@ -44,3 +45,4 @@ Let worlds, agents and evaluators be found by name, from this repo, from the use
 - 2026-11-30: The reference world `ox` is renamed `tic-tac-toe` (ADR-0006); no alias.
 - 2026-12-01: Added REG-012 (wrappers as a registry kind), with SPEC-016.
 - 2026-12-02: REG-008 adds the `chess` world, with SPEC-024.
+- 2026-12-03: Added REG-013 (the analysts group), with SPEC-022.
