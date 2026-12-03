@@ -141,6 +141,7 @@ class Position:
         """Whether side `by` attacks square `sq`."""
         f, r = sq % 8, sq // 8
         pawn, dr = ("P", -1) if by == "w" else ("p", 1)
+        white = by == "w"
         for df in (-1, 1):
             ff, rr = f + df, r + dr
             if 0 <= ff < 8 and 0 <= rr < 8 and self.board[rr * 8 + ff] == pawn:
@@ -150,7 +151,7 @@ class Position:
                 ff, rr = f + df, r + dr2
                 if 0 <= ff < 8 and 0 <= rr < 8:
                     p = self.board[rr * 8 + ff]
-                    if p is not None and colour(p) == by and p.upper() == kind:
+                    if p is not None and p.isupper() == white and p.upper() == kind:
                         return True
         for lines, kinds in ((STRAIGHT, "RQ"), (DIAGONAL, "BQ")):
             for df, dr2 in lines:
@@ -158,7 +159,7 @@ class Position:
                 while 0 <= ff < 8 and 0 <= rr < 8:
                     p = self.board[rr * 8 + ff]
                     if p is not None:
-                        if colour(p) == by and p.upper() in kinds:
+                        if p.isupper() == white and p.upper() in kinds:
                             return True
                         break
                     ff, rr = ff + df, rr + dr2
@@ -281,6 +282,13 @@ class Position:
         if self._legal is None:
             self._legal = [m for m in self._pseudo() if self._safe(m)] + self._castles()
         return self._legal
+
+    def noisy(self) -> List[Move]:
+        """The legal captures and promotions, in the order `legal()` lists them."""
+        if self._legal is not None:
+            return [m for m in self._legal if self.board[m[1]] is not None or m[2]]
+        pseudo = (m for m in self._pseudo() if self.board[m[1]] is not None or m[2])
+        return [m for m in pseudo if self._safe(m)]
 
     def any_legal(self) -> bool:
         if self._legal is not None:
@@ -428,7 +436,7 @@ def _captures(pos: Position, alpha: float, beta: float, left: int) -> float:
     if left == 0 or stand >= beta:
         return stand
     alpha = max(alpha, stand)
-    noisy = [m for m in pos.legal() if pos.board[m[1]] is not None or m[2]]
+    noisy = pos.noisy()
     for m in _ordered(pos, noisy):
         value = -_captures(pos.play(m), -beta, -alpha, left - 1)
         if value >= beta:
@@ -440,8 +448,9 @@ def _captures(pos: Position, alpha: float, beta: float, left: int) -> float:
 def search(pos: Position, depth: int, alpha: float, beta: float, ply: int) -> float:
     """Alpha-beta to a fixed depth, then captures only (STR-013). No clock: depth and the
     capture limit bound the work, so every machine gets the same values (STR-014)."""
-    moves = pos.legal()
-    if not moves:
+    # At a leaf, only whether any move is legal matters: listing them all costs far more.
+    moves = pos.legal() if depth > 0 else []
+    if not (moves or (depth == 0 and pos.any_legal())):
         return -(MATE - ply) if pos.in_check() else 0.0
     if pos.halfmove >= 100 or pos.insufficient():
         return 0.0
