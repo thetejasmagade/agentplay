@@ -1,6 +1,6 @@
 # SPEC-015: Hugging Face models
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Milestone:** v0.8.0
 - **Owners:** lead maintainer
 
@@ -173,6 +173,7 @@ What the log records for one move:
 ## 7. Change log
 - 2026-12-01: Initial draft.
 - 2026-12-01: Accepted by the lead maintainer. HFM-009 seeds PyTorch's generator per call; HFM-010 shares a load per model, revision as written, device, dtype and safety options.
+- 2026-12-03: Implemented in v0.8.0; every requirement has a test.
 
 ## Changes to other specs on acceptance
 - **SPEC-009, ADP-005:** add `transformers` (`agentplaykit[hf]`) to the optional SDK-based

@@ -1,6 +1,6 @@
 # SPEC-021: Behaviour metrics
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Milestone:** v0.14 "Behaviour and strategy"
 - **Owners:** lead maintainer
 
@@ -106,6 +106,7 @@ llama3.2-3b   kept_promise          0.48    0.39 - 0.57    118
 - 2026-12-02: Moved to v0.14, after the chess world (SPEC-024) in v0.13.
 - 2026-12-03: Accepted by the lead maintainer. BHV-001 names the labels and how averages are
   stored; BHV-010 gives the link format.
+- 2026-12-03: Implemented in v0.14.0; every requirement has a test.
 
 ## Changes to other specs on acceptance
 - **SPEC-001, new ENV-0xx:** optional `behaviours` in `describe()` and `info.behaviour` in step

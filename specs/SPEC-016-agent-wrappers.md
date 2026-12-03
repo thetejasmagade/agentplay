@@ -1,6 +1,6 @@
 # SPEC-016: Agent wrappers
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Milestone:** v0.9 "Build your own"
 - **Owners:** lead maintainer
 
@@ -129,6 +129,7 @@ class Polite(Wrapper):
 - 2026-12-01: Initial draft.
 - 2026-12-01: Accepted by the lead maintainer for v0.9.
 - 2026-12-01: WRP-012: memory goes into `notes`, not the observation, found while building: changing the observation's shape broke scripted agents that read it (WRP-015).
+- 2026-12-03: Implemented in v0.9.0; every requirement has a test.
 
 ## Changes to other specs on acceptance
 - **SPEC-003, new LOG-025:** `run_start.agents[].wrap`, `observation.seen` and `action.changed_by`

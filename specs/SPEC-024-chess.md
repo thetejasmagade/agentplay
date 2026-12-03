@@ -1,6 +1,6 @@
 # SPEC-024: Chess world
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Milestone:** v0.13 "Chess"
 - **Owners:** lead maintainer
 
@@ -122,6 +122,7 @@ What `qwen` sees on its first move (shortened):
 - 2026-12-02: Initial draft.
 - 2026-12-02: Accepted by the lead maintainer, who asked for chess as a built-in world.
 - 2026-12-03: `describe()` gains `analysis` for the chess analyst (SPEC-022 STR-013 to STR-015).
+- 2026-12-03: Implemented in v0.13.0; every requirement has a test.
 
 ## Changes to other specs on acceptance
 - **SPEC-006, REG-008:** the built-in worlds include `chess`.

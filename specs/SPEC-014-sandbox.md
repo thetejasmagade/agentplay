@@ -1,6 +1,6 @@
 # SPEC-014: Sandbox worlds
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Milestone:** v0.6.0
 - **Owners:** lead maintainer
 
@@ -182,3 +182,4 @@ agentplaykit sandbox prune                                       # remove any le
 ## 7. Change log
 - 2026-12-01: Initial draft.
 - 2026-12-01: Accepted by the lead maintainer, with details found while building it: the image needs `sh`, `tar`, `timeout` and `realpath`; agent processes run as their own user so they can be stopped before `/work` is copied out (containers cannot copy files out of an in-memory folder); tool results go in `step_result.info` and failures in `run_end.error` instead of a new event type; RUN-022 lets checks run on a limit; labels renamed.
+- 2026-12-03: Implemented in v0.6.0; every requirement has a test.

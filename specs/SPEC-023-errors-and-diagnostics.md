@@ -1,6 +1,6 @@
 # SPEC-023: Errors and diagnostics
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Milestone:** v0.11 "Errors and diagnostics"
 - **Owners:** lead maintainer
 
@@ -192,6 +192,7 @@ In the log:
 ## 7. Change log
 - 2026-12-01: Initial draft.
 - 2026-12-01: Accepted by the lead maintainer for v0.11. The catalog also has `limit.*` codes (for runs that reach a limit) and `run.interrupted`; a normal end's explanation is a note (`what`, optional `fix`) without a code.
+- 2026-12-03: Implemented in v0.11.0; every requirement has a test.
 
 ## Changes to other specs on acceptance
 - **SPEC-001:** `describe()` MAY include `decided_by: "judge"` (ERR-008).
