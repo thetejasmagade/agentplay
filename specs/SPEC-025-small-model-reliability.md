@@ -1,6 +1,6 @@
 # SPEC-025: Small-model reliability
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Milestone:** v0.15 "Small models and chess opponents"
 - **Owners:** lead maintainer
 
@@ -50,10 +50,10 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
 - **REL-004** `run_start` MUST record `capabilities.constrained: true` for a constrained agent,
   and the competitor key (RPT-002) MUST end with `+constrained`, so reports never pool
   constrained and unconstrained runs of one model.
-- **REL-005** When the server rejects the structured output request (an HTTP 400 that names
-  `response_format`, `json_schema` or `format`, or a known unsupported-feature message), the
-  run MUST end with a provider error with the new code `provider.no_structured_output`, whose
-  fix says to remove `constrain` or update the server (for Ollama, version 0.5 or later).
+- **REL-005** When the server rejects a constrained agent's request with a 400 or 422 whose
+  message names `response_format`, `json_schema` or structured output, the run MUST end with a
+  provider error with the new code `provider.no_structured_output`, whose fix says to remove
+  `constrain` or update the server (for Ollama, version 0.5 or later).
 
 ### Lenient reading
 - **REL-006** The shared reply parser MUST read, in this order, after the readings it has today
@@ -143,15 +143,17 @@ A reply read leniently, in the log:
 ```
 
 ## 6. Open questions
-- Anthropic's API has its own structured outputs. Should the `anthropic` adapter support
-  `constrain` in v0.15, or later?
+- Anthropic's API has its own structured outputs; the `anthropic` adapter may support `constrain`
+  in a later version.
 - For local Hugging Face models (`hf`), constrained output could instead score each legal move's
-  likelihood and pick the best. Worth a later spec?
-- Should lenient reading be on by default (as proposed, with `strict_replies` to turn it off), or
-  off by default?
+  likelihood and pick the best. Worth a later spec.
 
 ## 7. Change log
 - 2026-12-03: Initial draft.
+- 2026-12-03: Accepted by the lead maintainer. Lenient reading is on by default, with
+  `strict_replies` to turn it off; `constrain` for the `anthropic` and `hf` adapters is left for
+  a later version. REL-005 applies only to constrained agents, so other bad requests keep
+  `provider.bad_request`.
 
 ## Changes to other specs on acceptance
 - **SPEC-003, new LOG-027:** the optional `read` field of `action` events (REL-009), in the run

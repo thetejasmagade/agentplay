@@ -1,6 +1,6 @@
 # SPEC-026: Chess opponents
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Milestone:** v0.15 "Small models and chess opponents"
 - **Owners:** lead maintainer
 
@@ -65,11 +65,12 @@ The head-to-head table then shows, for example, that the model scores 0.71 again
 0.33 against level 2 and 0.08 against level 3: it plays between levels 1 and 2.
 
 ## 6. Open questions
-- Should there be a chess benchmark suite (SPEC-020) with these levels as anchors?
-- Is a level 4 (depth 4) worth its time per move?
+- A chess benchmark suite (SPEC-020) could use these levels as anchors.
+- A level 4 (depth 4) would be about four times slower than level 3.
 
 ## 7. Change log
 - 2026-12-03: Initial draft.
+- 2026-12-03: Accepted by the lead maintainer, without a chess suite or a level 4 for now.
 
 ## Changes to other specs on acceptance
 - **SPEC-009, ADP-004:** the `scripted/chess` bot (ADP-013 applies).

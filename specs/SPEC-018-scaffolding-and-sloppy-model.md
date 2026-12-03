@@ -47,7 +47,10 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
   `say`), `too_long` (twice the allowed length), `prose` (no JSON at all), `wrong_key` (the move
   under another key, such as `{"move": ...}`), `fenced` (JSON inside a code fence with text
   around it), `wrong_type` (a number sent as text, or text as a number), `empty` (an empty
-  action) and `repeat` (the previous action again).
+  action), `repeat` (the previous action again) and `ambiguous` (prose that names two legal
+  moves). Since v0.15 the parser reads `prose` and `wrong_key` replies (SPEC-025 REL-006), as it
+  would a real model's; `ambiguous` stays unreadable. With `constrain: true` the sloppy model
+  makes only the `repeat` mistake (SPEC-025 REL-015).
 - **SCF-009** It MUST be deterministic from its seed, make mistakes at a configurable `rate`
   (default 0.5), and after `recover_after` consecutive mistakes (default 2) send a valid move
   sampled like the testkit's (SPEC-017 WLD-009), so tests can check that a world lets models
@@ -99,6 +102,7 @@ def test_debate_survives_small_model_mistakes():
 - 2026-12-01: Initial draft.
 - 2026-12-01: Accepted by the lead maintainer for v0.9.
 - 2026-12-03: Implemented in v0.9.0; every requirement has a test.
+- 2026-12-03: SCF-008 adds the `ambiguous` mistake and `constrain`, with SPEC-025.
 
 ## Changes to other specs on acceptance
 - **SPEC-007, new CLI-017:** `agentplaykit new world|agent|wrapper` and `test --sloppy`.

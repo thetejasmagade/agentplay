@@ -51,7 +51,7 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
   | --- | --- |
   | config | `config.invalid`, `config.missing_key`, `config.missing_extra` |
   | environment | `environment.runtime_missing`, `environment.not_writable` |
-  | provider | `provider.auth`, `provider.model_not_found`, `provider.rate_limited`, `provider.quota`, `provider.bad_request`, `provider.unavailable`, `provider.unreachable`, `provider.timeout` |
+  | provider | `provider.auth`, `provider.model_not_found`, `provider.rate_limited`, `provider.quota`, `provider.bad_request`, `provider.no_structured_output`, `provider.unavailable`, `provider.unreachable`, `provider.timeout` |
   | agent | `agent.format`, `agent.crashed` |
   | world | `world.rejected`, `world.bug` |
   | evaluator | `evaluator.invalid_result`, `evaluator.bug` |
@@ -72,6 +72,7 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
   | 401 or 403 | `provider.auth` |
   | 404, or a message saying the model does not exist or is no longer available | `provider.model_not_found` |
   | 429 | `provider.rate_limited`, or `provider.quota` when the message is about quota, credits or billing |
+  | 400 or 422 for a constrained agent, naming `response_format`, `json_schema` or structured output | `provider.no_structured_output` (SPEC-025 REL-005) |
   | other 400 or 422 | `provider.bad_request` |
   | 5xx | `provider.unavailable` |
   | connection refused, or host not found | `provider.unreachable` |
@@ -193,6 +194,7 @@ In the log:
 - 2026-12-01: Initial draft.
 - 2026-12-01: Accepted by the lead maintainer for v0.11. The catalog also has `limit.*` codes (for runs that reach a limit) and `run.interrupted`; a normal end's explanation is a note (`what`, optional `fix`) without a code.
 - 2026-12-03: Implemented in v0.11.0; every requirement has a test.
+- 2026-12-03: Added `provider.no_structured_output` (ERR-006), with SPEC-025.
 
 ## Changes to other specs on acceptance
 - **SPEC-001:** `describe()` MAY include `decided_by: "judge"` (ERR-008).

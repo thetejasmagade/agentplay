@@ -35,8 +35,9 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
 - **RPT-002** A competitor's key MUST be its `name` when present; otherwise `use`, followed by
   `:` and the model when the log records one (`openrouter:<provider>/<model>`). Logs without `use`
   (from earlier versions) fall back to `kind` in its place. When the agent has wrappers and no
-  `name`, the key ends with `+` and each wrapper's name, in order (SPEC-016 WRP-011). Two agents
-  with the same key are the same competitor.
+  `name`, the key ends with `+` and each wrapper's name, in order (SPEC-016 WRP-011), and a
+  constrained agent's key ends with `+constrained` (SPEC-025 REL-004). Two agents with the same
+  key are the same competitor.
 
 ### Tournaments: playing the games
 - **RPT-003** A scenario MAY have `tournament` instead of `agents`, with `roles` (the role ids
@@ -184,3 +185,4 @@ tic-tac-toe 1 · 24 rated games
 - 2026-12-01: RPT-002: competitor keys include wrappers, with SPEC-016.
 - 2026-12-01: Added RPT-022 (experiment folders and section), with SPEC-019.
 - 2026-12-03: Added RPT-023 (behaviour and strategy sections), with SPEC-021 and SPEC-022.
+- 2026-12-03: RPT-002 adds `+constrained` for agents with `constrain: true`, with SPEC-025.
