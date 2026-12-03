@@ -10,6 +10,8 @@ from agentplaykit.core import Environment
 class Guess(Environment):
     name = "guess"
     version = "1"
+    analyst = "guess_analyst.py:GuessAnalyst"  # SPEC-022: judges every guess, after the run
+    analysis = {"kind": "exact", "blunder_threshold": 1, "values": "minus guesses still needed"}
     rules = "Guess a whole number from 1 to `high`. After each guess you hear higher or lower."
 
     def reset(self, seed: int) -> None:

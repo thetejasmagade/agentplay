@@ -33,6 +33,10 @@ class Environment(abc.ABC):
     chat: bool = True  # SPEC-008 MSG-008: False rejects all messages
     view: Optional[Dict[str, Any]] = None  # ENV-019: drawing hint for viewers (SPEC-012)
     decided_by: Optional[str] = None  # ENV-020: "judge" when no rule-based winner exists
+    behaviours: Optional[Dict[str, str]] = None  # ENV-021: label -> definition (SPEC-021)
+    analyst: Any = None  # ENV-022: a class that values moves from logs (SPEC-022)
+    analysis: Optional[Dict[str, Any]] = None  # ENV-022: blunder_threshold, values, ...
+    best_responses: Optional[Dict[str, str]] = None  # ENV-022: opponent move -> its answer
 
     def __init__(self, config: Optional[Dict[str, Any]] = None) -> None:
         self.config: Dict[str, Any] = dict(config or {})
@@ -103,7 +107,8 @@ class Environment(abc.ABC):
         return {"winners": others, "scores": {a: 0.0 if a == agent else 1.0 for a in self.agents()}}
 
     def describe(self) -> Dict[str, Any]:
-        """Name, version, rules text, turn mode (ENV-017) and optional view hint (ENV-019)."""
+        """Name, version, rules text, turn mode (ENV-017), and the optional view hint (ENV-019),
+        behaviours (ENV-021), analysis and best responses (ENV-022)."""
         description: Dict[str, Any] = {
             "name": self.name,
             "version": self.version,
@@ -115,4 +120,10 @@ class Environment(abc.ABC):
             description["view"] = dict(self.view)
         if self.decided_by is not None:
             description["decided_by"] = self.decided_by
+        if self.behaviours:
+            description["behaviours"] = dict(self.behaviours)
+        if self.analysis is not None:
+            description["analysis"] = dict(self.analysis)
+        if self.best_responses:
+            description["best_responses"] = dict(self.best_responses)
         return description

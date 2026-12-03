@@ -71,3 +71,8 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .tag { display: inline-block; padding: 1px 8px; margin: 0 4px 4px 0; border-radius: 999px; background: var(--cell); font-size: 0.85rem; }
 #report .table th, #report .table td { white-space: nowrap; overflow-wrap: normal; }
 .range { width: 100%; min-width: 140px; }
+.cell.best { background: var(--accent-soft); outline: 2px dashed var(--ok); }
+.marks { display: flex; flex-wrap: wrap; gap: 6px; }
+.marks .label { width: 100%; margin: 6px 0 0; font-weight: 600; }
+.marks button.current { border-color: var(--accent); background: var(--accent-soft); }
+.mark-note { border-left: 3px solid var(--warn); padding-left: 8px; }

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import json
 import math
-from typing import Any
+from typing import Any, Dict
 
 
 class PlainDataError(ValueError):
@@ -39,3 +39,8 @@ def ensure_plain(value: Any, where: str, path: str = "$") -> None:
 def copy_plain(value: Any) -> Any:
     """Deep copy of plain data, so receivers cannot hold references to the sender's state."""
     return json.loads(json.dumps(value))
+
+
+def as_dict(value: Any) -> Dict[str, Any]:
+    """`value` when it is a dict, else an empty dict: for reading untrusted log data."""
+    return value if isinstance(value, dict) else {}

@@ -18,6 +18,7 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple, Un
 
 from agentplaykit.core import eval_path, log_lines
 from agentplaykit.core.errors import group_errors, run_problem
+from agentplaykit.evals.sections import behaviour_section, strategy_section
 
 PathLike = Union[str, Path]
 Interval = Dict[str, float]
@@ -514,7 +515,21 @@ def _world_report(world: Tuple[str, Any], runs: List[_Run]) -> Dict[str, Any]:
     }
 
     notes = _notes(runs, competitors, solo)
+    extra: Dict[str, Any] = {}
+    behaviour = behaviour_section(runs, _rate)  # RPT-023, SPEC-021
+    if behaviour is not None:
+        extra["behaviour"] = behaviour
+        notes += [
+            f"Judges {a['judges'][0]} and {a['judges'][1]} agree little (kappa {a['kappa']}); "
+            "treat their labels with care"
+            for a in behaviour["agreement"]
+            if a["low"]
+        ]
+    strategy = strategy_section(runs, _rate)  # RPT-023, SPEC-022
+    if strategy is not None:
+        extra["strategy"] = strategy
     return {
+        **extra,
         "world": {"name": world[0], "version": world[1]},
         "run_count": len(runs),
         "rated_games": rated_runs,
@@ -771,6 +786,68 @@ def _fmt_cost(c: Dict[str, Any]) -> str:
     return text + (f" ({unknown} unknown)" if unknown and mean is not None else "")
 
 
+def _rate_text(iv: Optional[Interval]) -> str:
+    return "-" if iv is None else f"{iv['value']:.2f} ({iv['low']:.2f}-{iv['high']:.2f})"
+
+
+def _behaviour_lines(w: Dict[str, Any]) -> List[str]:
+    """RPT-023: each behaviour rate with its interval and chances (BHV-009)."""
+    b = w.get("behaviour")
+    if not b:
+        return []
+    out = [f"  behaviour: {'rate (95%)'.ljust(18)}  chances"]
+    for c in b["competitors"]:
+        for label, m in c["metrics"].items():
+            if not m["opportunities"]:
+                continue
+            note = "" if m["enough"] else "  not enough data"
+            judged = " (judged)" if m["judged"] else ""
+            out.append(
+                f"    {c['key']}  {label}{judged}  {_rate_text(m['rate'])}  "
+                f"{m['opportunities']}{note}"
+            )
+    for a in b["agreement"]:
+        out.append(
+            f"    judges {a['judges'][0]} and {a['judges'][1]}: agree {a['agreement']} "
+            f"on {a['pairs']} pairs, kappa {a['kappa']}"
+        )
+    for row in b["consistency"]:
+        out.append(
+            f"    {row['key']}  same action in the same situation  {_rate_text(row['rate'])}  "
+            f"{row['observations']}"
+        )
+    return out
+
+
+def _strategy_lines(w: Dict[str, Any]) -> List[str]:
+    """RPT-023: accuracy, regret and blunders (STR-010), learning (STR-008) and exploitation
+    (STR-009), with "approximate, depth N" for approximate analysts (STR-015)."""
+    s = w.get("strategy")
+    if not s:
+        return []
+    out = []
+    if s["competitors"]:
+        out.append(f"  strategy ({s['label']}): accuracy, mean regret, blunders/move")
+        for c in s["competitors"]:
+            out.append(
+                f"    {c['key']}  {_rate_text(c['accuracy'])}  {_rate_text(c['mean_regret'])}  "
+                f"{_rate_text(c['blunder_rate'])}  ({c['moves']} moves)"
+            )
+    for row in s["learning"]:
+        out.append(
+            f"  learning: {row['key']} vs {', '.join(row['against']) or 'the world'} over "
+            f"{row['games']} games: first third {_rate_text(row['first_third'])}, last third "
+            f"{_rate_text(row['last_third'])}: {row['change']}"
+        )
+    for row in s["exploitation"]:
+        thirds = ", ".join(_rate_text(t) for t in row["thirds"])
+        out.append(
+            f"  exploiting: {row['key']} plays {json.dumps(row['best_response'])} against "
+            f"{row['opponent']}'s favourite {json.dumps(row['favourite'])}, by thirds: {thirds}"
+        )
+    return out
+
+
 def format_leaderboard(report: Dict[str, Any]) -> str:
     """The terminal leaderboard (RPT-019)."""
     lines: List[str] = []
@@ -808,6 +885,7 @@ def format_leaderboard(report: Dict[str, Any]) -> str:
             lines.append(f"  {note}")
         if w["judge_cost_usd"]:
             lines.append(f"  judge cost (not counted above): ${w['judge_cost_usd']:.4f}")
+        lines += _behaviour_lines(w) + _strategy_lines(w)
         lines.append("")
     for g in report.get("problems") or []:  # ERR-015
         lines.append(f"problem: {g['count']}x [{g['code']}] {g['what']}")

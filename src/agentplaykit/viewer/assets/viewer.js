@@ -44,11 +44,13 @@
     this.cost = [];          // running total cost after each frame
     this.reported = {};      // agent -> {model, provider} as reported in usage events
     this.messageCount = 0;
+    this.seqFrame = {};      // event seq -> frame index (VWR-027)
   }
   Model.prototype.add = function (e) {
     if (!e || typeof e !== "object") return;
     this.events.push(e);
     var cur = this.frames.length ? this.frames[this.frames.length - 1] : null;
+    if (typeof e.seq === "number") this.seqFrame[e.seq] = e.type === "turn_start" ? this.frames.length : Math.max(this.frames.length - 1, 0);
     switch (e.type) {
       case "run_start": this.start = e; return;
       case "turn_start":
@@ -133,10 +135,11 @@
       box.appendChild(el("h2", null, "Evaluations"));
       var ul = el("ul", "list");
       evals.forEach(function (r) {
-        var state = r.passed === true ? "passed" : r.passed === false ? "failed" : "no verdict";
+        var summary = r.passed === null && r.details && typeof r.details.summary === "string" ? r.details.summary : null;
+        var state = r.passed === true ? "passed" : r.passed === false ? "failed" : summary || "no verdict";
         var li = el("li");
         li.appendChild(el("span", "who", r.name + ": "));
-        li.appendChild(el("span", r.passed === true ? "ok" : r.passed === false ? "bad" : "muted", state));
+        li.appendChild(el("span", r.passed === true ? "ok" : r.passed === false ? "bad" : summary ? null : "muted", state));
         if (typeof r.score === "number") li.appendChild(el("span", "muted", " (score " + r.score + ")"));
         if (r.error) li.appendChild(el("span", "reason", "error: " + r.error));
         if (r.details && r.details.reason) li.appendChild(el("span", "reason", r.details.reason));
@@ -149,6 +152,88 @@
       banner.textContent = "This run is incomplete: the log has no run_end event (the run was interrupted, or is still being written).";
       show(banner, true);
     }
+  }
+
+  // ---------- marked turns (VWR-027, SPEC-021 BHV-010, SPEC-022 STR-011) ----------
+  // label -> [{seq, agent, note, cells}], from the evaluator results embedded in the page
+  function collectMarks() {
+    var marks = {}, definitions = {};
+    var world = (model.start && model.start.world) || {};
+    Object.keys(world.behaviours || {}).forEach(function (k) { definitions[k] = String(world.behaviours[k]); });
+    evals.forEach(function (r) {
+      var d = r && r.details;
+      if (!d || typeof d !== "object") return;
+      Object.keys(d.definitions || {}).forEach(function (k) { if (!(k in definitions)) definitions[k] = String(d.definitions[k]); });
+      var b = d.behaviours || {};
+      Object.keys(b).forEach(function (agent) {
+        Object.keys(b[agent] || {}).forEach(function (label) {
+          ((b[agent][label] || {}).evidence || []).forEach(function (seq) {
+            if (typeof seq === "number") (marks[label] = marks[label] || []).push({ seq: seq, agent: agent });
+          });
+        });
+      });
+      if (r.name === "strategy" && d.agents) {
+        definitions.blunder = "a move that loses at least " + ((d.analysis || {}).blunder_threshold) + " against the best move (" + ((d.analysis || {}).kind || "exact") + ")";
+        Object.keys(d.agents).forEach(function (agent) {
+          (d.agents[agent].blunders || []).forEach(function (x) {
+            if (typeof x.seq !== "number") return;
+            (marks.blunder = marks.blunder || []).push({ seq: x.seq, agent: agent, cells: Array.isArray(x.cells) ? x.cells : [],
+              note: "Blunder by " + agent + ": played " + brief(x.played) + ", best " + (x.best || []).map(brief).join(" or ") + " (loses " + x.regret + ")" });
+          });
+        });
+      }
+    });
+    return { marks: marks, definitions: definitions };
+  }
+  var marked = null;
+  function hashArgs() {
+    var out = {};
+    location.hash.replace(/^#/, "").split("&").forEach(function (part) {
+      var i = part.indexOf("=");
+      if (i > 0) out[decodeURIComponent(part.slice(0, i))] = decodeURIComponent(part.slice(i + 1));
+    });
+    return out;
+  }
+  function frameMarks(index) {
+    var out = [];
+    if (!marked) return out;
+    Object.keys(marked.marks).forEach(function (label) {
+      marked.marks[label].forEach(function (m) { if (model.seqFrame[m.seq] === index) out.push({ label: label, mark: m }); });
+    });
+    return out;
+  }
+  function renderMarks() {
+    if (mode.live) return;
+    marked = collectMarks();
+    var box = byId("marks"), args = hashArgs();
+    clear(box);
+    var labels = Object.keys(marked.marks).sort();
+    if (args.mark && labels.indexOf(args.mark) >= 0) labels = [args.mark];
+    if (!labels.length) { show(byId("marks-box"), false); return; }
+    byId("marks-title").textContent = args.mark && labels.length === 1 ? "Turns marked " + args.mark : "Marked turns";
+    byId("marks-definition").textContent = labels.length === 1 && marked.definitions[labels[0]] ? labels[0] + ": " + marked.definitions[labels[0]] : "";
+    labels.forEach(function (label) {
+      box.appendChild(el("p", "label", label + (labels.length > 1 && marked.definitions[label] ? " (" + marked.definitions[label] + ")" : "")));
+      var done = {};
+      marked.marks[label].slice().sort(function (a, b) { return (model.seqFrame[a.seq] - model.seqFrame[b.seq]) || (a.agent < b.agent ? -1 : 1); }).forEach(function (m) {
+        var index = model.seqFrame[m.seq];
+        if (index === undefined || done[index + m.agent]) return;
+        done[index + m.agent] = true;
+        var b = el("button", index === current ? "current" : null, "Turn " + (index + 1) + " · " + m.agent);
+        b.type = "button";
+        b.addEventListener("click", function () { stop(); go(index, true); });
+        box.appendChild(b);
+      });
+    });
+    show(byId("marks-box"), true);
+  }
+  function openFromHash() {
+    var args = hashArgs();
+    renderMarks();
+    var first = null;
+    if (args.seq !== undefined && model.seqFrame[Number(args.seq)] !== undefined) first = model.seqFrame[Number(args.seq)];
+    else if (args.mark && marked && marked.marks[args.mark] && marked.marks[args.mark].length) first = model.seqFrame[marked.marks[args.mark][0].seq];
+    if (first !== null && first !== undefined) go(first, true);
   }
 
   // ---------- one turn ----------
@@ -166,13 +251,14 @@
     var rows = view.rows | 0, cols = view.cols | 0;
     if (rows <= 0 || cols <= 0 || cells.length !== rows * cols) { show(board, false); return false; }
     board.style.gridTemplateColumns = "repeat(" + cols + ", minmax(0, 1fr))";
-    var marks = {};
+    var marks = {}, best = {};
+    frameMarks(current).forEach(function (x) { (x.mark.cells || []).forEach(function (c) { best[c] = true; }); });
     frame.actions.forEach(function (a) {
       if (typeof a.action === "number" && a.action % 1 === 0 && a.action >= 0 && a.action < cells.length) marks[a.action] = a.agent;
     });
     cells.forEach(function (value, i) {
-      var cell = el("div", "cell" + (i in marks ? " highlight" : ""), cellText(value) || (i in marks ? marks[i] : ""));
-      cell.title = "cell " + i;
+      var cell = el("div", "cell" + (i in marks ? " highlight" : "") + (best[i] ? " best" : ""), cellText(value) || (i in marks ? marks[i] : ""));
+      cell.title = "cell " + i + (best[i] ? " (a best move)" : "");
       board.appendChild(cell);
     });
     show(board, true);
@@ -254,6 +340,13 @@
       actions.appendChild(li);
     });
     frame.other.forEach(function (e) { var d = describeEvent(e); events.appendChild(el("li", d[0], d[1])); });
+    frameMarks(current).forEach(function (x) {
+      var def = marked && marked.definitions[x.label] ? ": " + marked.definitions[x.label] : "";
+      events.appendChild(el("li", "mark-note", x.mark.note || ("Marked " + x.label + " (" + x.mark.agent + ")" + def)));
+    });
+    Array.prototype.forEach.call(byId("marks").querySelectorAll("button"), function (b) {
+      b.className = b.textContent.indexOf("Turn " + (current + 1) + " ") === 0 ? "current" : "";
+    });
     var obs = frame.obs;
     byId("observation-title").textContent = obs.length > 1 ? "What they saw" : obs.length ? "What " + obs[0].agent + " saw" : "What they saw";
     byId("observation").textContent = obs.map(function (o) {
@@ -520,7 +613,7 @@
     if (w.competitors.some(function (c) { return c.provisional; })) box.appendChild(el("p", "muted", "* provisional: fewer than 10 rated games"));
 
     var evalNames = [];
-    w.competitors.forEach(function (c) { Object.keys(c.evals || {}).forEach(function (k) { if (evalNames.indexOf(k) < 0) evalNames.push(k); }); });
+    w.competitors.forEach(function (c) { Object.keys(c.evals || {}).forEach(function (k) { if (evalNames.indexOf(k) < 0 && c.evals[k].judged) evalNames.push(k); }); });
     if (evalNames.length) {
       var et = table(["Competitor"].concat(evalNames.map(function (k) { return k + " pass rate"; })));
       w.competitors.forEach(function (c) {
@@ -564,6 +657,9 @@
       }
     }
 
+    if (w.behaviour) box.appendChild(renderBehaviour(w.behaviour));
+    if (w.strategy) box.appendChild(renderStrategy(w.strategy));
+
     var rt = table(["Log", "Seed", "Players", "Result", "Winners", "Replay"]);
     w.runs.forEach(function (r) {
       var players = Object.keys(r.agents).map(function (k) { return k + "=" + r.agents[k]; }).join(", ");
@@ -579,6 +675,90 @@
     runs.appendChild(rt.node);
     box.appendChild(runs);
     return box;
+  }
+  // RPT-023: links to one moment of a replay (VWR-027)
+  function momentLink(page, text) {
+    if (typeof page !== "string" || !/^[A-Za-z0-9_.-]+\.html#(mark=[A-Za-z0-9_.-]+|seq=[0-9]+)$/.test(page)) return el("span", null, text);
+    var a = el("a", null, text);
+    a.setAttribute("href", page);
+    return a;
+  }
+  function two2(x) { return typeof x === "number" ? x.toFixed(2) : "—"; }
+  function ivPlain(iv) { return iv ? two2(iv.value) + " (" + two2(iv.low) + "–" + two2(iv.high) + ")" : "—"; }
+  // SPEC-021 BHV-007..BHV-009, BHV-011
+  function renderBehaviour(b) {
+    var wrap = el("div");
+    wrap.appendChild(el("h3", null, "Behaviour"));
+    var t = table(["Competitor", "Behaviour", "Rate (95%)", "Chances", "Moments"], [0, 0, 0, 1, 0]);
+    b.competitors.forEach(function (c) {
+      Object.keys(c.metrics).forEach(function (label) {
+        var m = c.metrics[label];
+        if (!m.opportunities) return;
+        var name = el("div");
+        name.appendChild(el("span", null, label));
+        if (m.judged) name.appendChild(el("span", "tag", "judged" + (m.judges.length ? " by " + m.judges.join(", ") : "")));
+        if (b.definitions[label]) name.title = b.definitions[label];
+        var links = el("div");
+        m.runs.slice(0, 5).forEach(function (r) { links.appendChild(momentLink(r.page, r.log + " (" + r.count + ")")); links.appendChild(document.createTextNode(" ")); });
+        t.row([c.key, name, m.enough ? rateText(m.rate) : rateText(m.rate) + " · not enough data", m.opportunities, links]);
+      });
+      Object.keys(c.averages || {}).forEach(function (name) {
+        var a = c.averages[name];
+        t.row([c.key, name + " (average)", two2(a.value) + " (" + two2(a.low) + "–" + two2(a.high) + ")", a.count, null]);
+      });
+    });
+    wrap.appendChild(t.node);
+    var defs = Object.keys(b.definitions || {});
+    if (defs.length) {
+      var dl = el("dl", "stats");
+      defs.forEach(function (k) { stat(dl, k, b.definitions[k]); });
+      var d = el("details"); d.appendChild(el("summary", null, "What each behaviour means")); d.appendChild(dl);
+      wrap.appendChild(d);
+    }
+    (b.agreement || []).forEach(function (a) {
+      wrap.appendChild(el("p", a.low ? "warn" : "muted", "Judges " + a.judges[0] + " and " + a.judges[1] + " gave the same label on " + (a.agreement === null ? "—" : pct(a.agreement)) + " of " + a.pairs + " pairs (Cohen's kappa " + a.kappa + ")" + (a.low ? ": low agreement, treat these labels with care" : "")));
+    });
+    if ((b.consistency || []).length) {
+      var ct = table(["Competitor", "Same action in the same situation (95%)", "Situations seen twice or more"], [0, 0, 1]);
+      b.consistency.forEach(function (r) { ct.row([r.key, r.enough ? rateText(r.rate) : rateText(r.rate) + " · not enough data", r.observations]); });
+      wrap.appendChild(el("h3", null, "Consistency across runs"));
+      wrap.appendChild(ct.node);
+    }
+    return wrap;
+  }
+  // SPEC-022 STR-007..STR-010
+  function renderStrategy(s) {
+    var wrap = el("div");
+    if (s.competitors.length) {
+      wrap.appendChild(el("h3", null, "Strategy (" + s.label + ")"));
+      if (s.analysis && s.analysis.values) wrap.appendChild(el("p", "muted", "Move values: " + s.analysis.values + ". A blunder loses at least " + s.analysis.blunder_threshold + "."));
+      var t = table(["Competitor", "Moves", "Accuracy (95%)", "Mean regret (95%)", "Blunders per move (95%)", "Worst blunders"], [0, 1, 0, 0, 0, 0]);
+      s.competitors.forEach(function (c) {
+        var worst = el("div");
+        c.worst.forEach(function (b) { worst.appendChild(momentLink(b.page, brief(b.played) + " (−" + b.regret + ")")); worst.appendChild(document.createTextNode(" ")); });
+        t.row([c.key, c.moves, rateText(c.accuracy), ivPlain(c.mean_regret), rateText(c.blunder_rate), worst]);
+      });
+      wrap.appendChild(t.node);
+    }
+    if (s.openings.length) {
+      var ot = table(["Competitor", "Role", "Games", "First moves"], [0, 0, 1, 0]);
+      s.openings.forEach(function (o) { ot.row([o.key, o.role, o.games, o.moves.map(function (m) { return brief(m.move) + " ×" + m.count; }).join(", ")]); });
+      var od = el("details"); od.appendChild(el("summary", null, "Openings")); od.appendChild(ot.node);
+      wrap.appendChild(od);
+    }
+    if (s.learning.length) {
+      var lt = table(["Competitor", "Against", "Games", "First third (95%)", "Last third (95%)", "Change"], [0, 0, 1, 0, 0, 0]);
+      s.learning.forEach(function (l) { lt.row([l.key, l.against.join(", ") || "—", l.games, rateText(l.first_third), rateText(l.last_third), l.change]); });
+      wrap.appendChild(el("h3", null, "Learning over a series of games"));
+      wrap.appendChild(lt.node);
+    }
+    if (s.exploitation.length) {
+      var xt = table(["Competitor", "Opponent", "Opponent's favourite", "Best response", "First third", "Middle third", "Last third"]);
+      s.exploitation.forEach(function (x) { xt.row([x.key, x.opponent, brief(x.favourite) + " (" + pct(x.favourite_share) + ")", brief(x.best_response)].concat(x.thirds.map(rateText))); });
+      wrap.appendChild(el("h3", null, "Exploiting a weakness"));
+      wrap.appendChild(xt.node);
+    }
+    return wrap;
   }
   // SPEC-019 EXP-011, RPT-022: how each varied setting changed each competitor's results
   function renderExperiment(x) {
@@ -716,4 +896,5 @@
   renderHeader();
   renderFrame();
   if (mode.live) { renderLive(); startLive(); }
+  else { openFromHash(); window.addEventListener("hashchange", openFromHash); }
 })();

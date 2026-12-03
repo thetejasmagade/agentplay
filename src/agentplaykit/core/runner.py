@@ -262,6 +262,9 @@ class _Episode:
         info: Dict[str, Any] = {"name": desc.get("name"), "version": str(desc.get("version"))}
         if isinstance(desc.get("view"), dict):
             info["view"] = desc["view"]
+        for key in ("behaviours", "analysis", "best_responses"):  # ENV-021, ENV-022
+            if isinstance(desc.get(key), dict):
+                info[key] = desc[key]
         return info
 
     def remaining(self, start: float) -> Dict[str, Optional[float]]:

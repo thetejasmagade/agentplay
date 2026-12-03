@@ -19,6 +19,7 @@ class RPS(Environment):
     name = "rps"
     version = "1"
     simultaneous = True
+    best_responses = {"rock": "paper", "paper": "scissors", "scissors": "rock"}  # STR-009
     rules = (
         "Rock-paper-scissors in rounds; both players choose at the same time. Rock beats "
         'scissors, scissors beats paper, paper beats rock. Reply with "rock", "paper" or '

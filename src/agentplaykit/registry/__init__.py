@@ -27,6 +27,7 @@ GROUPS = {
     "evaluator": "agentplaykit.evaluators",
     "wrapper": "agentplaykit.wrappers",  # SPEC-016 REG-012
 }
+ANALYSTS_GROUP = "agentplaykit.analysts"  # SPEC-022 STR-001, REG-013: "<world>@<version>"
 PROJECT_SECTIONS = {
     "envs": "env",
     "agents": "agent",
@@ -146,6 +147,14 @@ BUILTINS: Dict[str, Dict[str, Tuple[str, str]]] = {
         "judge": (
             "agentplaykit.evals.judge:JudgeEvaluator",
             "A model (any agent adapter) grades the run",
+        ),
+        "behaviour": (
+            "agentplaykit.evals.behaviour:BehaviourEvaluator",
+            "How agents behave: rule-following, recovery, messages, world labels",
+        ),
+        "strategy": (
+            "agentplaykit.evals.strategy:StrategyEvaluator",
+            "How well agents play, move by move, from the world's analyst",
         ),
     },
 }
@@ -338,6 +347,28 @@ class Registry:
         return [e for n in self.names(kind, project) if (e := self.find(kind, n, project))]
 
     # ---- loading (REG-006, REG-011) ----
+    def analyst(self, world: str, version: Any) -> Optional[Any]:
+        """An installed analyst for `<world>@<version>` (REG-013), or None."""
+        key = f"{world}@{version}"
+        for ep in self._entry_points(ANALYSTS_GROUP):
+            if ep.name == key:
+                return ep.load()
+        return None
+
+    def load_ref(self, ref: str, base_dir: Optional[Path] = None) -> Any:
+        """Load "file.py:Attr" (relative to `base_dir`) or "module:attr" (SPEC-022 STR-001)."""
+        if FILE_REF_RE.match(ref) or ref.endswith(".py"):
+            entry = self.file_entry("env", ref, base_dir)
+            assert isinstance(entry.target, FileTarget)
+            if not entry.target.attr:
+                raise RegistryError(f'name the class, for example "{ref}:MyAnalyst"')
+            return self._load_file("env", entry.target)
+        module, _, attr = ref.partition(":")
+        obj: Any = importlib.import_module(module)
+        for part in attr.split(".") if attr else []:
+            obj = getattr(obj, part)
+        return obj
+
     def load(self, entry: Entry) -> Any:
         target = entry.target
         if isinstance(target, FileTarget):
