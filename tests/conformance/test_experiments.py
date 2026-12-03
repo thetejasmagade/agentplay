@@ -468,3 +468,22 @@ def test_EXP_001_the_example_experiment_is_valid() -> None:
     assert check_experiment(example) == []
     exp = load_experiment(example)
     assert len(exp.cells) == 12 and sum(len(c.seeds) for c in exp.cells) == 120
+
+
+def test_EXP_009_scenario_on_another_drive(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # On Windows a scenario on another drive than the experiment file has no relative path
+    # (`agentplaykit model check` with its output on C: and the package on D:).
+    import os
+
+    import agentplaykit.experiments as experiments
+
+    def other_drive(path: str, start: str = os.curdir) -> str:
+        raise ValueError("path is on mount 'D:', start on mount 'C:'")
+
+    monkeypatch.setattr(experiments.os.path, "relpath", other_drive)
+    path = write(tmp_path, "agentplay: 1\nexperiment: drive\nscenarios: [ttt.yaml]\nseeds: 1\n")
+    manifest = run_experiment(path, tmp_path / "runs", echo=quiet)
+    exp = load_experiment(path)
+    assert [c["scenario"] for c in manifest["cells"]] == [
+        Path(c.scenario).resolve().as_posix() for c in exp.cells
+    ]
