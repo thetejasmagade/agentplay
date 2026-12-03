@@ -19,6 +19,17 @@ class ConfigError(ValueError):
         self.code = code  # SPEC-023: config.invalid, config.missing_key or config.missing_extra
 
 
+def flag(config: Dict[str, Any], key: str, adapter: str) -> bool:
+    """A true/false option, default false; anything else is a config error."""
+    value = config.get(key, False)
+    if not isinstance(value, bool):
+        raise ConfigError(
+            f'the {adapter} adapter\'s "{key}" must be true or false, got {value!r}',
+            f'write "{key}: true" or remove it',
+        )
+    return value
+
+
 def require(config: Dict[str, Any], key: str, adapter: str, example: str = "...") -> str:
     value = config.get(key)
     if not isinstance(value, str) or not value:

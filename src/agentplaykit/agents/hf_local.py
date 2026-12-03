@@ -26,7 +26,7 @@ import sys
 from pathlib import Path
 from typing import Any, Callable, Dict, List, NamedTuple, Optional, Set, Tuple, Type
 
-from agentplaykit.agents.config import ConfigError, require
+from agentplaykit.agents.config import ConfigError, flag, require
 from agentplaykit.agents.prompting import build_prompt, parse_text_reply
 from agentplaykit.core import Agent, AgentError
 
@@ -275,6 +275,7 @@ class TransformersAgent(Agent):
         super().__init__(config)
         c = self.config
         self.model_id = require(c, "model", self.kind, "Qwen/Qwen2.5-3B-Instruct")
+        self.strict = flag(c, "strict_replies", self.kind)
         for name, allowed in (("device", DEVICES), ("dtype", DTYPES)):
             if str(c.get(name, "auto")) not in allowed:
                 raise ConfigError(
@@ -337,9 +338,10 @@ class TransformersAgent(Agent):
             raise AgentError(f"{problem} -> {problem.fix}") from exc
         new = output[0][in_tokens:]
         text = tokenizer.decode(new, skip_special_tokens=True)
-        reply = parse_text_reply(text, request.get("actions"))
+        reply = parse_text_reply(text, request.get("actions"), self.strict)
         reply["usage"] = {"input_tokens": in_tokens, "output_tokens": len(new), "cost_usd": 0.0}
         reply["meta"] = {
+            **(reply.get("meta") or {}),
             "provider": "transformers",
             "model": f"{self.model_id}@{commit[:8]}" if commit else self.model_id,
             "mode": "text",

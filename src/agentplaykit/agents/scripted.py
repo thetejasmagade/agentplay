@@ -128,3 +128,57 @@ class ShellAgent(Agent):
         self.index = index + 1
         action = planned[index] if index < len(planned) else {"tool": "done"}
         return {"action": action}
+
+
+class ChessOpponent(Agent):
+    """A chess opponent of fixed strength (SPEC-026): `level` 1, 2 or 3 is how many half-moves
+    its search looks ahead, with the chess analyst of SPEC-022. It plays a move whose value is
+    within `margin` pawns (default 0.3) of the best, picked with its seeded random generator.
+    """
+
+    kind = "scripted"
+
+    def __init__(self, config: Optional[Dict[str, Any]] = None) -> None:
+        from agentplaykit.agents.config import ConfigError
+
+        super().__init__(config)
+        level = self.config.get("level", 1)
+        if isinstance(level, bool) or level not in (1, 2, 3):
+            raise ConfigError(
+                f'scripted/chess "level" must be 1, 2 or 3, got {level!r}', "level: 2"
+            )
+        margin = self.config.get("margin", 0.3)
+        if isinstance(margin, bool) or not isinstance(margin, (int, float)) or not 0 <= margin <= 2:
+            raise ConfigError(
+                f'scripted/chess "margin" must be a number of pawns from 0 to 2, got {margin!r}',
+                "margin: 0.3",
+            )
+        self.level = int(level)
+        self.margin = float(margin)
+        self.model = f"level-{self.level}"  # OPP-003: each level is its own competitor
+        self.rng = random.Random(0)
+
+    def reset(self, seed: int, agent_id: str) -> None:
+        self.rng = random.Random(seed)
+
+    def act(self, request: Dict[str, Any]) -> Dict[str, Any]:
+        from agentplaykit.envs.chess import near_best
+
+        observation = request.get("observation")
+        actions = request.get("actions")
+        fen = observation.get("fen") if isinstance(observation, dict) else None
+        if not isinstance(fen, str) or not isinstance(actions, list) or not actions:
+            raise AgentError(
+                'scripted/chess plays only the "chess" world: this observation has no chess '
+                "position"
+            )
+        values = near_best(fen, self.level, self.margin)
+        near = [a for a in actions if a in values]
+        if not near:
+            raise AgentError("scripted/chess found no legal move in this position")
+        move = self.rng.choice(near)
+        best = max(values.values())
+        return {
+            "action": move,
+            "reasoning": f"value {values[move]:.1f}, best {best:.1f} (level {self.level})",
+        }

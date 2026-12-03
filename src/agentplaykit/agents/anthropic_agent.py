@@ -24,11 +24,12 @@ from agentplaykit.agents._http import (
     retry_after,
     scrub,
 )
-from agentplaykit.agents.config import ConfigError, check_price, read_key, require
+from agentplaykit.agents.config import ConfigError, check_price, flag, read_key, require
 from agentplaykit.agents.pricing import cost_usd
 from agentplaykit.agents.prompting import (
     ACT_DESCRIPTION,
     ACT_SCHEMA,
+    action_key,
     build_prompt,
     parse_text_reply,
     reply_from,
@@ -49,6 +50,7 @@ class AnthropicAgent(Agent):
     ) -> None:
         super().__init__(config)
         c = self.config
+        self.strict = flag(c, "strict_replies", self.kind)
         self.model = require(c, "model", "anthropic", "<Claude model id>")
         self.key = read_key(c.get("api_key_env"))
         self.price = check_price(c.get("price"))
@@ -151,14 +153,14 @@ class AnthropicAgent(Agent):
             kind = getattr(block, "type", None)
             if kind == "tool_use" and getattr(block, "name", None) == "act":
                 data = getattr(block, "input", None)
-                if isinstance(data, dict) and "action" in data:
-                    reply = reply_from(data, actions)
+                if isinstance(data, dict) and action_key(data, self.strict):
+                    reply = reply_from(data, actions, "tool", self.strict)
                     break
             elif kind == "text":
                 texts.append(getattr(block, "text", ""))
         mode = "tool" if reply is not None else "text"
         if reply is None:
-            reply = parse_text_reply("\n".join(texts), actions)
+            reply = parse_text_reply("\n".join(texts), actions, self.strict)
 
         usage = getattr(response, "usage", None)
         in_tokens = int(getattr(usage, "input_tokens", 0) or 0)
@@ -169,6 +171,7 @@ class AnthropicAgent(Agent):
             "cost_usd": cost_usd(self.price, in_tokens, out_tokens, local=False),
         }
         reply["meta"] = {
+            **(reply.get("meta") or {}),
             "provider": "anthropic",
             "model": getattr(response, "model", None) or self.model,
             "mode": mode,

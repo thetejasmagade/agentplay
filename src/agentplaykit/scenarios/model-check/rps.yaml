@@ -1,0 +1,8 @@
+# A model check game (SPEC-025 REL-011); the tested agent replaces one player.
+agentplay: 1
+name: check-rps
+seed: 1
+world: {use: rps, config: {rounds: 3}}
+agents:
+  - {id: a, use: scripted/random}
+  - {id: b, use: scripted/random}

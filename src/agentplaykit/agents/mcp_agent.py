@@ -16,9 +16,9 @@ from __future__ import annotations
 import asyncio
 from typing import Any, Dict, List, Optional
 
-from agentplaykit.agents.config import ConfigError
+from agentplaykit.agents.config import ConfigError, flag
 from agentplaykit.agents.proc import check_pass_env, minimal_env
-from agentplaykit.agents.prompting import parse_text_reply, reply_from
+from agentplaykit.agents.prompting import action_key, parse_text_reply, reply_from
 from agentplaykit.core import Agent, AgentError, ProviderError
 
 
@@ -45,6 +45,7 @@ class McpAgent(Agent):
             ) from exc
         self.command: List[str] = command
         self.tool = str(self.config.get("tool", "act"))
+        self.strict = flag(self.config, "strict_replies", "mcp")
         self.pass_env = check_pass_env(self.config.get("pass_env"))
         self.timeout = float(self.config.get("timeout_s", 60))
 
@@ -81,6 +82,6 @@ class McpAgent(Agent):
         structured = getattr(result, "structured_content", None) or getattr(
             result, "structuredContent", None
         )
-        if isinstance(structured, dict) and "action" in structured:
-            return reply_from(structured, request.get("actions"))
-        return parse_text_reply("\n".join(texts), request.get("actions"))
+        if isinstance(structured, dict) and action_key(structured, self.strict):
+            return reply_from(structured, request.get("actions"), "json", self.strict)
+        return parse_text_reply("\n".join(texts), request.get("actions"), self.strict)

@@ -11,6 +11,9 @@ proxy, and the base of the named presets. Standard library only. Config:
     local                  override local-server detection (bool); hosted presets default to false
     tool_calls             true to use native tool calls (default false: plain-text JSON)
     json_mode              true to request a JSON response format
+    constrain              true to ask for structured output limited to the legal moves
+                           (REL-001; servers such as Ollama 0.5+, llama.cpp, vLLM, OpenAI)
+    strict_replies         true to turn off lenient reading of replies (REL-008)
     temperature            sent only when set
     max_output_tokens      default 1024
     timeout_s, retries     defaults 120 and 5 (about 30 s of backoff for rate limits)
@@ -25,22 +28,35 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import time
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional
 from urllib.parse import urlparse
 
 from agentplaykit.agents._http import Transport, post_json, urllib_transport
-from agentplaykit.agents.config import check_key_transport, check_price, read_key, require
+from agentplaykit.agents.config import (
+    ConfigError,
+    check_key_transport,
+    check_price,
+    flag,
+    read_key,
+    require,
+)
 from agentplaykit.agents.pricing import cost_usd, estimate_tokens, is_local_url
 from agentplaykit.agents.prompting import (
     ACT_DESCRIPTION,
     ACT_SCHEMA,
+    action_key,
     build_prompt,
     parse_text_reply,
     reply_from,
+    reply_schema,
 )
-from agentplaykit.core import Agent, AgentError
+from agentplaykit.core import Agent, AgentError, ProviderError
+from agentplaykit.core.errors import CATALOG
+
+_STRUCTURED = re.compile(r"response_format|json_schema|structured", re.I)
 
 
 @dataclass(frozen=True)
@@ -81,6 +97,7 @@ def reported_cost(usage: Dict[str, Any]) -> Optional[float]:
 class ChatApiAgent(Agent):
     kind = "chat_api"
     preset = Preset()
+    constrains = True  # supports `constrain: true` (REL-001)
 
     def __init__(
         self,
@@ -105,12 +122,20 @@ class ChatApiAgent(Agent):
         self.tool_mode = bool(c.get("tool_calls", False))
         self.transport = transport or urllib_transport
         self.sleep = sleep
+        self.strict = flag(c, "strict_replies", self.kind)
+        self.constrain = flag(c, "constrain", self.kind)
+        if self.constrain and c.get("json_mode"):
+            raise ConfigError(
+                f'the {self.kind} adapter cannot use both "constrain" and "json_mode"',
+                "use one: constrain already asks for JSON (remove json_mode)",
+            )
 
     def capabilities(self) -> Dict[str, bool]:
         return {
             "tool_calls": self.tool_mode,
             "vision": False,
             "json_mode": bool(self.config.get("json_mode", False)),
+            **({"constrained": True} if self.constrain else {}),
         }
 
     def secrets(self) -> List[str]:
@@ -126,6 +151,7 @@ class ChatApiAgent(Agent):
         }
         if "temperature" in c:
             payload["temperature"] = c["temperature"]
+        actions = request.get("actions")
         if self.tool_mode:
             payload["tools"] = [
                 {
@@ -133,11 +159,18 @@ class ChatApiAgent(Agent):
                     "function": {
                         "name": "act",
                         "description": ACT_DESCRIPTION,
-                        "parameters": ACT_SCHEMA,
+                        "parameters": reply_schema(actions) if self.constrain else ACT_SCHEMA,
                     },
                 }
             ]
-            payload["tool_choice"] = "auto"
+            payload["tool_choice"] = (  # REL-003: the act call is required
+                {"type": "function", "function": {"name": "act"}} if self.constrain else "auto"
+            )
+        elif self.constrain:  # REL-001, REL-002
+            payload["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {"name": "reply", "schema": reply_schema(actions)},
+            }
         if c.get("json_mode"):
             payload["response_format"] = {"type": "json_object"}
         preset = self.preset
@@ -150,19 +183,35 @@ class ChatApiAgent(Agent):
             if c.get("app_name"):
                 headers["X-Title"] = str(c["app_name"])
 
-        data, retries = post_json(
-            f"{self.base_url}/chat/completions",
-            payload,
-            headers=headers,
-            timeout=float(c.get("timeout_s", 120)),
-            retries=int(c.get("retries", 5)),
-            sleep=self.sleep,
-            transport=self.transport,
-            secrets=self.secrets(),
-            server=self.base_url,
-            down_hint=preset.down_hint,
-            status_hint=preset.status_hint,
-        )
+        try:
+            data, retries = post_json(
+                f"{self.base_url}/chat/completions",
+                payload,
+                headers=headers,
+                timeout=float(c.get("timeout_s", 120)),
+                retries=int(c.get("retries", 5)),
+                sleep=self.sleep,
+                transport=self.transport,
+                secrets=self.secrets(),
+                server=self.base_url,
+                down_hint=preset.down_hint,
+                status_hint=preset.status_hint,
+            )
+        except ProviderError as exc:
+            if (
+                self.constrain
+                and exc.code == "provider.bad_request"
+                and _STRUCTURED.search(str(exc))
+            ):
+                raise ProviderError(  # REL-005
+                    str(exc),
+                    retryable=False,
+                    attempt=exc.attempt,
+                    code="provider.no_structured_output",
+                    fix=CATALOG["provider.no_structured_output"].fix
+                    + " (for Ollama, version 0.5 or later)",
+                ) from exc
+            raise
         try:
             message = data["choices"][0]["message"]
         except (KeyError, IndexError, TypeError) as exc:
@@ -170,7 +219,6 @@ class ChatApiAgent(Agent):
                 f"unexpected response from {self.base_url}: no choices[0].message"
             ) from exc
 
-        actions = request.get("actions")
         reply: Optional[Dict[str, Any]] = None
         for call in message.get("tool_calls") or []:
             fn = call.get("function") or {}
@@ -181,15 +229,17 @@ class ChatApiAgent(Agent):
                     raise AgentError(
                         f"tool call arguments are not JSON: {fn.get('arguments')!r}"
                     ) from exc
-                if isinstance(args, dict) and "action" in args:
-                    reply = reply_from(args, actions)
+                if isinstance(args, dict) and action_key(args, self.strict):
+                    reply = reply_from(args, actions, "tool", self.strict)
                     break
         mode = "tool" if reply is not None else "text"
         if reply is None:
             content = message.get("content")
             if isinstance(content, list):  # some servers return content parts
                 content = "".join(p.get("text", "") for p in content if isinstance(p, dict))
-            reply = parse_text_reply(content if isinstance(content, str) else "", actions)
+            reply = parse_text_reply(
+                content if isinstance(content, str) else "", actions, self.strict
+            )
 
         usage = data.get("usage") or {}
         estimated = "prompt_tokens" not in usage
@@ -207,6 +257,7 @@ class ChatApiAgent(Agent):
         if estimated:
             reply["usage"]["estimated"] = True
         reply["meta"] = {
+            **(reply.get("meta") or {}),
             "provider": c.get("provider")
             or (self.kind if preset.named else urlparse(self.base_url).hostname),
             "model": data.get("model") or self.model,

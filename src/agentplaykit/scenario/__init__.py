@@ -496,6 +496,18 @@ def prepare(scenario: Scenario, registry: Optional[Registry] = None) -> Prepared
                     )
                 ]
             ) from exc
+        if kind == "agent" and comp.config.get("constrain") and not getattr(cls, "constrains", 0):
+            raise ScenarioError(  # REL-001
+                [
+                    Problem(
+                        scenario.source,
+                        f"{comp.location}.config.constrain",
+                        f'agent "{comp.use}" does not support "constrain"',
+                        'remove it; "constrain" works with chat_api and its presets, such as '
+                        "ollama, openai and openrouter",
+                    )
+                ]
+            )
         try:
             return cls(comp.config)
         except Exception as exc:  # bad config, missing key or missing extra

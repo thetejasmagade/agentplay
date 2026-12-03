@@ -1,0 +1,10 @@
+# A model check game (SPEC-025 REL-011); the tested agent replaces one player.
+agentplay: 1
+name: check-chess
+seed: 1
+world: {use: chess, config: {max_moves: 10, at_limit: material}}
+agents:
+  - {id: white, use: scripted/random}
+  - {id: black, use: scripted/random}
+limits:
+  max_steps: 60

@@ -430,6 +430,36 @@ def cmd_bench(args: argparse.Namespace) -> int:
     return EXIT_USAGE
 
 
+def cmd_model(args: argparse.Namespace) -> int:
+    """`agentplaykit model check` (SPEC-025 REL-011..014, CLI-020)."""
+    from agentplaykit import bench, modelcheck
+
+    if args.model_command != "check":
+        _err("usage: agentplaykit model check --agent <agent>; see agentplaykit model --help")
+        return EXIT_USAGE
+    try:
+        agent = bench.parse_agent(args.agent)
+        worlds = [w.strip() for w in str(args.worlds).split(",") if w.strip()]
+        code, _ = modelcheck.check_model(
+            agent,
+            games=args.games,
+            worlds=worlds,
+            out=args.out,
+            workers=max(1, args.workers),
+            budget=args.budget,
+        )
+    except bench.BenchError as exc:
+        for problem in exc.problems:
+            _err(str(problem))
+        return EXIT_USAGE
+    except modelcheck.ModelCheckError as exc:
+        _err(f"error: {exc}")
+        return EXIT_USAGE
+    except KeyboardInterrupt:
+        return 130
+    return EXIT_RUN if code else EXIT_OK
+
+
 def cmd_check(args: argparse.Namespace) -> int:
     from agentplaykit.experiments import check_experiment, is_experiment_file, load_experiment
     from agentplaykit.scenario import check_scenario, load_scenario
@@ -758,6 +788,32 @@ def build_parser() -> argparse.ArgumentParser:
     b_board.add_argument("submissions", nargs="+", help="submission.json files or their folders")
     b_board.add_argument("--out", default="board", help="folder to write (default board)")
     bench.set_defaults(func=cmd_bench)
+
+    model = sub.add_parser("model", help="check how reliably a model plays")
+    model_sub = model.add_subparsers(dest="model_command")
+    m_check = model_sub.add_parser(
+        "check", help="play short games in three settings and recommend one (SPEC-025)"
+    )
+    m_check.add_argument(
+        "--agent",
+        required=True,
+        help="the agent: a reference (bot.py:Bot), a mapping ({use: ollama, config: "
+        "{model: qwen2.5:3b}}) or a YAML file holding one",
+    )
+    m_check.add_argument(
+        "--games", type=int, default=2, help="games per world per setting (default 2)"
+    )
+    m_check.add_argument(
+        "--worlds",
+        default="tic-tac-toe,rps,chess",
+        help="worlds to play, separated by commas (default tic-tac-toe,rps,chess)",
+    )
+    m_check.add_argument(
+        "--out", default="runs/model-check", help="where logs go (default runs/model-check)"
+    )
+    m_check.add_argument("--workers", type=int, default=1, help="games played at once")
+    m_check.add_argument("--budget", type=float, help="stop starting games after this many USD")
+    model.set_defaults(func=cmd_model)
 
     new = sub.add_parser("new", help="create a working world, agent or wrapper to start from")
     new.add_argument("kind", choices=["world", "agent", "wrapper"], help="what to create")

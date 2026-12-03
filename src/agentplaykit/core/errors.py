@@ -76,6 +76,12 @@ CATALOG: Dict[str, Code] = {
         "The model service rejected the request",
         "check the agent's config (model id and options) against the service's documentation",
     ),
+    "provider.no_structured_output": Code(
+        "provider",
+        "The model service cannot limit replies to the legal moves",
+        'remove "constrain: true" from the agent\'s config, or update the server to a version '
+        "that supports structured output",
+    ),
     "provider.unavailable": Code(
         "provider",
         "The model service had an error on its side",
