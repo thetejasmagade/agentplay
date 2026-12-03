@@ -407,6 +407,14 @@ def _secrets(exp: Experiment) -> List[str]:
     return sorted(names)
 
 
+def _shown(path: Path, base: Path) -> str:
+    """`path` relative to `base`, or absolute when it is on another drive (Windows)."""
+    try:
+        return os.path.relpath(path, base).replace(os.sep, "/")
+    except ValueError:
+        return Path(path).resolve().as_posix()
+
+
 def build_manifest(
     exp: Experiment, folder: Path, records: Dict[str, Dict[str, Any]]
 ) -> Dict[str, Any]:
@@ -423,7 +431,7 @@ def build_manifest(
         {
             "id": c.id,
             "label": c.label,
-            "scenario": os.path.relpath(c.scenario, exp.path.parent).replace(os.sep, "/"),
+            "scenario": _shown(c.scenario, exp.path.parent),
             "scenario_sha256": c.sha256,
             "vary": c.vary,
             "seating": c.seating,
