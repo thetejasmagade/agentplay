@@ -32,8 +32,11 @@ from agentplaykit.registry import Registry
 from agentplaykit.scenario import load_scenario, run_scenario
 
 from .helpers import Scripted
-from .test_viewer_browser import browse
+from .test_viewer_browser import _browser_available, browse
 
+needs_browser = pytest.mark.skipif(
+    not _browser_available(), reason="needs node with the playwright package"
+)
 ROOT = Path(__file__).resolve().parents[2]
 GUESS = ROOT / "examples" / "guess"
 ITALIAN = "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR b KQkq - 3 3"
@@ -247,6 +250,7 @@ def test_STR_010_RPT_023_strategy_section(tmp_path: Path) -> None:
 # ---------------- STR-011, VWR-027: the viewer ----------------
 
 
+@needs_browser
 def test_STR_011_VWR_027_blunder_turn_highlights_the_best_moves(tmp_path: Path) -> None:
     log = ttt_log(tmp_path / "b.jsonl", Scripted(0, 1, 6, 8), Scripted(4, 3, 7))
     run_evaluators(log, [StrategyEvaluator()])

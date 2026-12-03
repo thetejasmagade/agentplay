@@ -20,8 +20,11 @@ from agentplaykit.evals.report import build_report, format_leaderboard, wilson, 
 from agentplaykit.registry import REGISTRY
 from agentplaykit.scenario import load_scenario, run_scenario
 
-from .test_viewer_browser import browse
+from .test_viewer_browser import _browser_available, browse
 
+needs_browser = pytest.mark.skipif(
+    not _browser_available(), reason="needs node with the playwright package"
+)
 ROOT = Path(__file__).resolve().parents[2]
 TRUST = ROOT / "examples" / "trust"
 
@@ -304,6 +307,7 @@ def test_BHV_009_011_RPT_023_report_section(tmp_path: Path) -> None:
 # ---------------- BHV-010, VWR-027: the viewer marks the turns ----------------
 
 
+@needs_browser
 def test_BHV_010_VWR_027_viewer_marks_turns_from_a_report_link(tmp_path: Path) -> None:
     scenario = load_scenario(TRUST / "scenario.yaml")
     scenario.log_path = str(tmp_path / "trust.jsonl")
