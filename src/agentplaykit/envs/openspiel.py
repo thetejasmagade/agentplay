@@ -105,6 +105,13 @@ def load(game: Any, params: Any) -> Any:
             "`agentplaykit env list openspiel` lists the games",
         )
     names = game_names()
+    if game not in names and game in FEATURED:  # left out of some platforms' packages
+        raise OpenSpielError(
+            f'"{game}" is not in this build of OpenSpiel ({openspiel_version()}): OpenSpiel\'s '
+            "packages for some platforms leave out games that need extra libraries, such as "
+            "hanabi on Windows",
+            "play it on Linux or macOS, or build OpenSpiel with it",
+        )
     if game not in names:
         match = difflib.get_close_matches(game, names, 1, 0.6)
         raise OpenSpielError(
