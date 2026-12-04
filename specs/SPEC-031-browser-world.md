@@ -1,6 +1,6 @@
 # SPEC-031: Browser world
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Milestone:** v0.20 "Browser world"
 - **Owners:** lead maintainer
 
@@ -292,6 +292,7 @@ b            50     14        0       7                 2 (1)  no
 ## 7. Change log
 - 2026-12-04: Initial draft.
 - 2026-12-04: Accepted by the lead maintainer.
+- 2026-12-04: Implemented in v0.20.0; every requirement has a test.
 
 ## Changes to other specs on acceptance
 - **SPEC-001, ENV-018:** the `browser` world joins `sandbox` and `workspace` as an exception (it
