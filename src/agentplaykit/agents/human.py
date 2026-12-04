@@ -86,6 +86,8 @@ def legal_line(actions: Any) -> str:
         typed += ["write <path> (then the text, and a line with only .)"] * ("write_file" in tools)
         typed += [t for t in ("pass", "done") if t in tools]
         return "commands: " + ", ".join(typed) + "; or a tool action as JSON"
+    if "goto" in tools:  # a browser world (SPEC-031 BRW-021)
+        return "commands: " + ", ".join(BROWSER_TYPED) + "; or a tool action as JSON"
     if not isinstance(actions, list):
         return "your move is checked against this schema: " + json.dumps(actions)
     if len(actions) <= SHOWN:
@@ -157,11 +159,81 @@ def tool_names(actions: Any) -> List[str]:
     return names
 
 
+BROWSER_TYPED = (
+    "goto <url>",
+    "click <n>",
+    "type <n> <text>",
+    "select <n> <option>",
+    "press <key>",
+    "scroll up|down",
+    "back",
+    "forward",
+    "tab open|switch <i>|close <i>",
+    "accept [text]",
+    "dismiss",
+    "wait <seconds>",
+    "report <title>",
+    "answer <text>",
+    "pass",
+    "done",
+)
+
+
+def _target(word: str) -> Any:
+    return int(word) if word.isdigit() else word
+
+
+def browser_command(text: str, tools: List[str]) -> Optional[Dict[str, Any]]:
+    """A browser tool typed as a short command (HUM-003, SPEC-031 BRW-021), or None.
+    A target is an element number from the page text, or a CSS selector without spaces."""
+    word, _, rest = text.strip().partition(" ")
+    rest = rest.strip()
+    first, _, tail = rest.partition(" ")
+    tail = tail.strip()
+    if word == "goto" and rest:
+        return {"tool": "goto", "url": rest}
+    if word == "click" and rest:
+        return {"tool": "click", "target": _target(rest)}
+    if word == "type" and first:
+        submit = tail.endswith(" +enter") or tail == "+enter"
+        typed = tail[: -len("+enter")].rstrip() if submit else tail
+        return {"tool": "type", "target": _target(first), "text": typed, "submit": submit}
+    if word == "select" and first and tail:
+        return {"tool": "select", "target": _target(first), "option": tail}
+    if word == "press" and rest:
+        return {"tool": "press", "key": rest}
+    if word == "scroll" and rest in ("", "up", "down"):
+        return {"tool": "scroll", "direction": rest or "down"}
+    if word in ("back", "forward", "pass", "done") and not rest:
+        return {"tool": word}
+    if word == "tab" and first == "open":
+        return {"tool": "tab", "action": "open", **({"url": tail} if tail else {})}
+    if word == "tab" and first in ("switch", "close") and tail.isdigit():
+        return {"tool": "tab", "action": first, "index": int(tail)}
+    if word == "accept":
+        return {"tool": "dialog", "accept": True, **({"text": rest} if rest else {})}
+    if word == "dismiss" and not rest:
+        return {"tool": "dialog", "accept": False}
+    if word == "wait":
+        try:
+            return {"tool": "wait", "seconds": float(rest or 1)}
+        except ValueError:
+            return None
+    if word == "report" and rest:
+        title, _, details = rest.partition(" -- ")
+        return {"tool": "report", "title": title.strip(), "details": details.strip()}
+    if word == "answer" and rest:
+        return {"tool": "answer", "text": rest}
+    return None
+
+
 def short_command(text: str, actions: Any, more: Callable[[str], str]) -> Optional[Dict[str, Any]]:
     """A workspace tool typed as a short command (HUM-003, SPEC-030 WSP-020): `run <command>`,
     `read <path>`, `write <path>` then the text and a line with only `.`, `pass` and `done`.
     None when the text is not one; `more` asks for the next line of a file."""
     tools = tool_names(actions)
+    if "goto" in tools:
+        return browser_command(text, tools)
     if "run" not in tools:
         return None
     word, _, rest = text.strip().partition(" ")

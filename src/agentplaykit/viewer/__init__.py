@@ -57,7 +57,14 @@ def _sha256(text: str) -> str:
     return base64.b64encode(hashlib.sha256(text.encode("utf-8")).digest()).decode("ascii")
 
 
-def render(title: str, blocks: Dict[str, Any], *, live: bool = False, frames: bool = False) -> str:
+def render(
+    title: str,
+    blocks: Dict[str, Any],
+    *,
+    live: bool = False,
+    frames: bool = False,
+    images: bool = False,
+) -> str:
     """Fill the page template. Only the template is scanned for placeholders, so text inside
     the data can never be treated as one."""
     script, style = _asset("viewer.js"), _asset("viewer.css")
@@ -67,7 +74,8 @@ def render(title: str, blocks: Dict[str, Any], *, live: bool = False, frames: bo
             f"script-src 'sha256-{_sha256(script)}'",
             f"style-src 'sha256-{_sha256(style)}'",
             "connect-src 'self'" if live else "connect-src 'none'",  # VWR-007, VWR-026
-            "img-src 'none'",
+            # BRW-020: a browser run's screenshots, embedded as data, never loaded from a site
+            "img-src data:" if images else "img-src 'none'",
             # WSP-019: previews of a workspace's HTML outputs, each a file with its own policy
             *(["frame-src 'self' file:"] if frames else []),
             "base-uri 'none'",
@@ -265,6 +273,38 @@ def workspace_previews(
     return shown, files
 
 
+SHOTS_LIMIT = 30_000_000  # bytes of screenshots embedded in one replay page (BRW-020)
+
+
+def browser_shots(path: Path, events: List[Dict[str, Any]]) -> Dict[str, str]:
+    """A browser run's screenshots next to the log, as data URIs, when their bytes match the
+    hashes the log recorded (BRW-016, BRW-020). The recorded pages themselves are never
+    loaded: only these images are shown."""
+    end = events[-1] if events and events[-1].get("type") == "run_end" else {}
+    outcome: Dict[str, Any] = end["outcome"] if isinstance(end.get("outcome"), dict) else {}
+    if not isinstance(outcome.get("browser"), dict):
+        return {}
+    folder = path.with_name(path.stem + "-files")
+    shots: Dict[str, str] = {}
+    total = 0
+    for entry in outcome.get("outputs") or []:
+        if not isinstance(entry, dict) or not isinstance(entry.get("sha256"), str):
+            continue
+        name = str(entry.get("path") or "")
+        parts = [x for x in name.split("/") if x]
+        if not name.endswith(".png") or not parts or any(x in (".", "..") for x in parts):
+            continue
+        try:
+            raw = folder.joinpath(*parts).read_bytes()
+        except OSError:
+            continue
+        if hashlib.sha256(raw).hexdigest() != entry["sha256"] or total + len(raw) > SHOTS_LIMIT:
+            continue
+        total += len(raw)
+        shots["/".join(parts)] = "data:image/png;base64," + base64.b64encode(raw).decode("ascii")
+    return shots
+
+
 def build_run_page(log: PathLike) -> str:
     """The run page for one log (VWR-001, VWR-004, VWR-005)."""
     path = Path(log)
@@ -277,7 +317,10 @@ def build_run_page(log: PathLike) -> str:
     shown, files = workspace_previews(path, events)
     if shown:
         blocks["agentplay-outputs"] = shown
-    return render(_title(events, path), blocks, frames=bool(files))
+    shots = browser_shots(path, events)
+    if shots:
+        blocks["agentplay-shots"] = shots
+    return render(_title(events, path), blocks, frames=bool(files), images=bool(shots))
 
 
 def build_live_page(title: str = "Live run · AgentPlay") -> str:

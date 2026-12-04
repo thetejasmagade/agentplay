@@ -478,7 +478,7 @@ def cmd_new(args: argparse.Namespace) -> int:
         print("  agentplaykit play scenario.yaml")
         print(f"  agentplaykit test {files[0].name}")
         return EXIT_OK
-    if args.kind == "workspace":  # WSP-022: needs Docker or Podman
+    if args.kind in ("workspace", "browser"):  # WSP-022, BRW-023: need Docker or Podman
         print("  agentplaykit check scenario.yaml")
         print("  agentplaykit play scenario.yaml")
         print(f"  agentplaykit view runs/{args.name}-1.jsonl")
@@ -1029,10 +1029,12 @@ def build_parser() -> argparse.ArgumentParser:
     model.set_defaults(func=cmd_model)
 
     new = sub.add_parser(
-        "new", help="create a working world, agent, wrapper or workspace to start from"
+        "new", help="create a working world, agent, wrapper, workspace or browser task"
     )
     new.add_argument(
-        "kind", choices=["world", "agent", "wrapper", "workspace"], help="what to create"
+        "kind",
+        choices=["world", "agent", "wrapper", "workspace", "browser"],
+        help="what to create",
     )
     new.add_argument("name", help="a lowercase name, such as auction")
     new.add_argument("--dir", help="folder to create (default: the name)")

@@ -669,6 +669,7 @@ class Browser(Workspace):
         self.ids = list(self.members)
         self.mode = str(c.get("mode", "apart"))
         self.simultaneous = self.mode == "apart"
+        self.view = {"type": "text", "key": "page"}  # VWR-012: the page as text
         self.network = str(network_word(c.get("network", "off")))
         self.allow = [str(x) for x in c.get("allow") or []]
         self.read_only = bool(c.get("read_only", True))
@@ -1266,6 +1267,11 @@ class Browser(Workspace):
         st["actions"] += 1
         self.member_actions[agent] += 1
         self.since[agent] = self.viewed[agent]
+        shown = {k: v for k, v in action.items() if k not in ("tool", "details", "text")}
+        if isinstance(action.get("text"), str) and tool != "answer":
+            shown["text"] = action["text"][:200]
+        if shown:
+            info["args"] = shown  # BRW-016, BRW-020: what the action was
         changed = False
         step: Dict[str, Any] = {"by": agent, "tool": tool}
         args = {k: v for k, v in action.items() if k != "tool"}

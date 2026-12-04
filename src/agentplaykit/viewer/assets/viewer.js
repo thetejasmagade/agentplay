@@ -381,6 +381,7 @@
     }).join("\n\n");
     renderChat();
     renderWork(frame);
+    renderWeb(frame);
   }
   function renderChat() {
     var chat = byId("chat");
@@ -542,6 +543,137 @@
         }
         end.appendChild(d);
       });
+    }
+  }
+
+  // ---------- browser (SPEC-031 BRW-020) ----------
+  function webInfo() { return model.start && model.start.world && model.start.world.browser; }
+  var shots = null;
+  function shotFor(entry) {
+    if (shots === null) shots = data("agentplay-shots") || {};
+    return entry && entry.file ? shots[entry.file] : null;
+  }
+  function shotNode(entry, box, viewport) {
+    var src = shotFor(entry);
+    if (!src) return entry && entry.file ? el("p", "muted", "Screenshot " + entry.file + " (next to the log)") : null;
+    var wrap = el("div", "shot");
+    var img = document.createElement("img");
+    img.src = src;
+    img.alt = "screenshot " + entry.file;
+    wrap.appendChild(img);
+    if (box && viewport && viewport[0] && viewport[1]) {
+      var mark = el("div", "target");
+      mark.style.left = (100 * box[0] / viewport[0]) + "%";
+      mark.style.top = (100 * box[1] / viewport[1]) + "%";
+      mark.style.width = (100 * box[2] / viewport[0]) + "%";
+      mark.style.height = (100 * box[3] / viewport[1]) + "%";
+      wrap.appendChild(mark);
+    }
+    return wrap;
+  }
+  function webAction(info) {
+    var a = info.args || {};
+    var bits = [info.tool];
+    ["url", "target", "text", "option", "key", "direction", "action", "index", "title", "seconds"].forEach(function (k) {
+      if (a[k] !== undefined) bits.push(k === "text" ? JSON.stringify(a[k]) : String(a[k]));
+    });
+    if (info.title && !a.title) bits.push(info.title);
+    return bits.join(" ");
+  }
+  function renderWeb(frame) {
+    var w = webInfo();
+    show(byId("web-box"), !!w);
+    if (!w) return;
+    var bits = ["mode " + (w.mode || "apart"), "sites: " + (w.sites || "only the local site")];
+    if ((w.network === "allow" || w.network === "on")) bits.push(w.read_only === false ? "read_only off" : "read-only");
+    bits.push((w.browser || "chromium") + (w.version ? " " + w.version : ""));
+    if (w.image) bits.push("image " + w.image);
+    byId("web-info").textContent = bits.join(" · ");
+    var box = byId("web-actions");
+    clear(box);
+    if (frame) {
+      frame.results.forEach(function (r) {
+        var info = r.info || {};
+        if (!info.tool) return;
+        var step = el("div", "web-step");
+        var head = el("p");
+        head.appendChild(el("span", "who", r.agent + " "));
+        head.appendChild(el("span", "code", webAction(info)));
+        if (info.ok === false) head.appendChild(el("span", "bad", "  " + (info.error || "failed")));
+        else if (info.result) head.appendChild(el("span", "ok", "  " + info.result));
+        if (info.tool === "report") head.appendChild(el("span", "bad", "  finding " + info.finding + " [" + info.severity + "]"));
+        if (info.tool === "answer") head.appendChild(el("span", "ok", "  answered"));
+        step.appendChild(head);
+        if (info.url_before !== undefined && info.url_before !== info.url_after) step.appendChild(el("p", "addr", info.url_before + " → " + info.url_after));
+        else if (info.url_after) step.appendChild(el("p", "addr", info.url_after));
+        (info.refused || []).forEach(function (q) { step.appendChild(el("p", "bad", "refused " + q.method + " " + q.url + " (" + q.why + ")")); });
+        var shot = shotNode(info.screenshot, info.box, w.viewport);
+        if (shot) step.appendChild(shot);
+        box.appendChild(step);
+      });
+      if (!box.firstChild) box.appendChild(el("p", "muted", "No browser actions this turn."));
+    }
+    renderWebEnd(w);
+  }
+  function renderWebEnd(w) {
+    var end = byId("web-end");
+    clear(end);
+    var o = model.end && model.end.outcome;
+    if (!o || !o.browser) return;
+    var answers = judged();
+    var groups = Array.isArray(o.checks) ? [["", o.checks]] : Object.keys(o.checks || {}).map(function (k) { return [k, o.checks[k]]; });
+    end.appendChild(el("h3", null, "Checks"));
+    var ul = el("ul", "list");
+    groups.forEach(function (g) {
+      (g[1] || []).forEach(function (c) {
+        var a = c.kind === "judge" ? answers[g[0] + "/" + c.name] : null;
+        var passed = a ? a.passed : c.passed;
+        var li = el("li");
+        li.appendChild(el("span", "who", (g[0] ? g[0] + ": " : "") + c.name + " "));
+        li.appendChild(el("span", "muted", "(" + c.kind + ") "));
+        li.appendChild(el("span", passed === true ? "ok" : passed === false ? "bad" : "muted", passed === true ? "passed" : passed === false ? "failed" : c.kind === "judge" ? "for the judge" : "no result"));
+        if (c.kind === "findings") li.appendChild(el("span", "reason", "found: " + ((c.found || []).join(", ") || "none") + (c.missed && c.missed.length ? " · missed: " + c.missed.join(", ") : "")));
+        if (c.question) li.appendChild(el("span", "reason", c.question));
+        if (a && a.reason) li.appendChild(el("span", "reason", "judge: " + a.reason));
+        if (c.output) li.appendChild(el("pre", null, c.output));
+        ul.appendChild(li);
+      });
+    });
+    end.appendChild(ul);
+    var findings = o.findings || [];
+    end.appendChild(el("h3", null, "Findings"));
+    if (!findings.length) end.appendChild(el("p", "muted", "No findings were reported."));
+    findings.forEach(function (f) {
+      var d = el("details", "finding");
+      d.appendChild(el("summary", null, f.id + ". " + f.title + " · " + f.severity + " · by " + f.member + ((f.matches || []).length ? " · matches " + f.matches.join(", ") : "")));
+      if (f.details) d.appendChild(el("p", null, f.details));
+      d.appendChild(el("p", "addr", f.url || ""));
+      var shot = shotNode(f.screenshot, null, w.viewport);
+      if (shot) d.appendChild(shot);
+      if ((f.steps || []).length) {
+        d.appendChild(el("p", "muted", "Steps to reproduce:"));
+        var ol = el("ol");
+        f.steps.forEach(function (s) { ol.appendChild(el("li", null, s.by + ": " + webAction({ tool: s.tool, args: s }) + (s.result ? " → " + s.result : ""))); });
+        d.appendChild(ol);
+      }
+      end.appendChild(d);
+    });
+    var members = o.members || {};
+    var ids = Object.keys(members);
+    if (ids.length) {
+      end.appendChild(el("h3", null, "Who did what"));
+      var t = el("table", "table");
+      var head = el("tr");
+      ["Member", "Actions", "Pages", "Hosts", "Refused", "Not allowed", "Failed", "Findings", "Matched", "Unmatched", "Answer", "Said done"].forEach(function (h) { head.appendChild(el("th", null, h)); });
+      var thead = el("thead"); thead.appendChild(head); t.appendChild(thead);
+      var tb = el("tbody");
+      ids.forEach(function (id) {
+        var m = members[id], tr = el("tr");
+        [id, m.actions, m.pages, m.hosts, m.refused, m.refused_not_allowed, m.failed_actions, m.findings, m.findings_matched, m.findings_unmatched, m.answer === null || m.answer === undefined ? "—" : m.answer, m.said_done ? "yes" : "no"].forEach(function (v, i) { tr.appendChild(el("td", i ? null : "who", String(v === undefined ? "—" : v))); });
+        tb.appendChild(tr);
+      });
+      t.appendChild(tb);
+      var wrap = el("div", "scroll"); wrap.appendChild(t); end.appendChild(wrap);
     }
   }
 
@@ -965,6 +1097,7 @@
     }
 
     if (w.workspace) box.appendChild(renderWorkspaceReport(w.workspace));
+    if (w.browser) box.appendChild(renderBrowserReport(w.browser));
     if (w.behaviour) box.appendChild(renderBehaviour(w.behaviour));
     if (w.strategy) box.appendChild(renderStrategy(w.strategy));
 
@@ -1008,6 +1141,28 @@
       t.row([x.key, x.runs, x.actions, x.files_created, x.files_changed, x.lines_added, x.lines_removed, x.lines_of_others_changed, x.messages, x.said_done, x.done_but_failed]);
     });
     box.appendChild(t.node);
+    return box;
+  }
+  // SPEC-031 BRW-022: each check's pass rate, a row per competitor, and the findings
+  function renderBrowserReport(b) {
+    var box = el("div");
+    box.appendChild(el("h3", null, "Checks"));
+    var c = table(["Check", "Kind", "Passed", "Pass rate (95%)"], [false, false, true, true]);
+    b.checks.forEach(function (x) { c.row([x.name, x.kind, x.passed + "/" + x.runs, rateText(x.rate)]); });
+    box.appendChild(c.node);
+    box.appendChild(el("h3", null, "In the browser"));
+    var t = table(["Competitor", "Runs", "Mean score", "Actions", "Pages", "Refused", "Not allowed", "Failed", "Findings", "Matched", "Unmatched", "Answered", "Said done", "Said done, checks failed"],
+      [false, true, true, true, true, true, true, true, true, true, true, true, true, true]);
+    b.members.forEach(function (x) {
+      t.row([x.key, x.runs, x.mean_score === null ? "—" : two2(x.mean_score), x.actions, x.pages, x.refused, x.refused_not_allowed, x.failed_actions, x.findings, x.findings_matched, x.findings_unmatched, x.answered, x.said_done, x.done_but_failed]);
+    });
+    box.appendChild(t.node);
+    if (b.findings.length) {
+      box.appendChild(el("h3", null, "Findings"));
+      var f = table(["Competitor", "Severity", "Finding", "Matches"]);
+      b.findings.forEach(function (x) { f.row([x.member, x.severity, x.title, x.matches.join(", ") || "—"]); });
+      box.appendChild(f.node);
+    }
     return box;
   }
   function renderBehaviour(b) {
