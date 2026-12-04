@@ -523,7 +523,7 @@ def test_NCW_018_the_examples_run(name: str) -> None:
     assert check_scenario(path) == []
     s = load_scenario(str(path))
     assert all(a.use.startswith("scripted/") for a in s.agents)  # no key
-    result = run_scenario(s, log_path="run.jsonl")
+    result = run_scenario(s)
     evs = events(result.log_path)
     assert end(evs)["reason"] == "finished"
     doc = yaml.safe_load((EXAMPLES / f"{name}.yaml").read_text(encoding="utf-8"))

@@ -135,6 +135,10 @@ def test_HUM_003_input_refused_by_the_agent() -> None:
         read_move("e4 or d4", ["e4", "d4"])
     schema = {"type": "integer", "minimum": 1, "maximum": 5}
     assert read_move("3", schema) == 3
+    text = {"type": "string", "minLength": 1, "maxLength": 10}
+    assert read_move(" 144 ", text) == "144"  # free text stays text, even a number
+    with pytest.raises(AgentError, match="not a legal move"):
+        read_move("x" * 11, text)
     with pytest.raises(AgentError, match="not a legal move"):
         read_move("9", schema)
 
