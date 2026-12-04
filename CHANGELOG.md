@@ -34,6 +34,10 @@ own situation.
   and a job-offer negotiation with private briefs and a final choice.
 - A "Worlds without code" guide.
 
+### Fixed
+- Playing yourself, a free-text move that looks like a number (`144`) was read as a number and
+  rejected; what you type for a text move is now the move as typed.
+
 ## [0.17.0] - 2026-12-04
 
 "Game library": OpenSpiel's 120+ games as worlds, with hidden information, chance,
