@@ -812,7 +812,40 @@
     if (pending.last_error) error.textContent = "Rejected: " + pending.last_error;
     var moves = byId("play-moves");
     clear(moves);
-    if (Array.isArray(legal)) {
+    var shot = byId("play-shot");
+    var png = typeof pending.screenshot === "string" && pending.screenshot.indexOf("data:image/png;base64,") === 0;
+    if (png) shot.setAttribute("src", pending.screenshot); else shot.removeAttribute("src");
+    show(shot, png);
+    if (Array.isArray(pending.elements)) {
+      // BRW-021: a browser seat - pick an element, or type a command
+      byId("play-hint").textContent = "Click an element, or type a command: goto URL, type N TEXT +enter, select N OPTION, press KEY, scroll, back, report TITLE -- DETAILS, answer TEXT, done";
+      var line = el("input");
+      line.type = "text";
+      line.setAttribute("aria-label", "Your command");
+      var run = el("button", null, "Do it");
+      run.type = "button";
+      run.addEventListener("click", function () { if (line.value.trim()) send({ action: line.value.trim() }); });
+      line.addEventListener("keydown", function (ev) { if (ev.key === "Enter" && line.value.trim()) send({ action: line.value.trim() }); });
+      moves.appendChild(line);
+      moves.appendChild(run);
+      pending.elements.forEach(function (x) {
+        if (!x || typeof x.n !== "number") return;
+        var b = el("button", "element", "[" + x.n + "] " + String(x.role || "") + " " + JSON.stringify(String(x.name || "")) + (x.state ? " " + String(x.state) : ""));
+        b.type = "button";
+        b.addEventListener("click", function () {
+          if (["textbox", "searchbox", "combobox", "spinbutton"].indexOf(x.role) >= 0) {
+            line.value = "type " + x.n + " ";
+            line.focus();
+          } else if (x.role === "listbox" || x.role === "select") {
+            line.value = "select " + x.n + " ";
+            line.focus();
+          } else {
+            send({ action: "click " + x.n });
+          }
+        });
+        moves.appendChild(b);
+      });
+    } else if (Array.isArray(legal)) {
       legal.forEach(function (a) {
         var b = el("button", null, shown(a));
         b.type = "button";

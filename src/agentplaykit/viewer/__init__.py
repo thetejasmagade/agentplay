@@ -329,6 +329,7 @@ def build_live_page(title: str = "Live run · AgentPlay") -> str:
         title,
         {"agentplay-mode": {"live": True}, "agentplay-log": [], "agentplay-evals": []},
         live=True,
+        images=True,  # BRW-021: a browser seat's screenshot, sent as data with the turn
     )
 
 

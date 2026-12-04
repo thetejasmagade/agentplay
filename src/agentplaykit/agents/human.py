@@ -11,6 +11,7 @@ what the request holds (HUM-002), and input that is not a legal move never reach
 from __future__ import annotations
 
 import json
+import re
 import sys
 import threading
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -227,6 +228,35 @@ def browser_command(text: str, tools: List[str]) -> Optional[Dict[str, Any]]:
     return None
 
 
+ELEMENT_LINE = re.compile(r'^\[(\d+)\] (\S+) ("(?:[^"\\]|\\.)*")(.*)$')
+TYPED_ROLES = ("textbox", "searchbox", "combobox", "spinbutton")
+
+
+def page_elements(page: Any, limit: int = 300) -> List[Dict[str, Any]]:
+    """The numbered elements of a browser snapshot (SPEC-031 BRW-014), for the live page to
+    offer as buttons (BRW-021): [{n, role, name, state}]."""
+    found: List[Dict[str, Any]] = []
+    for line in str(page or "").splitlines():
+        m = ELEMENT_LINE.match(line.strip())
+        if not m:
+            continue
+        try:
+            name = json.loads(m.group(3))
+        except ValueError:
+            continue
+        found.append(
+            {
+                "n": int(m.group(1)),
+                "role": m.group(2),
+                "name": str(name),
+                "state": m.group(4).strip(),
+            }
+        )
+        if len(found) >= limit:
+            break
+    return found
+
+
 def short_command(text: str, actions: Any, more: Callable[[str], str]) -> Optional[Dict[str, Any]]:
     """A workspace tool typed as a short command (HUM-003, SPEC-030 WSP-020): `run <command>`,
     `read <path>`, `write <path>` then the text and a line with only `.`, `pass` and `done`.
@@ -420,6 +450,11 @@ class Desk:
                 return 400, 'the body needs an "action"'
             actions = turn["actions"]
             action = body["action"]
+            if isinstance(action, str) and "goto" in tool_names(actions):
+                typed = browser_command(action, tool_names(actions))  # BRW-021: a typed command
+                if typed is None:
+                    return 422, f"{action!r} is not a command: {legal_line(actions)}"
+                action = typed
             if isinstance(actions, list):
                 if action not in actions:
                     return 422, f"{shown(action)} is not a legal move"
@@ -485,6 +520,7 @@ class HumanAgent(Agent):
         self._show = show or _print
         self.world: Dict[str, Any] = {}
         self.final: Optional[Callable[[], Any]] = None
+        self.look: Optional[Callable[[], Any]] = None
         self.agent_id = ""
         self.greeted = False
 
@@ -492,12 +528,17 @@ class HumanAgent(Agent):
         return {**super().capabilities(), "human": True}
 
     def see_world(
-        self, description: Dict[str, Any], final: Optional[Callable[[], Any]] = None
+        self,
+        description: Dict[str, Any],
+        final: Optional[Callable[[], Any]] = None,
+        look: Optional[Callable[[], Any]] = None,
     ) -> None:
-        """The world's name and view, to draw the board, and a way to see this seat's own
-        position when the game is over (set by `prepare`)."""
+        """The world's name and view, to draw the board, a way to see this seat's own
+        position when the game is over, and, for a browser, a way to see its page now as a
+        screenshot (set by `prepare`)."""
         self.world = dict(description)
         self.final = final
+        self.look = look
 
     def close(self) -> None:
         """Show the final position once the game is over (terminal only)."""
@@ -531,6 +572,8 @@ class HumanAgent(Agent):
         move from two clicks (HUM-008)."""
         observation = request.get("observation")
         actions = request.get("actions")
+        if self.world.get("name") == "browser" and isinstance(observation, dict):
+            return self._browser_extra(observation)
         fen = observation.get("fen") if isinstance(observation, dict) else None
         if self.world.get("name") != "chess" or not isinstance(fen, str):
             return {}
@@ -544,6 +587,19 @@ class HumanAgent(Agent):
         except Exception:  # not a position this engine reads: buttons still work
             return {}
         return {"squares": {k: v for k, v in moves.items() if v in actions}}
+
+    def _browser_extra(self, observation: Dict[str, Any]) -> Dict[str, Any]:
+        """For the browser world (BRW-021): the page's elements to choose from and a
+        screenshot of the page now, shown only to this person."""
+        extra: Dict[str, Any] = {"elements": page_elements(observation.get("page"))}
+        if self.look is not None:
+            try:
+                shot = self.look()
+            except Exception:  # no screenshot: the elements and the text still work
+                shot = None
+            if isinstance(shot, str) and shot.startswith("iVBORw0KGgo"):  # a PNG, base64
+                extra["screenshot"] = "data:image/png;base64," + shot
+        return extra
 
     # ---- the terminal (HUM-006) ----
 

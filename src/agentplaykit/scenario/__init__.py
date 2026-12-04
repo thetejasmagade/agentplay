@@ -675,7 +675,15 @@ def prepare(scenario: Scenario, registry: Optional[Registry] = None) -> Prepared
         for aid, agent in agents.items():  # the world's name and view, to draw the board, and
             hook = getattr(_inner(agent), "see_world", None)  # its own final position (HUM-006)
             if callable(hook) and agent in humans:
-                hook(description, lambda aid=aid: world.observe(aid))
+                look = getattr(world, "human_view", None)  # a browser's page now (BRW-021)
+                if callable(look):
+                    hook(
+                        description,
+                        lambda aid=aid: world.observe(aid),
+                        lambda aid=aid, look=look: look(aid),
+                    )
+                else:
+                    hook(description, lambda aid=aid: world.observe(aid))
         if "max_seconds" not in scenario.limits:
             limits.max_seconds = None  # HUM-013: a person may take their time
     evaluators: List[Evaluator] = [build(e, "evaluator") for e in scenario.evaluators]

@@ -76,7 +76,7 @@ SNAPSHOT_JS = r"""
     if (el.disabled || el.getAttribute('aria-disabled') === 'true') out.push('disabled');
     if (el.getAttribute('aria-expanded')) out.push(el.getAttribute('aria-expanded') === 'true' ? 'expanded' : 'collapsed');
     return out.length ? ' ' + out.join(' ') : ''; };
-  const BLOCK = /^(block|flex|grid|table|list-item|table-row|flow-root)/;
+  const BLOCK = /^(block|flex|grid|table|list-item|table-row|flow-root)$/;
   const walk = (node) => {
     if (node.nodeType === 3) { const t = node.textContent.replace(/\s+/g, ' ');
       if (t.trim()) { const p = node.parentElement; if (p && p.getBoundingClientRect().bottom < 0) { above++; return; } cur += t; }
@@ -151,6 +151,7 @@ class State:
         self.refs = {}
         self.ctx = None
         self.box = None
+        self.nav_blocked = None
 
 
 S = State()
@@ -193,6 +194,12 @@ async def route(r, request):
              "why": why, "page": frame[:300]}
     S.requests.append(entry)
     event("blocked", host=host, method=request.method, url=url[:300], page=frame[:300], why=why)
+    try:
+        main_page = request.is_navigation_request() and request.frame.parent_frame is None
+    except Exception:
+        main_page = False
+    if main_page:
+        S.nav_blocked = (host, why)
     await r.abort("blockedbyclient")
 
 
@@ -692,6 +699,7 @@ async def main():
                     a = req.get("args") or {}
                     S.requests = []
                     S.box = None
+                    S.nav_blocked = None
                     before = page().url if S.pages else ""
                     ok, error = True, None
                     try:
@@ -705,6 +713,23 @@ async def main():
                         ok, error, result = False, str(exc), None
                     except Exception as exc:
                         ok, error, result = False, "%s failed: %s" % (tool, str(exc).splitlines()[0][:200]), None
+                    now = page().url if S.pages else ""
+                    if not S.nav_blocked and now.startswith(("http:", "https:")) and not allowed(host_of(now)):
+                        # a redirect the route never sees; the proxy refused it too (BRW-006)
+                        S.nav_blocked = (host_of(now), "not allowed")
+                        S.requests.append({"method": "GET", "url": now[:300], "host": host_of(now),
+                                           "allowed": False, "why": "not allowed", "page": before[:300]})
+                        event("blocked", host=host_of(now), method="GET", url=now[:300], page=before[:300], why="not allowed")
+                    if S.nav_blocked and S.pages and (now.startswith("chrome-error:") or not allowed(host_of(now))):
+                        host, why = S.nav_blocked  # the page was refused: stay where we were
+                        try:
+                            await page().go_back(timeout=MS)
+                            await settle(page())
+                        except Exception:
+                            pass
+                        ok, result = False, None
+                        error = ("blocked: %s is not an allowed site" % host if why == "not allowed"
+                                 else "blocked: %s is read-only; only GET requests are sent" % host)
                     reply = {"ok": True, "done": ok, "result": result, "error": error,
                              "url_before": before, "url_after": page().url[:300] if S.pages else "",
                              "box": S.box, "requests": S.requests[:60],
@@ -740,6 +765,8 @@ from urllib.parse import urlsplit
 
 ALLOW = json.loads(sys.argv[1])
 ANY = sys.argv[2] == "on"
+READ_ONLY = len(sys.argv) > 3 and sys.argv[3] == "read-only"
+SAFE = {"GET", "HEAD", "OPTIONS"}
 
 
 def allowed(host):
@@ -809,6 +836,10 @@ async def handle(reader, writer):
     if not allowed(host):
         log(host=host, method=method, allowed=False)
         await refuse(writer, "403 Forbidden", "not allowed")
+        return
+    if READ_ONLY and method != "CONNECT" and method not in SAFE:
+        log(host=host, method=method, allowed=False, why="read-only")
+        await refuse(writer, "403 Forbidden", "read-only")
         return
     log(host=host, method=method, allowed=True)
     try:

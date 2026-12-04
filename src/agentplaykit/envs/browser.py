@@ -941,6 +941,7 @@ class Browser(Workspace):
                 PROXY,
                 json.dumps(self.allow),
                 self.network,
+                "read-only" if self.read_only else "any-method",  # BRW-007, plain HTTP
             ],
             timeout=120,
         )
@@ -1168,6 +1169,20 @@ class Browser(Workspace):
             obs["your_findings"] = mine_found[-20:]
         return obs
 
+    def human_view(self, agent: str) -> Optional[str]:
+        """A screenshot of the member's page now, as base64 PNG, for a person in its seat
+        (BRW-021); never logged or kept, and None when the browser is not running."""
+        if not self.started or self.result is not None:
+            return None
+        try:
+            box = self._box(agent)
+            if box.driver is None:
+                return None
+            shot = self._call(box, {"op": "screenshot"}).get("screenshot")
+        except (KeyError, SandboxError):
+            return None
+        return shot if isinstance(shot, str) else None
+
     # ---------------- the members' tools (BRW-010, BRW-011) ----------------
     def check(self, agent: str, action: Any) -> Optional[str]:
         if not isinstance(action, dict) or action.get("tool") not in TOOLS:
@@ -1277,6 +1292,8 @@ class Browser(Workspace):
         args = {k: v for k, v in action.items() if k != "tool"}
         if tool in BROWSER_TOOLS:
             shoot = self.evidence["screenshots"] == "every" and self._room_for_shot()
+            if self.evidence["screenshots"] == "every" and not shoot:
+                self.shot_note = True  # BRW-016: the caps are reached
             r = self._call(box, {"op": "act", "tool": tool, "args": args, "screenshot": shoot})
             for key in ("url_before", "url_after", "box", "requests", "requests_total"):
                 if r.get(key) is not None:
@@ -1632,7 +1649,11 @@ class Browser(Workspace):
                         entry = json.loads(line)
                         if entry.get("allowed") is False:
                             refused.append(
-                                {"host": entry.get("host"), "method": entry.get("method")}
+                                {
+                                    "host": entry.get("host"),
+                                    "method": entry.get("method"),
+                                    **({"why": entry["why"]} if entry.get("why") else {}),
+                                }
                             )
         self._refused = refused[:200]
         for box in self.boxes.values():
