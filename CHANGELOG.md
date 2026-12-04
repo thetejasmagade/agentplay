@@ -6,6 +6,40 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-03
+
+"Small models and chess opponents": small local models play more games to the end, and chess has
+computer opponents of known strength.
+
+### Added
+- **Constrained output** (SPEC-025): `constrain: true` on `chat_api` and its presets (`ollama`,
+  `openai`, ...) asks the server for structured output, so the model can only reply with a
+  legal move. With `tool_calls: true` the legal moves go in the `act` tool. A server without
+  structured output stops the run with the new error code `provider.no_structured_output`.
+  Reports list a constrained model apart, as `<model>+constrained`.
+- **Lenient reading** of clear but imperfect replies, the same for every model: the move under
+  another key (`move`, `answer`, `choice`, `play`), in a list of one, or named once in prose. A
+  reply that names two legal moves is not read, and the error says so. `strict_replies: true`
+  turns lenient reading off.
+- **`agentplaykit model check --agent <agent>`:** short games of tic-tac-toe,
+  rock-paper-scissors and chess, played as configured, with `format_hints` and constrained; a
+  table of readable replies, legal first tries, lenient readings and forfeits; and a
+  recommended setting to paste into a scenario.
+- **`scripted/chess`** (SPEC-026): a chess opponent with three levels (1 to 3 half-moves ahead,
+  plus captures) that varies its moves with the seed. Each level beats the one below (1.00,
+  0.84 and 0.81 over 16 games).
+- **`examples/chess/ladder.yaml`:** an experiment that plays a model against all three levels.
+- `testkit/sloppy` is a built-in agent, and its new `ambiguous` mistake names two moves.
+- The Small models guide; the chess guide covers the opponents and the ladder.
+
+### Changed
+- The run log's `action` event records `read`: how the reply was read (additive;
+  `log_version` stays 1). The `behaviour` evaluator adds the `lenient_read` rate.
+- Replies such as `{"move": 4}` or "I take square 4", which earlier versions rejected, are now
+  read. Use `strict_replies: true` to compare with runs from before 0.15.
+- Chess analysis is about four times faster, with the same values: under a tenth of a second
+  per move at depth 2.
+
 ## [0.14.0] - 2026-12-03
 
 "Behaviour and strategy": how agents behave, and how well they play, move by move.

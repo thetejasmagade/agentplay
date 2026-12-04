@@ -1,0 +1,16 @@
+# One game of the chess ladder (ladder.yaml seats its entrants here).
+agentplay: 1
+name: chess-ladder-game
+seed: 1
+world:
+  use: chess
+  config:
+    max_moves: 40             # moves per side before the game stops
+    at_limit: material        # a stopped game goes to whoever has more material
+agents:                       # replaced by the ladder's entrants
+  - {id: white, use: scripted/random}
+  - {id: black, use: scripted/random}
+limits:
+  max_steps: 200              # up to 80 moves, plus room for rejected ones
+  max_illegal: 5
+  max_seconds: 3600

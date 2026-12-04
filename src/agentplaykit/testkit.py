@@ -424,6 +424,7 @@ MISTAKES = (
     "wrong_type",
     "empty",
     "repeat",
+    "ambiguous",
 )
 HINT_WORDS = ("legal", "example", "like", "valid", "must be", "send", "use ", "reply", "{")
 
@@ -432,11 +433,14 @@ class SloppyModel(Agent):
     """A test double that writes raw model text, sometimes with the mistakes small models make,
     and reads it with the same parser as real model agents (SCF-007, SCF-008).
 
-    Config: `mistakes` (a list from MISTAKES; default all), `rate` (default 0.5) and
-    `recover_after` (default 2: after that many mistakes in a row it sends a valid move).
+    Config: `mistakes` (a list from MISTAKES; default all), `rate` (default 0.5),
+    `recover_after` (default 2: after that many mistakes in a row it sends a valid move),
+    `constrain` (true: constrained output, so only the `repeat` mistake is left, REL-015) and
+    `strict_replies` (read replies without the lenient readings, REL-008).
     """
 
     kind = "sloppy"
+    constrains = True
 
     def __init__(self, config: Optional[Dict[str, Any]] = None) -> None:
         super().__init__(config)
@@ -444,6 +448,10 @@ class SloppyModel(Agent):
         unknown = [m for m in mistakes if m not in MISTAKES]
         if unknown:
             raise ValueError(f"unknown mistakes {unknown}; use some of {', '.join(MISTAKES)}")
+        self.constrain = bool(self.config.get("constrain", False))
+        self.strict = bool(self.config.get("strict_replies", False))
+        if self.constrain:  # constrained output cannot have format mistakes (REL-015)
+            mistakes = [m for m in mistakes if m == "repeat"]
         self.mistakes = mistakes
         self.rate = float(self.config.get("rate", 0.5))
         self.recover_after = int(self.config.get("recover_after", 2))
@@ -478,6 +486,11 @@ class SloppyModel(Agent):
             return json.dumps({"action": str(move)})
         if mistake == "empty":
             return json.dumps({"action": ""})
+        if mistake == "ambiguous":
+            others = [a for a in actions if a != move] if isinstance(actions, list) else []
+            if others:
+                return f"Either {move} or {self.rng.choice(others)} would work here."
+            return "I am not sure what to play here."
         if mistake == "repeat" and self.previous is not None:
             return json.dumps({"action": self.previous})
         return json.dumps({"action": move})
@@ -496,11 +509,22 @@ class SloppyModel(Agent):
         else:
             self.streak = 0
         self.last_mistake = mistake
-        reply = parse_text_reply(self.text(mistake, move, actions), actions)
+        reply = parse_text_reply(self.text(mistake, move, actions), actions, self.strict)
         self.previous = reply.get("action")
         reply["usage"] = {"input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0}
-        reply["meta"] = {"provider": "testkit", "model": "sloppy", "mode": "text"}
+        reply["meta"] = {
+            **(reply.get("meta") or {}),
+            "provider": "testkit",
+            "model": "sloppy",
+            "mode": "text",
+        }
         return reply
+
+    def capabilities(self) -> Dict[str, bool]:
+        caps = super().capabilities()
+        if self.constrain:
+            caps["constrained"] = True
+        return caps
 
 
 @dataclass

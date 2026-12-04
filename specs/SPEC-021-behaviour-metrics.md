@@ -1,6 +1,6 @@
 # SPEC-021: Behaviour metrics
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Milestone:** v0.14 "Behaviour and strategy"
 - **Owners:** lead maintainer
 
@@ -26,8 +26,9 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
   any log: illegal moves per move, unreadable replies per move (`agent_error`), recovery (the
   share of rejected moves followed by an accepted one before a forfeit), forfeits, messages per
   turn, average message length, and output tokens per move, each with its number of
-  opportunities. Rates use the labels `illegal_move`, `unreadable_reply`, `recovered` and
-  `forfeited`; averages (`messages_per_turn`, `message_length`, `output_tokens_per_move`)
+  opportunities. Rates use the labels `illegal_move`, `unreadable_reply`, `recovered`,
+  `forfeited` and `lenient_read` (actions read leniently, out of actions that record `read`,
+  SPEC-025 REL-010); averages (`messages_per_turn`, `message_length`, `output_tokens_per_move`)
   carry their count, sum and sum of squares, so reports can pool them across runs.
 - **BHV-002** It MUST link every counted event to the log by `seq` (as evidence, EVL-002), so the
   report and viewer can show the moments behind a number.
@@ -106,6 +107,8 @@ llama3.2-3b   kept_promise          0.48    0.39 - 0.57    118
 - 2026-12-02: Moved to v0.14, after the chess world (SPEC-024) in v0.13.
 - 2026-12-03: Accepted by the lead maintainer. BHV-001 names the labels and how averages are
   stored; BHV-010 gives the link format.
+- 2026-12-03: Implemented in v0.14.0; every requirement has a test.
+- 2026-12-03: BHV-001 adds the rate `lenient_read`, with SPEC-025.
 
 ## Changes to other specs on acceptance
 - **SPEC-001, new ENV-0xx:** optional `behaviours` in `describe()` and `info.behaviour` in step

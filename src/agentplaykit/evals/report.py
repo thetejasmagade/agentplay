@@ -127,7 +127,8 @@ def _rating_intervals(games: List[Game]) -> Dict[str, Tuple[float, float]]:
 
 def competitor_key(agent: Dict[str, Any]) -> str:
     """`name`, else `use` (or `kind` for older logs) plus `:model` when known, plus `+wrapper`
-    for each wrapper (RPT-002, SPEC-016 WRP-011)."""
+    for each wrapper (RPT-002, SPEC-016 WRP-011), plus `+constrained` for an agent with
+    `constrain: true` (SPEC-025 REL-004)."""
     name = agent.get("name")
     if isinstance(name, str) and name:
         return name
@@ -135,7 +136,11 @@ def competitor_key(agent: Dict[str, Any]) -> str:
     model = agent.get("model")
     key = f"{base}:{model}" if isinstance(model, str) and model else str(base)
     wraps = [w.get("name") for w in agent.get("wrap") or [] if isinstance(w, dict)]
-    return key + "".join(f"+{w}" for w in wraps if isinstance(w, str) and w)
+    key += "".join(f"+{w}" for w in wraps if isinstance(w, str) and w)
+    capabilities = agent.get("capabilities")
+    if isinstance(capabilities, dict) and capabilities.get("constrained") is True:
+        key += "+constrained"
+    return key
 
 
 def _read(path: Path) -> Tuple[Optional[List[Dict[str, Any]]], str]:

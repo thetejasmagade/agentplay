@@ -1,6 +1,6 @@
 # SPEC-022: Strategy analysis
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Milestone:** v0.14 "Behaviour and strategy"
 - **Owners:** lead maintainer
 
@@ -151,6 +151,7 @@ llama3.2-3b                                        0.39       2.65          0.15
   fields under `analysis` and in the log; STR-012 uses the guess example, because the treasure
   hunt's observation does not say where the treasure is, so no analyst can judge a move from
   it.
+- 2026-12-03: Implemented in v0.14.0; every requirement has a test.
 
 ## Changes to other specs on acceptance
 - **SPEC-001, new ENV-0xx:** the optional `analyst`, `blunder_threshold` and best responses.

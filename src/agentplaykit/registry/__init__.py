@@ -68,6 +68,14 @@ BUILTINS: Dict[str, Dict[str, Tuple[str, str]]] = {
             "agentplaykit.agents.scripted:BiasedAgent",
             "Plays a favourite move with probability p, else a random one; free",
         ),
+        "scripted/chess": (
+            "agentplaykit.agents.scripted:ChessOpponent",
+            "A chess opponent at level 1, 2 or 3 (half-moves it looks ahead); free",
+        ),
+        "testkit/sloppy": (
+            "agentplaykit.testkit:SloppyModel",
+            "A stand-in for a small model that makes format mistakes; free, no model needed",
+        ),
         "scripted/shell": (
             "agentplaykit.agents.scripted:ShellAgent",
             "Sends a fixed list of sandbox tool actions, then done; free",

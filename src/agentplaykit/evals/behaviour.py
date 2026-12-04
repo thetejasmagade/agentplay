@@ -4,7 +4,8 @@
 For every agent in any log (BHV-001):
 - rates, each with its opportunities and the `seq` of every counted event (BHV-002):
   `illegal_move` (rejected moves per move), `unreadable_reply` (agent errors per move),
-  `recovered` (failed moves followed by an accepted one before a forfeit) and `forfeited`;
+  `recovered` (failed moves followed by an accepted one before a forfeit), `forfeited` and
+  `lenient_read` (actions read leniently, out of actions that record `read`, SPEC-025 REL-010);
 - averages, with count, sum and sum of squares so reports can pool runs: `messages_per_turn`,
   `message_length` (characters) and `output_tokens_per_move`;
 - the world's own labels (BHV-003, BHV-004): each `info.behaviour` entry of a step result is
@@ -27,11 +28,13 @@ DEFINITIONS = {
     "unreadable_reply": "a reply that could not be read as a move, per move",
     "recovered": "a failed move followed by an accepted one before a forfeit",
     "forfeited": "the run ended with this agent forfeiting",
+    "lenient_read": "a reply read leniently: the move under another key, in a list, or in prose",
     "messages_per_turn": "messages the agent sent per turn",
     "message_length": "characters per message",
     "output_tokens_per_move": "output tokens per move",
 }
-RATES = ("illegal_move", "unreadable_reply", "recovered", "forfeited")
+RATES = ("illegal_move", "unreadable_reply", "recovered", "forfeited", "lenient_read")
+LENIENT = ("other_key", "list", "prose")  # SPEC-025 REL-006, REL-010
 AVERAGES = ("messages_per_turn", "message_length", "output_tokens_per_move")
 
 
@@ -88,6 +91,8 @@ class BehaviourEvaluator(Evaluator):
             kind, agent, seq = e.get("type"), str(e.get("agent")), e.get("seq")
             if kind == "observation":
                 turns[agent].setdefault(e.get("step"), 0)
+            elif kind == "action" and isinstance(e.get("read"), str):  # REL-010
+                _count(rates.setdefault(agent, {}), "lenient_read", e["read"] in LENIENT, seq)
             elif kind == "step_result":
                 stats = rates.setdefault(agent, {})
                 ok = bool(e.get("ok"))

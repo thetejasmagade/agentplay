@@ -25,6 +25,9 @@ from agentplaykit.core.log import LOG_VERSION, PathLike, RunLogWriter, redact, u
 from agentplaykit.core.plain import PlainDataError, copy_plain, ensure_plain
 from agentplaykit.core.wrapper import WrappedAgent, seen_changes
 
+# How the reply parser found an action (LOG-027); the same names as agents.prompting.READINGS
+READINGS = ("json", "tool", "text", "bare", "other_key", "list", "prose")
+
 
 @dataclass
 class Limits:
@@ -410,6 +413,9 @@ class _Episode:
                     "action": reply["action"],
                     "reasoning": reply.get("reasoning"),
                 }
+                read = (reply.get("meta") or {}).get("read")
+                if read in READINGS:
+                    action_event["read"] = read  # LOG-027, SPEC-025 REL-009
                 changed_by = getattr(self.agents[aid], "changed_by", None)
                 if isinstance(changed_by, str):
                     action_event["changed_by"] = changed_by  # WRP-010

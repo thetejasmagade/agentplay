@@ -295,6 +295,10 @@
         "changed_by": {
           "type": "string",
           "description": "the wrapper that changed the action (LOG-025)"
+        },
+        "read": {
+          "enum": ["json", "tool", "text", "bare", "other_key", "list", "prose"],
+          "description": "how the reply parser found the action (LOG-027)"
         }
       },
       "required": [

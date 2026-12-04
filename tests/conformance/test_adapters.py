@@ -270,6 +270,7 @@ def test_ADP_005_018_anthropic_tool_use() -> None:
         "model": "claude-test-model",
         "mode": "tool",
         "retries": [],
+        "read": "tool",
     }
 
 

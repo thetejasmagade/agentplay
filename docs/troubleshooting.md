@@ -92,6 +92,12 @@ Default fix: add credits or wait for the quota to reset, or use another model.
 
 Default fix: check the agent's config (model id and options) against the service's documentation.
 
+### provider.no_structured_output {#provider.no_structured_output}
+
+**The model service cannot limit replies to the legal moves.** The agent has `constrain: true`, but the server rejected the structured output request (`response_format` with a JSON Schema). Older servers, and some models behind a gateway, do not support it; for Ollama, you need version 0.5 or later.
+
+Default fix: remove "constrain: true" from the agent's config, or update the server to a version that supports structured output.
+
 ### provider.unavailable {#provider.unavailable}
 
 **The model service had an error on its side.** The service had an error (5xx) or is overloaded. AgentPlay retries; if it still fails, run it again later.

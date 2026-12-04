@@ -172,12 +172,15 @@ class Position:
         return self.attacked(self.king(self.turn), other(self.turn))
 
     # ---- moves ----
-    def _pseudo(self) -> List[Move]:
-        """Moves that follow the pieces' patterns, before checking the king is safe."""
+    def _pseudo(self, noisy_only: bool = False) -> List[Move]:
+        """Moves that follow the pieces' patterns, before checking the king is safe.
+
+        `noisy_only`: only captures of a piece and promotions, in the same order."""
         moves: List[Move] = []
         side = self.turn
+        white = side == "w"
         for s, p in enumerate(self.board):
-            if p is None or colour(p) != side:
+            if p is None or p.isupper() != white:
                 continue
             f, r = s % 8, s // 8
             kind = p.upper()
@@ -187,6 +190,8 @@ class Position:
                 if self.board[one] is None:
                     if one // 8 == last:
                         moves += [(s, one, x) for x in PROMOTIONS]
+                    elif noisy_only:
+                        pass
                     else:
                         moves.append((s, one, None))
                         if r == start and self.board[one + step] is None:
@@ -196,7 +201,9 @@ class Position:
                         continue
                     t = one + df
                     target = self.board[t]
-                    if (target is not None and colour(target) != side) or t == self.ep:
+                    if (target is not None and target.isupper() != white) or (
+                        t == self.ep and not noisy_only
+                    ):
                         if t // 8 == last:
                             moves += [(s, t, x) for x in PROMOTIONS]
                         else:
@@ -204,18 +211,25 @@ class Position:
             elif kind in "NK":
                 for df, dr in KNIGHT if kind == "N" else KING:
                     ff, rr = f + df, r + dr
-                    if 0 <= ff < 8 and 0 <= rr < 8 and colour(self.board[rr * 8 + ff]) != side:
-                        moves.append((s, rr * 8 + ff, None))
+                    if 0 <= ff < 8 and 0 <= rr < 8:
+                        target = self.board[rr * 8 + ff]
+                        if target is None:
+                            if not noisy_only:
+                                moves.append((s, rr * 8 + ff, None))
+                        elif target.isupper() != white:
+                            moves.append((s, rr * 8 + ff, None))
             else:
                 lines = {"B": DIAGONAL, "R": STRAIGHT, "Q": DIAGONAL + STRAIGHT}[kind]
                 for df, dr in lines:
                     ff, rr = f + df, r + dr
                     while 0 <= ff < 8 and 0 <= rr < 8:
                         t = rr * 8 + ff
-                        if self.board[t] is None:
-                            moves.append((s, t, None))
+                        target = self.board[t]
+                        if target is None:
+                            if not noisy_only:
+                                moves.append((s, t, None))
                         else:
-                            if colour(self.board[t]) != side:
+                            if target.isupper() != white:
                                 moves.append((s, t, None))
                             break
                         ff, rr = ff + df, rr + dr
@@ -287,8 +301,7 @@ class Position:
         """The legal captures and promotions, in the order `legal()` lists them."""
         if self._legal is not None:
             return [m for m in self._legal if self.board[m[1]] is not None or m[2]]
-        pseudo = (m for m in self._pseudo() if self.board[m[1]] is not None or m[2])
-        return [m for m in pseudo if self._safe(m)]
+        return [m for m in self._pseudo(noisy_only=True) if self._safe(m)]
 
     def any_legal(self) -> bool:
         if self._legal is not None:
@@ -415,10 +428,25 @@ def _bonus(board: List[Optional[str]], side: str) -> float:
 
 
 def evaluate(pos: Position) -> float:
-    """The position for the side to move: material plus small bonuses, in pawns."""
+    """The position for the side to move: material plus small bonuses, in pawns.
+
+    One pass over the board; the same sums, in the same order, as `material` and `_bonus`."""
+    material = {"w": 0, "b": 0}
+    bonus = {"w": 0.0, "b": 0.0}
+    for i, piece in enumerate(pos.board):
+        if piece is None:
+            continue
+        side = "w" if piece.isupper() else "b"
+        kind = piece.upper()
+        material[side] += VALUE[kind]
+        if kind == "K":
+            continue
+        bonus[side] += 0.05 if i in CENTRE else 0.02 if i in NEAR_CENTRE else 0.0
+        if kind == "P":
+            rank = i // 8 if side == "w" else 7 - i // 8
+            bonus[side] += 0.02 * max(0, rank - 1)
     me, them = pos.turn, other(pos.turn)
-    material = pos.material(me) - pos.material(them)
-    return material + _bonus(pos.board, me) - _bonus(pos.board, them)
+    return material[me] - material[them] + min(bonus[me], BONUS_CAP) - min(bonus[them], BONUS_CAP)
 
 
 def _ordered(pos: Position, moves: List[Move]) -> List[Move]:
@@ -464,6 +492,36 @@ def search(pos: Position, depth: int, alpha: float, beta: float, ply: int) -> fl
         if alpha >= beta:
             break
     return best
+
+
+def near_best(fen: str, depth: int, margin: float) -> Dict[str, float]:
+    """The legal moves (in SAN) whose value at `depth` is within `margin` of the best, with
+    their values rounded as the analyst rounds them (SPEC-026 OPP-002).
+
+    The same values as `ChessAnalyst`, found faster: moves are tried best first (by a one
+    half-move search), and a move that cannot come within `margin` of the best so far is cut
+    off early instead of valued exactly. A cut-off move is at least `margin + 0.1` worse than
+    the best, so after rounding it would not be within `margin` either.
+    """
+    pos = Position(fen)
+    moves = pos.legal()
+    if depth > 1:
+        quick = {m: -search(pos.play(m), 0, -INFINITY, INFINITY, 1) for m in moves}
+        moves = sorted(moves, key=lambda m: -quick[m])
+    best = -INFINITY
+    exact: Dict[Move, float] = {}
+    for m in moves:
+        floor = best - margin - 0.1 if best > -INFINITY else -INFINITY
+        value = -search(pos.play(m), depth - 1, -INFINITY, -floor, 1)
+        if value > floor:
+            exact[m] = value
+            best = max(best, value)
+    top = round(best + 0.0, 1)
+    return {
+        pos.san(m): round(v + 0.0, 1) or 0.0
+        for m, v in exact.items()
+        if round(v + 0.0, 1) >= top - margin - 1e-9
+    }
 
 
 def to_cell(sq: int) -> int:

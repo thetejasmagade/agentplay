@@ -126,10 +126,13 @@ def model(mistakes: List[str], rate: float = 1.0, recover_after: int = 99) -> Sl
 def test_SCF_007_uses_the_shared_model_parser() -> None:
     reply = model(["fenced"]).act(dict(REQUEST))  # text around fenced JSON still parses
     assert reply["action"] in (1, 2, 3) and reply["meta"]["model"] == "sloppy"
+    # since v0.15 the parser reads prose and other keys, as it would a real model's (REL-006)
+    assert model(["prose"]).act(dict(REQUEST))["meta"]["read"] == "prose"
+    assert model(["wrong_key"]).act(dict(REQUEST))["meta"]["read"] == "other_key"
+    with pytest.raises(AgentError, match="names both"):
+        model(["ambiguous"]).act(dict(REQUEST))
     with pytest.raises(AgentError, match="could not find a JSON reply"):
-        model(["prose"]).act(dict(REQUEST))
-    with pytest.raises(AgentError):
-        model(["wrong_key"]).act(dict(REQUEST))
+        SloppyModel({"mistakes": ["prose"], "rate": 1.0, "strict_replies": True}).act(dict(REQUEST))
 
 
 def test_SCF_008_each_mistake() -> None:

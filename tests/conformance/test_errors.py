@@ -392,7 +392,7 @@ def test_ERR_009_terminal_lines(
 def test_ERR_010_LOG_026_codes_in_events(tmp_path: Path) -> None:
     """Covers ERR-010, LOG-026."""
     log = tmp_path / "e.jsonl"
-    run_episode(TicTacToe(), {"x": sloppy("prose"), "o": RandomAgent()}, seed=1, log_path=log)
+    run_episode(TicTacToe(), {"x": sloppy("ambiguous"), "o": RandomAgent()}, seed=1, log_path=log)
     agent_errors = [e for e in events(log) if e["type"] == "agent_error"]
     assert agent_errors and all(e["code"] == "agent.format" and e["fix"] for e in agent_errors)
     log2 = tmp_path / "w.jsonl"

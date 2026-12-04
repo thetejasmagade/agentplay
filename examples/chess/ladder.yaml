@@ -1,0 +1,18 @@
+# The chess ladder: one model against scripted/chess levels 1 to 3, as each colour.
+# The levels also play each other, so the ratings place the model between them.
+# First: ollama pull qwen2.5:7b (or use any other model as my-model)
+#   agentplaykit experiment plan examples/chess/ladder.yaml
+#   agentplaykit experiment run examples/chess/ladder.yaml --workers 4
+#   agentplaykit report runs/chess-ladder
+# The head-to-head table shows my-model's score against each level.
+agentplay: 1
+experiment: chess-ladder
+description: A model against scripted chess opponents of three strengths.
+scenarios: [ladder-game.yaml]
+entrants:
+  - {name: my-model, use: ollama, config: {model: "qwen2.5:7b", constrain: true}}
+  - {name: level-1, use: scripted/chess, config: {level: 1}}
+  - {name: level-2, use: scripted/chess, config: {level: 2}}
+  - {name: level-3, use: scripted/chess, config: {level: 3}}
+seating: all
+seeds: 4

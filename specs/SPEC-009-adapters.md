@@ -25,7 +25,7 @@ AgentPlay is **model-neutral**: any AI agent can play, hosted or local, from any
   - the provider presets of ADP-020, built on `chat_api`.
   - `command`: runs any local program, in any language, speaking JSON over stdin and stdout: one Request line in, one Reply line out. Wraps local CLIs and models, or custom agents.
   - `http`: POSTs the Request as JSON to any URL and reads the Reply, for agents served by other processes or machines.
-  - `scripted/random`, `scripted/minimax` and `scripted/biased` (plays a `favourite` move with probability `p`, else a random legal move): deterministic from the seed, free (ADP-013).
+  - `scripted/random`, `scripted/minimax`, `scripted/biased` (plays a `favourite` move with probability `p`, else a random legal move) and `scripted/chess` (a chess opponent at `level` 1 to 3, SPEC-026): deterministic from the seed, free (ADP-013).
 - **ADP-005** The framework MUST ship these SDK-based adapters as optional extras, each one equal to any third-party adapter: `anthropic` (`agentplaykit[anthropic]`) `mcp` (`agentplaykit[mcp]`) and `transformers` (`agentplaykit[hf]`, SPEC-015). Further vendors whose API is not OpenAI-compatible (for example Bedrock) SHOULD be added as separate plugins through the `agentplaykit.agents` entry point (REG-002); OpenAI-compatible services MAY instead be added as presets (ADP-020).
 - **ADP-006** A user MUST be able to write their own agent as a Python class or function (SPEC-002, AGT-011) and use it with no framework changes.
 
@@ -64,6 +64,11 @@ AgentPlay is **model-neutral**: any AI agent can play, hosted or local, from any
   resolve to any built-in. A scenario or judge that uses `openai_compat` (and has no local or
   installed agent by that name) MUST fail validation with an error saying it was renamed, and the
   fix `use: chat_api`.
+- **ADP-026** Every model adapter MUST read replies with the shared parser, including its lenient
+  readings (`other_key`, `list` and `prose`), unless the agent's config sets
+  `strict_replies: true` (SPEC-025 REL-006 to REL-009).
+- **ADP-027** `chat_api` and its presets MUST accept `constrain: true`, which asks the server for
+  structured output limited to the legal actions (SPEC-025 REL-001 to REL-005).
 - **ADP-012** Retries MUST use exponential backoff with jitter and honor `Retry-After`; each attempt MUST be reported (AGT-010). Local connection failures (server not running) MUST give an error with the fix (for example "is the server at http://localhost:11434 running?").
 - **ADP-013** Scripted bots MUST be deterministic from the seed and cost nothing.
 
@@ -115,3 +120,4 @@ agents:
 - 2026-12-01: Added the `huggingface` preset (ADP-020) and the `transformers` adapter (ADP-005), with SPEC-015.
 - 2026-12-01: Renamed the generic adapter `openai_compat` to `chat_api` (ADP-004, ADP-025), because the old name read like OpenAI's own service. The old name is removed, not kept as an alias, and gives an error that names the new one. Breaking; ships in v0.7.0.
 - 2026-12-02: Added `scripted/biased` (ADP-004), for the benchmark suite of SPEC-020.
+- 2026-12-03: Added ADP-026 (lenient reading) and ADP-027 (`constrain`), and `scripted/chess` (ADP-004), with SPEC-025 and SPEC-026.
