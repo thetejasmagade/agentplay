@@ -108,7 +108,8 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
 ### Examples and docs
 - **NCW-018** `examples/no-code/` MUST include: the Prisoner's Dilemma over 10 rounds, a quiz of
   at least 20 questions from a CSV file, and a negotiation conversation with private briefs and
-  a `final` choice; each MUST run with scripted agents and no key.
+  a `final` choice; each MUST run with scripted agents and no key (`scripted/lines` types the
+  answers and messages).
 - **NCW-019** A "Worlds without code" guide MUST show each kind from an empty file to a run,
   list every field with its default, explain what each player sees, and say when to move on to
   a Python world (SPEC-017).
@@ -208,10 +209,12 @@ agentplaykit play pricing/scenario.yaml --human a
 ## 7. Change log
 - 2026-12-04: Initial draft.
 - 2026-12-04: Accepted by the lead maintainer.
+- 2026-12-04: NCW-018 names `scripted/lines`, a scripted agent that types text moves (ADP-004).
 
 ## Changes to other specs on acceptance
 - **SPEC-005:** `world.use` may name a world file (NCW-002).
 - **SPEC-006, REG-010/011:** world files as local names and file references.
 - **SPEC-007, CLI-009:** `agentplaykit test` takes a world file (NCW-015).
 - **SPEC-018, SCF-001:** `new world --kind` (NCW-014).
+- **SPEC-009, ADP-004:** `scripted/lines`, for text moves without a key (NCW-018).
 - **SPEC-003:** `run_start.world` gains `kind` and file hashes for world files (NCW-005).
