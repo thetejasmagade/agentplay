@@ -1,6 +1,6 @@
 # SPEC-028: OpenSpiel games
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Milestone:** v0.17 "Game library"
 - **Owners:** lead maintainer
 
@@ -74,7 +74,7 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
   string, both MUST be shown as `<action id>: <string>`. A move MUST be read with the same
   lenient reading as other worlds (SPEC-025 REL-006).
 - **OSP-012** The world MUST declare a text view in `describe()` (`view: {type: "text",
-  field: "view"}`) when the observation has a `view` string, so the viewer and the human
+  key: "view"}`) when the observation has a `view` string, so the viewer and the human
   agent show it as preformatted text, not as JSON.
 
 ### Results
@@ -160,6 +160,7 @@ agentplaykit play examples/openspiel/liars-dice.yaml --human bob
 
 ## 7. Change log
 - 2026-12-04: Initial draft.
+- 2026-12-04: Accepted by the lead maintainer; the text view names its field with `key`, as the grid view does.
 
 ## Changes to other specs on acceptance
 - **SPEC-006, REG-008:** the built-in world `openspiel`, and `openspiel/<game>` names.

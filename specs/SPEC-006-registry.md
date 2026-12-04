@@ -18,7 +18,7 @@ Let worlds, agents and evaluators be found by name, from this repo, from the use
 - **REG-005** Discovery MUST be lazy: listing names (`env list`) reads entry-point metadata without importing plugin modules; the module is imported only when the plugin is first used.
 - **REG-006** The first load of a non-built-in plugin SHOULD print a trust notice naming the package (SEC-004).
 - **REG-007** `list(kind)` MUST return names, source level and short description, sorted by name.
-- **REG-008** Built-ins MUST include worlds `tic-tac-toe`, `blank` and `chess` (SPEC-024), and agents `scripted/random` and `scripted/minimax` (M1 and M2).
+- **REG-008** Built-ins MUST include worlds `tic-tac-toe`, `blank`, `chess` (SPEC-024) and `openspiel` (SPEC-028, with `openspiel/<game>` names for every OpenSpiel game), and agents `scripted/random` and `scripted/minimax` (M1 and M2).
 - **REG-009** Registration MUST NOT require editing framework files.
 - **REG-010** Local names MUST come from two places: classes registered with `@register` in the running process, and a project file `agentplaykit.yaml`, found by searching from the scenario's directory upward (stopping at a directory containing `.git`). The file maps names to targets per kind, for example `envs: {maze: "worlds/maze.py:Maze"}`; a target is `path.py:Attr` (relative to the file) or `module:Attr`. Reading this file MUST NOT import code.
 - **REG-011** A reference that is a path to a `.py` file MAY omit `:Attr` when the file defines exactly one public subclass of the matching base class (`Environment`, `Agent`, `Evaluator`).
@@ -46,3 +46,4 @@ Let worlds, agents and evaluators be found by name, from this repo, from the use
 - 2026-12-01: Added REG-012 (wrappers as a registry kind), with SPEC-016.
 - 2026-12-02: REG-008 adds the `chess` world, with SPEC-024.
 - 2026-12-03: Added REG-013 (the analysts group), with SPEC-022.
+- 2026-12-04: REG-008 adds the `openspiel` world and `openspiel/<game>` names, with SPEC-028.
