@@ -742,18 +742,19 @@ class Workspace(Sandbox):
         r = self._rt(args, timeout=120)
         if r.returncode != 0:
             raise SandboxError(f"could not start the workspace: {self._err(r)}")
-        box.cid = r.stdout.decode().strip()
+        cid = r.stdout.decode().strip()
+        box.cid = cid
         self.boxes[key] = box
         files = self._folder("files")
         if files is not None:
-            r = self._exec(box.cid, ["tar", "-C", WORK, "-xf", "-"], input=_tar_folder(files))
+            r = self._exec(cid, ["tar", "-C", WORK, "-xf", "-"], input=_tar_folder(files))
             if r.returncode != 0:
                 raise SandboxError(f"could not copy the task files: {self._err(r)}")
         for i, command in enumerate(self.setup, start=1):  # WSP-005: as root
             s = float(self.timeouts["setup_s"])
             began = time.monotonic()
             r = self._exec(
-                box.cid,
+                cid,
                 ["timeout", "-s", "KILL", str(max(1, int(s))), "sh", "-c", command],
                 user=ROOT_USER,
                 timeout=s + 30,
@@ -778,7 +779,7 @@ class Workspace(Sandbox):
                     f"the setup commands{hint}"
                 )
         if self.setup:  # the members get /work, whatever setup left there
-            self._exec(box.cid, ["chown", "-R", "1000:1000", WORK], user=ROOT_USER, timeout=120)
+            self._exec(cid, ["chown", "-R", "1000:1000", WORK], user=ROOT_USER, timeout=120)
         if self.network == "setup":
             self._cut_network(box)
         for svc in self.services:
