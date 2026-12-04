@@ -74,6 +74,17 @@ def play(w: Any, seed: int, pick: Any = 0) -> List[Any]:
     return moves
 
 
+def featured_here() -> List[str]:
+    """The featured games in the installed OpenSpiel: its Windows package has no hanabi."""
+    from agentplaykit.envs.openspiel import FEATURED, game_names
+
+    need_openspiel()
+    names = set(game_names())
+    missing = set(FEATURED) - names
+    assert missing <= {"hanabi"}, missing
+    return [g for g in FEATURED if g in names]
+
+
 # ---- using a game (OSP-001..004) ----
 
 
@@ -123,6 +134,17 @@ def test_OSP_003_unknown_game_and_bad_params() -> None:
     assert "OpenSpiel rejected the params" in problems(bad)[0].what
     nested = KUHN.replace("kuhn_poker}", "misere, config: {params: {game: tic_tac_toe}}}")
     assert problems(nested) == []  # a game parameter given by name
+
+
+def test_OSP_003_featured_game_missing_from_this_build(monkeypatch: pytest.MonkeyPatch) -> None:
+    from agentplaykit.envs import openspiel
+
+    need_openspiel()
+    names = [n for n in openspiel.game_names() if n != "hanabi"]
+    monkeypatch.setattr(openspiel, "game_names", lambda: names)
+    found = problems(KUHN.replace("kuhn_poker", "hanabi"))
+    assert "is not in this build of OpenSpiel" in found[0].what
+    assert "Linux or macOS" in found[0].fix
 
 
 def test_OSP_004_games_that_cannot_be_played() -> None:
@@ -209,7 +231,7 @@ def test_OSP_009_featured_games() -> None:
         "hanabi",
         "matrix_pd",
     }
-    for name in FEATURED:
+    for name in featured_here():
         w = world(name)
         w.reset(1)
         assert len(w.describe()["rules"]) > 200 and "no written rules" not in w.rules
@@ -234,7 +256,8 @@ def test_OSP_009_featured_games() -> None:
     pd = world("matrix_pd", ["a", "b"])
     pd.reset(0)
     assert pd.observe("a")["payoffs"]["Cooperate/Defect"] == [0.0, 10.0]
-    assert world("hanabi").describe()["chat"] is False  # hints only through Reveal moves
+    if "hanabi" in featured_here():  # OpenSpiel's Windows package leaves it out
+        assert world("hanabi").describe()["chat"] is False  # hints only through Reveal moves
 
 
 def test_OSP_010_generated_rules() -> None:
@@ -361,7 +384,7 @@ def test_OSP_017_conformance_kit_on_every_game() -> None:
     from agentplaykit.testkit import check_world
 
     games = _playable()
-    assert set(FEATURED) <= set(games) and len(games) > 100
+    assert set(FEATURED) - set(games) <= {"hanabi"} and len(games) > 100  # see featured_here
     failed = {}
     for name in games:
         bad = [str(c) for c in check_world(game_class(name), seeds=2) if not c.ok]
