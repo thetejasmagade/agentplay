@@ -6,6 +6,32 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-04
+
+"Play it yourself": take a seat in any world and play against a model, a scripted opponent or
+another agent. Version 0.15.0 was never published to PyPI; this release includes its changes.
+
+### Added
+- **The `human` agent** (SPEC-027): `use: human` seats a person, listed in reports as
+  `human:<name>` (default `human:you`). The person sees exactly what a model sees in that seat:
+  the rules, the observation, the legal moves, messages to them and why a move was rejected.
+- **`agentplaykit play --human [ID]`** replaces agent `ID` (default: the first) with you. With no
+  scenario, it plays tic-tac-toe as `o` against `scripted/minimax`. In the terminal the board is
+  drawn as text (tic-tac-toe cells numbered, chess in letters with your side at the bottom); a
+  move that is not legal is refused before it reaches the world. Commands: `?`, `rules`,
+  `> text`, `>@id text` and `resign`.
+- **Play in the browser** with `--live`: click a cell, or a piece and its square (with a choice
+  of piece when a pawn promotes), or a move button; send a message; resign. The live server sends
+  the page nothing hidden from you until the game is over, then the whole replay.
+- A resignation ends the game as a forfeit with the reason `resigned`.
+- `examples/chess/vs-level-1.yaml`: you as white against `scripted/chess` level 1.
+- New error codes `human.no_terminal` and `human.not_here`; experiments, benchmark runs,
+  tournaments and `model check` refuse a human player.
+- A "Play it yourself" guide.
+
+### Changed
+- A scenario with a human player has no time limit unless it sets `limits.max_seconds`.
+
 ## [0.15.0] - 2026-12-03
 
 "Small models and chess opponents": small local models play more games to the end, and chess has

@@ -5,6 +5,7 @@
 | `agentplaykit play [scenario]` | Run a scenario; with no argument, a built-in demo |
 | `agentplaykit play s.yaml --runs 20` | Run 20 seeds and print a summary |
 | `agentplaykit play s.yaml --live` | Run it and watch live in your browser |
+| `agentplaykit play s.yaml --human [ID]` | Play agent `ID` (default: the first) yourself, in the terminal, or in the browser with `--live`; with no scenario, tic-tac-toe against a perfect player. See [Play it yourself](play-yourself.md) |
 | `agentplaykit view run.jsonl` | Write and open a replay page (a `-summary.json` gives the summary page) |
 | `agentplaykit view --live run.jsonl` | Follow a run another process is writing |
 | `agentplaykit play arena.yaml` | Play a tournament (a scenario with `tournament:`), then write the report |
@@ -24,7 +25,7 @@
 | `agentplaykit doctor` | Check the installation (never prints key values) |
 
 `play` options: `--seed N`, `--out PATH` (a directory with `--runs`), `--max-steps N`,
-`--max-cost USD`, `--runs N`, `--live`, `--no-open`. `report` options: `--out DIR`, `--no-open`,
+`--max-cost USD`, `--runs N`, `--live`, `--human [ID]`, `--no-open`. `report` options: `--out DIR`, `--no-open`,
 `--no-pages`. Add `--debug` before the command to see tracebacks.
 
 ## Exit codes

@@ -171,6 +171,14 @@ Settings:
 Its reasoning in the log reads, for example, `value 1.0, best 1.0 (level 2)`. It sends no
 messages, and reports list it by level: `scripted/chess:level-2`.
 
+To play it yourself, in the terminal or by clicking on the board in the browser:
+
+```bash
+agentplaykit play examples/chess/vs-level-1.yaml --human white --live
+```
+
+See [Play it yourself](play-yourself.md).
+
 ## The ladder
 
 `examples/chess/ladder.yaml` is an [experiment](experiments.md) that plays a model against all
