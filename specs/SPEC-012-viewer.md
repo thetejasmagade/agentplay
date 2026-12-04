@@ -63,7 +63,7 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
 - **VWR-021** While live, the page MUST follow the latest step and show which agent it is waiting for (a `turn_start` with no action yet, for example "waiting for x…"). Moving to an earlier step MUST pause following; a "Live" control MUST resume it.
 - **VWR-022** When `run_end` arrives, the page MUST show the result and stop streaming, and `play --live` MUST also write the static run page of VWR-001. A page that loses its connection before `run_end` MUST say so and keep what it has shown.
 - **VWR-023** With `--runs N`, live mode MUST follow each run in turn and, after the last one, show the summary page of VWR-014.
-- **VWR-024** The live server MUST listen only on 127.0.0.1, on a free port chosen at start, and MUST require a random token of at least 128 bits in every request path. It MUST reject requests whose `Host` header is not `127.0.0.1:<port>` or `localhost:<port>`, MUST answer only GET requests for the run page and its event stream, and MUST NOT send CORS headers.
+- **VWR-024** The live server MUST listen only on 127.0.0.1, on a free port chosen at start, and MUST require a random token of at least 128 bits in every request path. It MUST reject requests whose `Host` header is not `127.0.0.1:<port>` or `localhost:<port>`, MUST answer only GET requests for the run page and its event stream (and, when a human plays, the turn and move paths of SPEC-027 HUM-010), and MUST NOT send CORS headers.
 - **VWR-025** The live server MUST stop when the run has ended and the page has received `run_end` (or 30 seconds after `run_end` if no page is connected), or when the user presses Ctrl+C. It MUST NOT keep running in the background.
 - **VWR-026** In live mode the Content-Security-Policy MUST allow connections only to the live server's own origin; every rule of VWR-006 and VWR-007 still applies to the page.
 - **VWR-027** A run page MUST list the turns that a behaviour metric or the `strategy` evaluator marked, and go to a turn from it. Opened as `<page>#mark=<label>` it MUST show that label's turns and definition (SPEC-021 BHV-010); opened as `<page>#seq=<n>` it MUST go to the turn holding that event. On a blunder's turn of a grid world it MUST highlight the best moves' cells (SPEC-022 STR-011).
@@ -116,3 +116,4 @@ class TicTacToe(Environment):
 - 2026-12-01: Accepted by the lead maintainer.
 - 2026-12-01: Implemented in v0.4.0.
 - 2026-12-03: Added VWR-027 (marked turns), with SPEC-021 and SPEC-022.
+- 2026-12-04: VWR-024 allows the turn and move paths when a human plays, with SPEC-027 (HUM-008 to HUM-011).

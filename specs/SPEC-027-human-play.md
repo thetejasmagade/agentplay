@@ -1,6 +1,6 @@
 # SPEC-027: Play it yourself
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Milestone:** v0.16 "Play it yourself"
 - **Owners:** lead maintainer
 
@@ -136,6 +136,7 @@ agents:
 
 ## 7. Change log
 - 2026-12-04: Initial draft.
+- 2026-12-04: Accepted by the lead maintainer.
 
 ## Changes to other specs on acceptance
 - **SPEC-007:** `play --human [ID]` (HUM-012).

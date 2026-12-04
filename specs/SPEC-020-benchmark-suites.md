@@ -153,6 +153,7 @@ agentplaykit bench board runs/agentplay-basics-1.0.0/*/submission.json --out boa
   - the biased bot is `scripted/biased`, and the suite copies its example worlds (BEN-009);
   - the shipped submissions are for `scripted/random` and a scripted reference agent (BEN-010).
 - 2026-12-03: Implemented in v0.12.0; every requirement has a test.
+- 2026-12-04: `bench run` refuses a human agent (SPEC-027 HUM-014).
 
 ## Changes to other specs on acceptance
 - **SPEC-007, new CLI-019:** `bench lock|run|verify|board`.

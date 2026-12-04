@@ -30,6 +30,7 @@ Commands users run: `play`, `check`, `env list`, `doctor` (and `--runs N` in M5)
 - **CLI-018** `agentplaykit experiment plan|run|status` MUST behave as SPEC-019 describes, and `agentplaykit check` MUST also accept an experiment file (EXP-002).
 - **CLI-019** `agentplaykit bench lock|run|verify|board` MUST behave as SPEC-020 describes; a suite MAY be named by a built-in suite's name, its folder or its `suite.yaml`.
 - **CLI-020** `agentplaykit model check --agent <agent>` MUST behave as SPEC-025 REL-011 to REL-014 describe.
+- **CLI-021** `agentplaykit play [scenario] --human [ID]` MUST behave as SPEC-027 HUM-012 and HUM-013 describe, in the terminal and with `--live`.
 - **CLI-010** Output MUST work without color or TTY; color is optional.
 
 ## 4. Acceptance criteria
@@ -62,3 +63,4 @@ error: unknown world "tic-tac-tow" (scenario.yaml:world.use) -> did you mean "ti
 - 2026-12-01: CLI-007 adds the error code and crash handling, with SPEC-023.
 - 2026-12-02: Added CLI-019 (`bench`), with SPEC-020.
 - 2026-12-03: Added CLI-020 (`model check`), with SPEC-025.
+- 2026-12-04: Added CLI-021 (`play --human`), with SPEC-027.

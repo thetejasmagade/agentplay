@@ -53,6 +53,7 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
   | environment | `environment.runtime_missing`, `environment.not_writable` |
   | provider | `provider.auth`, `provider.model_not_found`, `provider.rate_limited`, `provider.quota`, `provider.bad_request`, `provider.no_structured_output`, `provider.unavailable`, `provider.unreachable`, `provider.timeout` |
   | agent | `agent.format`, `agent.crashed` |
+  | human | `human.no_terminal`, `human.not_here` (SPEC-027) |
   | world | `world.rejected`, `world.bug` |
   | evaluator | `evaluator.invalid_result`, `evaluator.bug` |
   | internal | `internal.bug` |
@@ -195,6 +196,7 @@ In the log:
 - 2026-12-01: Accepted by the lead maintainer for v0.11. The catalog also has `limit.*` codes (for runs that reach a limit) and `run.interrupted`; a normal end's explanation is a note (`what`, optional `fix`) without a code.
 - 2026-12-03: Implemented in v0.11.0; every requirement has a test.
 - 2026-12-03: Added `provider.no_structured_output` (ERR-006), with SPEC-025.
+- 2026-12-04: Added the `human` codes (ERR-004), with SPEC-027.
 
 ## Changes to other specs on acceptance
 - **SPEC-001:** `describe()` MAY include `decided_by: "judge"` (ERR-008).
