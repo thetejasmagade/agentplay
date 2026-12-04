@@ -122,7 +122,7 @@ These have written rules and readable observations:
 | `liars_dice` | bluffing and judging probabilities from your own dice |
 | `goofspiel` | bidding at the same time, and spending a fixed hand well |
 | `battleship` | memory of shots, and hidden information |
-| `hanabi` | cooperation: all players win or lose together (chat is off; hints are moves) |
+| `hanabi` | cooperation: all players win or lose together (chat is off; hints are moves); not in OpenSpiel's Windows package |
 | `matrix_pd` | the Prisoner's Dilemma: cooperate or defect, played once |
 
 Other matrix games (`matrix_sh` Stag Hunt, `matrix_bos` Bach or Stravinsky, `matrix_mp`
