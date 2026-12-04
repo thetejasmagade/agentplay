@@ -86,3 +86,10 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .play .resign { color: var(--bad); }
 .cell.legal { cursor: pointer; outline: 2px solid var(--accent); outline-offset: -2px; }
 .cell.picked { background: var(--accent-soft); outline: 2px solid var(--accent); }
+/* SPEC-030 WSP-019: the workspace panel */
+.diff .add { color: var(--ok, #1a7f37); }
+.diff .del { color: var(--bad, #cf222e); }
+.change { margin: 6px 0 2px; font-family: var(--mono); font-size: 0.85rem; }
+.files li.changed { font-weight: 600; }
+.output { margin: 8px 0; }
+.preview { width: 100%; height: 420px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }

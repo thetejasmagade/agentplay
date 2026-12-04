@@ -268,6 +268,8 @@ class _Episode:
             info["view"] = desc["view"]
         if isinstance(desc.get("kind"), str) and isinstance(desc.get("files"), dict):
             info["kind"], info["files"] = desc["kind"], dict(desc["files"])  # LOG-022, NCW-005
+        if isinstance(desc.get("workspace"), dict):  # WSP-004, WSP-009: network, root, its id
+            info["workspace"] = desc["workspace"]
         for key in ("behaviours", "analysis", "best_responses"):  # ENV-021, ENV-022
             if isinstance(desc.get(key), dict):
                 info[key] = desc[key]
@@ -431,6 +433,9 @@ class _Episode:
                 sent, dropped = self.bus.post(aid, reply.get("say"), round_step)
                 for m in sent:
                     self.log.write("message", m)
+                heard = getattr(self.world, "messages_sent", None)
+                if sent and callable(heard):
+                    heard(aid, len(sent))  # WSP-015: the workspace counts each member's messages
                 for m in dropped:
                     self.log.write("message_dropped", m)
                 result = self.call("step", aid, reply["action"])
@@ -584,6 +589,20 @@ class _Episode:
             }
         return {"what": "no winner (a draw)"}
 
+    def save_outputs(self, outcome: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+        """Files the world keeps go next to the log, with hashes in the outcome (ENV-018,
+        WSP-018). Only the workspace world does this."""
+        write = getattr(self.world, "write_outputs", None)
+        if not callable(write) or not isinstance(outcome, dict):
+            return outcome
+        log_path = Path(self.log.path)
+        folder = log_path.with_name(log_path.stem + "-files")
+        try:
+            kept = write(folder)
+        except Exception as exc:  # outputs are a convenience: never lose the run over them
+            return {**outcome, "outputs": [{"error": f"could not save the outputs: {exc}"}]}
+        return {**outcome, "outputs": kept} if kept else outcome
+
     def finish(
         self,
         reason: str,
@@ -597,6 +616,7 @@ class _Episode:
         explanation = explanation or self.explain(reason, outcome, error, where)
         if started and not self.ended:
             self.ended = True
+            outcome = self.save_outputs(outcome)
             self.log.write(
                 "run_end",
                 {

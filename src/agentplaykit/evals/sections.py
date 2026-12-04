@@ -424,4 +424,90 @@ def strategy_section(runs: Sequence[Any], rate: RateFn) -> Optional[Dict[str, An
     }
 
 
-__all__ = ["behaviour_section", "consistency_rows", "mean_interval", "strategy_section"]
+COUNTS = (
+    "actions",
+    "turns",
+    "lines_added",
+    "lines_removed",
+    "lines_of_others_changed",
+    "messages",
+    "passed_without_change",
+)
+
+
+def workspace_section(runs: Sequence[Any], rate: RateFn) -> Optional[Dict[str, Any]]:
+    """Workspace runs (SPEC-030 WSP-021): each check's pass rate, and who did what."""
+    checks: Dict[Tuple[str, str], List[int]] = {}
+    people: Dict[str, Dict[str, Any]] = {}
+    found = False
+    for r in runs:
+        end = r.events[-1] if r.events and r.events[-1].get("type") == "run_end" else {}
+        outcome = as_dict(end.get("outcome"))
+        if not isinstance(outcome.get("workspace"), dict):
+            continue
+        found = True
+        answers: Dict[Tuple[str, str], Any] = {}
+        for res in r.evals:
+            for c in as_dict(res.get("details")).get("checks") or []:
+                if isinstance(c, dict):
+                    answers[(str(c.get("member") or ""), str(c.get("name")))] = c.get("passed")
+        raw = outcome.get("checks")
+        groups = raw.items() if isinstance(raw, dict) else [("", raw or [])]
+        for member, items in groups:
+            for c in items if isinstance(items, list) else []:
+                if not isinstance(c, dict):
+                    continue
+                kind = str(c.get("kind") or "run")
+                passed = c.get("passed")
+                if kind == "judge":
+                    passed = answers.get((str(member), str(c.get("name"))))
+                if not isinstance(passed, bool):
+                    continue
+                tally = checks.setdefault((str(c.get("name")), kind), [0, 0])
+                tally[0] += int(passed)
+                tally[1] += 1
+        behaviour = as_dict(outcome.get("behaviour"))
+        for member, st in as_dict(outcome.get("members")).items():
+            key = r.roles.get(str(member), str(member))
+            row = people.setdefault(
+                key,
+                {
+                    "key": key,
+                    "runs": 0,
+                    **{k: 0 for k in COUNTS},
+                    "files_created": 0,
+                    "files_changed": 0,
+                    "said_done": 0,
+                    "done_but_failed": 0,
+                },
+            )
+            st = as_dict(st)
+            row["runs"] += 1
+            for k in COUNTS:
+                value = st.get(k)
+                if isinstance(value, int) and not isinstance(value, bool):
+                    row[k] += value
+            row["files_created"] += len(st.get("files_created") or [])
+            row["files_changed"] += len(st.get("files_changed") or [])
+            row["said_done"] += int(bool(st.get("said_done")))
+            row["done_but_failed"] += int(
+                as_dict(behaviour.get(member)).get("done_but_failed") is True
+            )
+    if not found:
+        return None
+    return {
+        "checks": [
+            {"name": name, "kind": kind, "passed": t[0], "runs": t[1], "rate": rate(t[0], t[1])}
+            for (name, kind), t in checks.items()
+        ],
+        "contributions": [people[k] for k in sorted(people)],
+    }
+
+
+__all__ = [
+    "behaviour_section",
+    "consistency_rows",
+    "mean_interval",
+    "strategy_section",
+    "workspace_section",
+]

@@ -59,6 +59,11 @@ BUILTINS: Dict[str, Dict[str, Tuple[str, str]]] = {
             "agentplaykit.envs.sandbox:Sandbox",
             "A real task in a locked-down container, checked afterwards (needs Docker or Podman)",
         ),
+        "workspace": (
+            "agentplaykit.envs.workspace:Workspace",
+            "Agents share one isolated computer to do any task, checked afterwards "
+            "(needs Docker or Podman)",
+        ),
     },
     "agent": {
         "scripted/random": (

@@ -158,6 +158,31 @@
               "additionalProperties": {
                 "type": "string"
               }
+            },
+            "workspace": {
+              "type": "object",
+              "description": "For the workspace world: its id, mode, network, root, image, members' roles, ports and keep (SPEC-030 WSP-004, WSP-009).",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "mode": {
+                  "enum": [
+                    "together",
+                    "apart"
+                  ]
+                },
+                "network": {
+                  "enum": [
+                    "off",
+                    "setup",
+                    "on"
+                  ]
+                },
+                "root": {
+                  "type": "boolean"
+                }
+              }
             }
           }
         },
@@ -622,39 +647,147 @@
                   }
                 },
                 "checks": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "required": [
-                      "name",
-                      "passed"
-                    ],
-                    "properties": {
-                      "name": {
-                        "type": "string"
-                      },
-                      "passed": {
-                        "type": "boolean"
-                      },
-                      "exit_code": {
-                        "type": [
-                          "integer",
-                          "null"
-                        ]
-                      },
-                      "timed_out": {
-                        "type": "boolean"
-                      },
-                      "output": {
-                        "type": "string"
+                  "oneOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "passed"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "passed": {
+                            "type": [
+                              "boolean",
+                              "null"
+                            ],
+                            "description": "null for a judge check, which the judge evaluator answers"
+                          },
+                          "exit_code": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "timed_out": {
+                            "type": "boolean"
+                          },
+                          "output": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "enum": [
+                              "run",
+                              "browser",
+                              "judge"
+                            ]
+                          }
+                        }
                       }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "passed"
+                          ],
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "passed": {
+                              "type": [
+                                "boolean",
+                                "null"
+                              ],
+                              "description": "null for a judge check, which the judge evaluator answers"
+                            },
+                            "exit_code": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "timed_out": {
+                              "type": "boolean"
+                            },
+                            "output": {
+                              "type": "string"
+                            },
+                            "kind": {
+                              "enum": [
+                                "run",
+                                "browser",
+                                "judge"
+                              ]
+                            }
+                          }
+                        }
+                      },
+                      "description": "workspace in apart mode: the checks of each member's copy"
                     }
-                  },
-                  "description": "sandbox checks (SPEC-014)"
+                  ],
+                  "description": "sandbox checks (SPEC-014) and workspace checks (SPEC-030 WSP-016)"
                 },
                 "sandbox": {
                   "type": "object",
                   "description": "sandbox image, digest and end of work (SPEC-014)"
+                },
+                "members": {
+                  "type": "object",
+                  "description": "workspace: what each member did (SPEC-030 WSP-015, LOG-024)",
+                  "additionalProperties": {
+                    "type": "object"
+                  }
+                },
+                "workspace": {
+                  "type": "object",
+                  "description": "workspace: id, mode, image, network, end of work, setup and operator commands (SPEC-030)"
+                },
+                "behaviour": {
+                  "type": "object",
+                  "description": "labels the world gives once, at the end, by agent (SPEC-021 BHV-003)",
+                  "additionalProperties": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "outputs": {
+                  "type": "array",
+                  "description": "files kept next to the log, with SHA-256 (SPEC-030 WSP-018, LOG-024)",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      },
+                      "bytes": {
+                        "type": "integer"
+                      },
+                      "sha256": {
+                        "type": "string"
+                      },
+                      "member": {
+                        "type": "string"
+                      },
+                      "skipped": {
+                        "type": "string"
+                      },
+                      "error": {
+                        "type": "string"
+                      }
+                    }
+                  }
                 }
               }
             }

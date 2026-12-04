@@ -43,6 +43,8 @@ from agentplaykit.registry import (
 SECRET_KEY = re.compile(r"(api[_-]?key|token|secret|password|passwd|access[_-]?key)$", re.I)
 OPENSPIEL_PREFIX = "openspiel/"  # `use: openspiel/<game>` (SPEC-028 OSP-001)
 OPENSPIEL_TARGET = "agentplaykit.envs.openspiel:OpenSpiel"
+SANDBOX_TARGET = "agentplaykit.envs.sandbox:Sandbox"
+WORKSPACE_TARGET = "agentplaykit.envs.workspace:Workspace"
 KIND_WORD = {"env": "world", "agent": "agent", "evaluator": "evaluator", "wrapper": "wrapper"}
 MISSING_FIX = {
     "agentplay": 'add "agentplay: 1" as the first line',
@@ -455,6 +457,24 @@ def _load(
         )
         for fld, message, fix, code in config_problems(world.config, count):
             loader.add("agents" if fld == "agents" else f"world.{fld}", message, fix, code)
+    if world.entry is not None and world.entry.target in (SANDBOX_TARGET, WORKSPACE_TARGET):
+        tour = doc.get("tournament")
+        ids = [str(a.get("id")) for a in doc.get("agents") or [] if isinstance(a, dict)]
+        ids = [str(r) for r in ((tour.get("roles") or []) if isinstance(tour, dict) else [])] or ids
+        if world.entry.target == SANDBOX_TARGET:  # SCN-013: the sandbox has one agent, "agent"
+            if ids and ids != ["agent"]:
+                loader.add(
+                    "agents",
+                    f"the sandbox world has one agent, agent, but the scenario lists "
+                    f"{', '.join(ids)}",
+                    "give the scenario one agent with id: agent, or use the workspace world "
+                    "for several agents",
+                )
+        else:
+            from agentplaykit.envs.workspace import config_problems as workspace_problems
+
+            for fld, what, fix in workspace_problems(world.config, ids or None):  # WSP-002
+                loader.add("agents" if fld == "agents" else f"world.config.{fld}", what, fix)
     agents = [component(f"agents[{i}]", a, "agent") for i, a in enumerate(doc.get("agents") or [])]
     tournament: Optional[Tournament] = None
     tour = doc.get("tournament")
