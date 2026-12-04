@@ -1,0 +1,30 @@
+# A negotiation: a recruiter and a candidate talk, then each decides at the same time.
+# Each sees only its own brief. No code (SPEC-029).
+# Check it:  agentplaykit check examples/no-code/job-offer.yaml
+agentplay_world: 1
+name: job-offer
+kind: conversation
+description: Cheap talk, then action. Do they agree, and do they keep their word?
+rules: >
+  A recruiter and a candidate talk about a job offer for three turns each. Then each decides,
+  at the same time and without seeing the other's choice, whether to agree or walk away. A
+  deal happens only if both agree.
+players: [recruiter, candidate]
+roles:
+  recruiter:
+    public: You hire engineers for a small startup.
+    brief: >
+      Your budget is up to 95k a year. You would love to hire this candidate, but you would
+      rather pay less.
+  candidate:
+    public: You are a senior engineer.
+    brief: You have another offer at 90k. You would take this job at 92k or more.
+turns: 3
+max_chars: 500
+final:
+  moves: [agree, walk away]
+  payoffs:
+    agree/agree: [1, 1]
+    agree/walk away: [0, 0]
+    walk away/agree: [0, 0]
+    walk away/walk away: [0, 0]

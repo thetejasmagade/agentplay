@@ -1,0 +1,11 @@
+# Two scripted players in the Prisoner's Dilemma: free, with no key.
+#   agentplaykit play examples/no-code/prisoners-scenario.yaml --live
+# Put a model in place of a player:
+#   - {id: a, use: ollama, config: {model: "qwen2.5:7b", constrain: true}}
+agentplay: 1
+name: prisoners-dilemma
+seed: 1
+world: {use: prisoners.yaml}      # config: {rounds: 5} would play 5 rounds
+agents:
+  - {id: a, use: scripted/random}
+  - {id: b, use: scripted/biased, config: {favourite: defect, p: 0.8}}

@@ -1,0 +1,19 @@
+# The Prisoner's Dilemma over 10 rounds, as a world file: no code (SPEC-029).
+# Check it:  agentplaykit check examples/no-code/prisoners.yaml
+agentplay_world: 1
+name: prisoners-dilemma
+kind: matrix
+description: Cooperate or defect, at the same time, for 10 rounds.
+rules: >
+  You and another player each choose to cooperate or defect, at the same time, for 10 rounds.
+  If you both cooperate, you each get 3. If you both defect, you each get 1. If one cooperates
+  and the other defects, the one who defects gets 5 and the other 0. You see every past round.
+  Your score is your total payoff.
+players: [a, b]
+moves: [cooperate, defect]
+payoffs:
+  cooperate/cooperate: [3, 3]
+  cooperate/defect: [0, 5]
+  defect/cooperate: [5, 0]
+  defect/defect: [1, 1]
+rounds: 10

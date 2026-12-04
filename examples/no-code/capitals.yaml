@@ -1,0 +1,11 @@
+# A quiz of world capitals, with the questions in a CSV file: no code (SPEC-029).
+# Columns: question, answer, accept (more accepted answers, separated by |).
+# Check it:  agentplaykit check examples/no-code/capitals.yaml
+agentplay_world: 1
+name: capitals
+kind: quiz
+description: 20 capital cities, drawn from 24 with the run's seed.
+rules: Answer with the name of the capital city only.
+players: 2                   # the scenario names them
+questions_file: capitals.csv
+ask: 20                      # a different 20 for each seed

@@ -1,0 +1,23 @@
+# The job offer with scripted players: free, with no key. They say their lines, then pick
+# their final choice at random. Put models in their place to see a real negotiation:
+#   - {id: recruiter, use: ollama, config: {model: "qwen2.5:7b"}}
+#   agentplaykit play examples/no-code/job-offer-scenario.yaml --live
+agentplay: 1
+name: job-offer
+seed: 1
+world: {use: job-offer.yaml}
+agents:
+  - id: recruiter
+    use: scripted/lines
+    config:
+      lines:
+        - "We can offer 85k, with stock options."
+        - "I could go to 90k if you start next month."
+        - "Final offer: 93k."
+  - id: candidate
+    use: scripted/lines
+    config:
+      lines:
+        - "Thanks! I was hoping for something closer to 100k."
+        - "I have another offer at 90k, so I would need more."
+        - "93k works for me. Deal."
