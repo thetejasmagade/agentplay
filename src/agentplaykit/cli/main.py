@@ -78,6 +78,7 @@ def cmd_play(args: argparse.Namespace) -> int:
     if args.max_cost is not None:
         scenario.limits["max_cost_usd"] = args.max_cost
     _seat_humans(scenario, human, args)
+    _announce_workspace(scenario)
     if scenario.tournament is not None:
         return _play_tournament(scenario, args)
     many = args.runs is not None and args.runs > 1
@@ -207,6 +208,46 @@ def _open_in_browser(target: str) -> None:
         webbrowser.open(target)
 
 
+def _announce_workspace(scenario: Any) -> None:
+    """Say before a workspace run what the person chose to open up (WSP-004, WSP-008, SEC-014)."""
+    from agentplaykit.scenario import WORKSPACE_TARGET
+
+    entry = scenario.world.entry
+    if entry is None or entry.target != WORKSPACE_TARGET:
+        return
+    from agentplaykit.envs.workspace import network_word
+
+    c = scenario.world.config
+    network = network_word(c.get("network", "off"))
+    if network == "on":
+        print("workspace: the network is ON - the members can reach the internet", flush=True)
+    elif network == "setup":
+        print("workspace: the network is on for the setup commands only", flush=True)
+    if c.get("root"):
+        print("workspace: the members are root inside the workspace", flush=True)
+    for port in c.get("ports") or []:
+        print(f"workspace: port {port} -> http://127.0.0.1:{port}/", flush=True)
+    if c.get("keep"):
+        print("workspace: kept after the run (agentplaykit workspace list)", flush=True)
+
+
+def _print_checks(outcome: Dict[str, Any], log_path: Any) -> None:
+    """Each workspace check and where the kept files are (WSP-016, WSP-018)."""
+    checks = outcome.get("checks")
+    if not isinstance(outcome.get("workspace"), dict) or not checks:
+        return
+    groups = checks.items() if isinstance(checks, dict) else [("", checks)]
+    for member, found in groups:
+        for c in found if isinstance(found, list) else []:
+            state = {True: "passed", False: "FAILED", None: "for the judge"}.get(c.get("passed"))
+            whose = f"{member}: " if member else ""
+            print(f"  check {whose}{c.get('name')}: {state}")
+    kept = [o for o in outcome.get("outputs") or [] if isinstance(o, dict) and "sha256" in o]
+    if kept:
+        folder = Path(log_path).with_name(Path(log_path).stem + "-files")
+        print(f"  {len(kept)} file(s) kept -> {folder}")
+
+
 def _play(scenario: Any, args: argparse.Namespace, many: bool, out_dir: Path) -> int:
     from agentplaykit.scenario import run_scenario
 
@@ -232,6 +273,8 @@ def _play(scenario: Any, args: argparse.Namespace, many: bool, out_dir: Path) ->
         f"{result.reason}: {verdict} in {result.steps} steps, "
         f"cost ${result.total_cost_usd:.4f} -> {result.log_path}"
     )
+    if outcome is not None:
+        _print_checks(outcome, result.log_path)
     _explain(result.explanation, result.reason, list((outcome or {}).get("winners") or []))
     for ev in result.evals:
         if "error" in ev and ev.get("passed") is None:
@@ -395,6 +438,11 @@ def cmd_new(args: argparse.Namespace) -> int:
         print(f"  agentplaykit check {files[0].name}")
         print("  agentplaykit play scenario.yaml")
         print(f"  agentplaykit test {files[0].name}")
+        return EXIT_OK
+    if args.kind == "workspace":  # WSP-022: needs Docker or Podman
+        print("  agentplaykit check scenario.yaml")
+        print("  agentplaykit play scenario.yaml")
+        print(f"  agentplaykit view runs/{args.name}-1.jsonl")
         return EXIT_OK
     print("  agentplaykit play scenario.yaml")
     print("  pytest")
@@ -941,8 +989,12 @@ def build_parser() -> argparse.ArgumentParser:
     m_check.add_argument("--budget", type=float, help="stop starting games after this many USD")
     model.set_defaults(func=cmd_model)
 
-    new = sub.add_parser("new", help="create a working world, agent or wrapper to start from")
-    new.add_argument("kind", choices=["world", "agent", "wrapper"], help="what to create")
+    new = sub.add_parser(
+        "new", help="create a working world, agent, wrapper or workspace to start from"
+    )
+    new.add_argument(
+        "kind", choices=["world", "agent", "wrapper", "workspace"], help="what to create"
+    )
     new.add_argument("name", help="a lowercase name, such as auction")
     new.add_argument("--dir", help="folder to create (default: the name)")
     new.add_argument(
@@ -960,6 +1012,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--runtime", default="auto", choices=["auto", "docker", "podman"], help="which runtime"
     )
     prune.set_defaults(func=cmd_sandbox_prune)
+
+    from agentplaykit.cli import workspace as workspace_cli  # WSP-009
+
+    workspace_cli.add_parser(sub)
 
     doctor = sub.add_parser("doctor", help="check this installation")
     doctor.set_defaults(func=cmd_doctor)

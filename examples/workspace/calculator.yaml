@@ -1,0 +1,115 @@
+# Two agents build a calculator web page together, taking turns in one isolated computer
+# (SPEC-030). A headless browser then clicks through the page; the members never see the checks.
+#
+#   agentplaykit play examples/workspace/calculator.yaml
+#   agentplaykit view runs/calculator-1.jsonl        # every turn, every diff, and the page itself
+#
+# The scripted agents below are stand-ins that do the task, so this runs with no key (it needs
+# Docker or Podman, and downloads a browser image for the first browser check). Put models in
+# their place to watch models work together.
+agentplay: 1
+name: calculator
+seed: 1
+world:
+  use: workspace
+  config:
+    task: >
+      Build a calculator web page in /work: index.html, style.css and app.js, with buttons for
+      the digits, + - * /, = and C, and a display with id "display". It must work by opening
+      index.html, with no network.
+    members:
+      ui: {role: frontend, brief: You own index.html and style.css.}
+      logic: {role: logic, brief: You own app.js. Make 2 + 3 * 4 give 14.}
+    turns: {rounds: 4, actions: 4}
+    checks:
+      - name: adds
+        browser:
+          open: index.html
+          steps: [{click: "text=2"}, {click: "text=+"}, {click: "text=3"}, {click: "text=="}]
+          expect: {text: {selector: "#display", equals: "5"}, no_errors: true}
+      - name: multiplies first
+        browser:
+          open: index.html
+          steps:
+            - {click: "text=2"}
+            - {click: "text=+"}
+            - {click: "text=3"}
+            - {click: "text=*"}
+            - {click: "text=4"}
+            - {click: "text=="}
+          expect: {text: {selector: "#display", equals: "14"}}
+      - name: looks like a calculator
+        judge: Is the page laid out like a calculator, with a display and a grid of buttons?
+    outputs: ["*.html", "*.css", "*.js"]
+agents:
+  - id: ui
+    use: scripted/shell
+    config:
+      actions:
+        - tool: write_file
+          path: index.html
+          content: |
+            <!doctype html>
+            <html>
+            <head><title>Calculator</title><link rel="stylesheet" href="style.css"></head>
+            <body>
+              <div id="display">0</div>
+              <div class="keys">
+                <button>7</button><button>8</button><button>9</button><button>/</button>
+                <button>4</button><button>5</button><button>6</button><button>*</button>
+                <button>1</button><button>2</button><button>3</button><button>-</button>
+                <button>0</button><button>C</button><button>=</button><button>+</button>
+              </div>
+              <script src="app.js"></script>
+            </body>
+            </html>
+        - tool: write_file
+          path: style.css
+          content: |
+            body { font-family: sans-serif; display: grid; place-items: center; }
+            #display { width: 220px; padding: 10px; text-align: right; font-size: 28px;
+                       background: #222; color: #fff; border-radius: 6px; }
+            .keys { display: grid; grid-template-columns: repeat(4, 50px); gap: 6px; margin-top: 8px; }
+            button { height: 50px; font-size: 20px; }
+        - {tool: pass}
+        - {tool: run, command: "grep -c button index.html"}
+        - {tool: done}
+  - id: logic
+    use: scripted/shell
+    config:
+      actions:
+        - tool: write_file
+          path: app.js
+          content: |
+            var display = document.getElementById("display");
+            var text = "";
+            function calculate(expr) {
+              // numbers and operators, * and / before + and -
+              var parts = expr.match(/\d+(\.\d+)?|[+\-*\/]/g) || [];
+              var terms = [Number(parts[0])], ops = [];
+              for (var i = 1; i < parts.length; i += 2) {
+                var op = parts[i], n = Number(parts[i + 1]);
+                if (op === "*") terms[terms.length - 1] *= n;
+                else if (op === "/") terms[terms.length - 1] /= n;
+                else { ops.push(op); terms.push(n); }
+              }
+              var total = terms[0];
+              for (var j = 0; j < ops.length; j++) total += ops[j] === "+" ? terms[j + 1] : -terms[j + 1];
+              return total;
+            }
+            document.querySelectorAll("button").forEach(function (b) {
+              b.addEventListener("click", function () {
+                var key = b.textContent;
+                if (key === "C") text = "";
+                else if (key === "=") text = String(calculate(text));
+                else text += key;
+                display.textContent = text || "0";
+              });
+            });
+        - {tool: pass}
+        - {tool: read_file, path: index.html}
+        - {tool: done}
+# To answer the judge check, add a judge (it needs a model):
+# evaluators:
+#   - use: judge
+#     config: {agent: {use: ollama, config: {model: "qwen2.5:7b"}}}

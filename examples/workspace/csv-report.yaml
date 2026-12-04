@@ -1,0 +1,80 @@
+# An analyst and an editor turn a CSV file into a short report (SPEC-030). No command can say
+# whether a report is good, so a judge model answers the checks: the run is decided by the judge.
+#
+#   agentplaykit play examples/workspace/csv-report.yaml
+#
+# Scripted stand-ins do the task, so the work runs with no key (it needs Docker or Podman). The
+# judge needs a model: until you turn on the evaluator at the end, the run has no winners and
+# the checks say "for the judge".
+agentplay: 1
+name: csv-report
+seed: 1
+world:
+  use: workspace
+  config:
+    task: >
+      sales.csv in /work has a year of monthly units and prices by region and product. Write
+      report.md: total revenue, the best and worst region, the best-selling product, and one
+      thing that stands out across the months, with the numbers that show it.
+    files: sales                # this folder's files are copied into /work at the start
+    members:
+      analyst: {role: works out the numbers, brief: Use Python; write your figures to numbers.txt.}
+      editor: {role: writes report.md from the numbers, brief: Keep it under 200 words.}
+    turns: {rounds: 3, actions: 3}
+    checks:
+      - name: answers every question
+        judge: Does report.md give total revenue, the best and worst region, the best-selling product, and one pattern across the months?
+      - name: the numbers are right
+        judge: Do the figures in report.md match the numbers the analyst computed from sales.csv?
+    outputs: ["report.md", "numbers.txt"]
+agents:
+  - id: analyst
+    use: scripted/shell
+    config:
+      actions:
+        - tool: write_file
+          path: numbers.py
+          content: |
+            import csv
+            from collections import defaultdict
+
+            rows = list(csv.DictReader(open("sales.csv")))
+            revenue = lambda r: int(r["units"]) * float(r["price"])
+            by = lambda key: sorted(
+                ((k, round(sum(revenue(r) for r in rows if r[key] == k), 2))
+                 for k in {r[key] for r in rows}), key=lambda kv: -kv[1])
+            print("total revenue", round(sum(revenue(r) for r in rows), 2))
+            print("regions", by("region"))
+            print("products", by("product"))
+            cocoa = defaultdict(int)
+            for r in rows:
+                if r["product"] == "Cocoa":
+                    cocoa[r["month"]] += int(r["units"])
+            print("cocoa units by month", dict(sorted(cocoa.items())))
+        - {tool: run, command: "python numbers.py | tee numbers.txt"}
+        - {tool: pass}
+        - {tool: done}
+  - id: editor
+    use: scripted/shell
+    config:
+      actions:
+        - {tool: read_file, path: numbers.txt}
+        - tool: write_file
+          path: report.md
+          content: |
+            # Sales in 2026
+
+            Total revenue was 69,190.50 for the year.
+
+            - **Best region:** East (22,663.25). **Worst region:** South (13,770.25).
+            - **Best-selling product:** Coffee (39,882.00 in revenue).
+            - **What stands out:** Cocoa sells about a third more from November to February
+              (about 320 units a month) than in the rest of the year (about 240).
+
+            Figures from numbers.txt, computed from sales.csv.
+        - {tool: done}
+# The judge answers each judge check from the final files and the members' messages. It needs
+# a model, so it is off here; remove the # signs to use it:
+# evaluators:
+#   - use: judge
+#     config: {agent: {use: ollama, config: {model: "qwen2.5:7b"}}}

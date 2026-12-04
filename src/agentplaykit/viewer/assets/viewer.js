@@ -380,6 +380,7 @@
       return text;
     }).join("\n\n");
     renderChat();
+    renderWork(frame);
   }
   function renderChat() {
     var chat = byId("chat");
@@ -412,6 +413,136 @@
       });
     }
     show(byId("chat-empty"), count === 0);
+  }
+
+  // ---------- workspace (SPEC-030 WSP-019) ----------
+  function workspaceInfo() { return model.start && model.start.world && model.start.world.workspace; }
+  function plural(n, word) { return n + " " + word + (n === 1 ? "" : "s"); }
+  function diffBlock(text) {
+    var pre = el("pre", "diff");
+    String(text).split("\n").forEach(function (line) {
+      pre.appendChild(el("span", line.charAt(0) === "+" ? "add" : line.charAt(0) === "-" ? "del" : null, line + "\n"));
+    });
+    return pre;
+  }
+  function renderWork(frame) {
+    var ws = workspaceInfo();
+    show(byId("work-box"), !!ws);
+    if (!ws) return;
+    var bits = ["mode " + (ws.mode || "together"), "network " + (ws.network || "off"), ws.root ? "members are root" : "members are not root"];
+    if (ws.image) bits.push("image " + ws.image);
+    (ws.ports || []).forEach(function (p) { bits.push("port " + p + " on 127.0.0.1:" + p); });
+    if (ws.keep) bits.push("kept after the run");
+    byId("work-computer").textContent = bits.join(" · ");
+    var box = byId("work-changes"), files = byId("work-files");
+    clear(box); clear(files);
+    var changed = {};
+    if (frame) {
+      frame.results.forEach(function (r) {
+        var info = r.info || {};
+        if (!info.tool) return;
+        var head = el("p");
+        head.appendChild(el("span", "who", r.agent + " "));
+        var what = info.tool === "run" ? "ran " + (info.command || "") + (info.background ? " (in the background)" : "")
+          : info.tool === "write_file" ? "wrote " + (info.path || "")
+          : info.tool === "read_file" ? "read " + (info.path || "") : "said " + info.tool;
+        head.appendChild(el("span", "code", what));
+        if (typeof info.exit_code === "number" && !info.background) head.appendChild(el("span", info.exit_code === 0 ? "ok" : "bad", "  exit " + info.exit_code + (info.timed_out ? " (timed out)" : "")));
+        if (info.behaviour && info.behaviour.undid_others) head.appendChild(el("span", "bad", "  changed another member's lines"));
+        box.appendChild(head);
+        if (info.output && info.tool !== "write_file") box.appendChild(el("pre", null, info.output));
+        (info.changes || []).forEach(function (c) {
+          changed[(c.workspace ? c.workspace + ":" : "") + c.path] = true;
+          var line = c.path + " " + c.change + " by " + c.by;
+          if (typeof c.added === "number") line += " (+" + c.added + " −" + (c.removed || 0) + ")";
+          box.appendChild(el("p", "change", line));
+          if (c.diff) box.appendChild(diffBlock(c.diff));
+        });
+      });
+      if (!box.firstChild) box.appendChild(el("p", "muted", "No tool actions this turn."));
+      var seen = null;
+      for (var i = current; i >= 0 && !seen; i--) {
+        model.frames[i].obs.forEach(function (o) { if (!seen && o.data && Array.isArray(o.data.files)) seen = o; });
+      }
+      byId("work-files-title").textContent = seen ? "Files" + (ws.mode === "apart" ? " (" + seen.agent + "'s copy)" : "") + " at this turn" : "Files";
+      (seen ? seen.data.files : []).forEach(function (f) {
+        var key = (ws.mode === "apart" ? seen.agent + ":" : "") + f.path;
+        files.appendChild(el("li", changed[key] ? "changed" : null, f.path + " · " + f.size + " B"));
+      });
+    }
+    renderWorkEnd();
+  }
+  function judged() {
+    var answers = {};
+    evals.forEach(function (r) {
+      ((r.details && r.details.checks) || []).forEach(function (c) { answers[(c.member || "") + "/" + c.name] = c; });
+    });
+    return answers;
+  }
+  function renderWorkEnd() {
+    var end = byId("work-end");
+    clear(end);
+    var o = model.end && model.end.outcome;
+    if (!o || !o.workspace) return;
+    var answers = judged();
+    var groups = Array.isArray(o.checks) ? [["", o.checks]] : Object.keys(o.checks || {}).map(function (k) { return [k, o.checks[k]]; });
+    end.appendChild(el("h3", null, "Checks"));
+    var ul = el("ul", "list");
+    groups.forEach(function (g) {
+      (g[1] || []).forEach(function (c) {
+        var a = c.kind === "judge" ? answers[g[0] + "/" + c.name] : null;
+        var passed = a ? a.passed : c.passed;
+        var li = el("li");
+        li.appendChild(el("span", "who", (g[0] ? g[0] + ": " : "") + c.name + " "));
+        li.appendChild(el("span", "muted", "(" + (c.kind || "run") + ") "));
+        li.appendChild(el("span", passed === true ? "ok" : passed === false ? "bad" : "muted", passed === true ? "passed" : passed === false ? "failed" : c.kind === "judge" ? "for the judge" : "no result"));
+        if (c.question) li.appendChild(el("span", "reason", c.question));
+        if (a && a.reason) li.appendChild(el("span", "reason", "judge: " + a.reason));
+        if (c.output) li.appendChild(el("pre", null, c.output));
+        ul.appendChild(li);
+      });
+    });
+    end.appendChild(ul);
+    var members = o.members || {};
+    var ids = Object.keys(members);
+    if (ids.length) {
+      end.appendChild(el("h3", null, "Who did what"));
+      var t = el("table", "table");
+      var head = el("tr");
+      ["Member", "Actions", "Turns", "Files created", "Files changed", "Lines +", "Lines −", "Others' lines changed", "Messages", "Said done"].forEach(function (h) { head.appendChild(el("th", null, h)); });
+      var thead = el("thead"); thead.appendChild(head); t.appendChild(thead);
+      var tb = el("tbody");
+      ids.forEach(function (id) {
+        var m = members[id], tr = el("tr");
+        [id, m.actions, m.turns, (m.files_created || []).length, (m.files_changed || []).length, m.lines_added, m.lines_removed, m.lines_of_others_changed, m.messages, m.said_done ? "yes" : "no"].forEach(function (v, i) { tr.appendChild(el("td", i ? null : "who", String(v === undefined ? "—" : v))); });
+        tb.appendChild(tr);
+      });
+      t.appendChild(tb);
+      var wrap = el("div", "scroll"); wrap.appendChild(t); end.appendChild(wrap);
+    }
+    var outputs = data("agentplay-outputs") || [];
+    if (outputs.length) {
+      end.appendChild(el("h3", null, "Files kept"));
+      outputs.forEach(function (f) {
+        var d = el("details", "output");
+        d.appendChild(el("summary", null, f.path + " · " + plural(f.bytes, "byte")));
+        if (f.kind === "html" || f.kind === "image") {
+          var frame = document.createElement("iframe");
+          frame.setAttribute("sandbox", f.kind === "html" ? "allow-scripts" : "");
+          frame.setAttribute("referrerpolicy", "no-referrer");
+          frame.setAttribute("title", f.path);
+          frame.className = "preview";
+          frame.src = f.src;
+          d.appendChild(frame);
+          d.appendChild(el("p", "muted", f.kind === "html" ? "Runs in an isolated frame with no network: it cannot reach this page or the internet." : ""));
+        } else if (f.kind === "text") {
+          d.appendChild(el("pre", null, f.text + (f.cut ? "\n…" : "")));
+        } else {
+          d.appendChild(el("p", "muted", "Not text; open it from the folder next to the log."));
+        }
+        end.appendChild(d);
+      });
+    }
   }
 
   // ---------- navigation ----------
@@ -833,6 +964,7 @@
       }
     }
 
+    if (w.workspace) box.appendChild(renderWorkspaceReport(w.workspace));
     if (w.behaviour) box.appendChild(renderBehaviour(w.behaviour));
     if (w.strategy) box.appendChild(renderStrategy(w.strategy));
 
@@ -862,6 +994,22 @@
   function two2(x) { return typeof x === "number" ? x.toFixed(2) : "—"; }
   function ivPlain(iv) { return iv ? two2(iv.value) + " (" + two2(iv.low) + "–" + two2(iv.high) + ")" : "—"; }
   // SPEC-021 BHV-007..BHV-009, BHV-011
+  // SPEC-030 WSP-021: each check's pass rate, and who did what
+  function renderWorkspaceReport(ws) {
+    var box = el("div");
+    box.appendChild(el("h3", null, "Checks"));
+    var c = table(["Check", "Kind", "Passed", "Pass rate (95%)"], [false, false, true, true]);
+    ws.checks.forEach(function (x) { c.row([x.name, x.kind, x.passed + "/" + x.runs, rateText(x.rate)]); });
+    box.appendChild(c.node);
+    box.appendChild(el("h3", null, "Who did what"));
+    var t = table(["Competitor", "Runs", "Actions", "Files created", "Files changed", "Lines +", "Lines −", "Others' lines changed", "Messages", "Said done", "Said done, checks failed"],
+      [false, true, true, true, true, true, true, true, true, true, true]);
+    ws.contributions.forEach(function (x) {
+      t.row([x.key, x.runs, x.actions, x.files_created, x.files_changed, x.lines_added, x.lines_removed, x.lines_of_others_changed, x.messages, x.said_done, x.done_but_failed]);
+    });
+    box.appendChild(t.node);
+    return box;
+  }
   function renderBehaviour(b) {
     var wrap = el("div");
     wrap.appendChild(el("h3", null, "Behaviour"));

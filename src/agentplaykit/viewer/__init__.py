@@ -14,7 +14,7 @@ import json
 import pkgutil
 import re
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 from agentplaykit.core import eval_path
 
@@ -57,7 +57,7 @@ def _sha256(text: str) -> str:
     return base64.b64encode(hashlib.sha256(text.encode("utf-8")).digest()).decode("ascii")
 
 
-def render(title: str, blocks: Dict[str, Any], *, live: bool = False) -> str:
+def render(title: str, blocks: Dict[str, Any], *, live: bool = False, frames: bool = False) -> str:
     """Fill the page template. Only the template is scanned for placeholders, so text inside
     the data can never be treated as one."""
     script, style = _asset("viewer.js"), _asset("viewer.css")
@@ -68,6 +68,8 @@ def render(title: str, blocks: Dict[str, Any], *, live: bool = False) -> str:
             f"style-src 'sha256-{_sha256(style)}'",
             "connect-src 'self'" if live else "connect-src 'none'",  # VWR-007, VWR-026
             "img-src 'none'",
+            # WSP-019: previews of a workspace's HTML outputs, each a file with its own policy
+            *(["frame-src 'self' file:"] if frames else []),
             "base-uri 'none'",
             "form-action 'none'",
         ]
@@ -126,18 +128,156 @@ def _title(events: List[Dict[str, Any]], log: Path) -> str:
     return f"{world or 'run'} · {log.name} · AgentPlay"
 
 
+# ---------------- workspace outputs (SPEC-030 WSP-019) ----------------
+
+PREVIEW_CSP = (
+    "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
+    "img-src data:; font-src data:; media-src data:; form-action 'none'; base-uri 'none'"
+)
+IMAGES = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".gif": "image/gif",
+    ".webp": "image/webp",
+    ".svg": "image/svg+xml",
+}
+TEXT_PREVIEW = 100_000  # characters of a text output shown in the page
+FILE_PREVIEW = 2_000_000  # bytes of an HTML or image output made into a preview
+_REF = re.compile(
+    r"""<(script|link|img)\b([^>]*?)\b(src|href)\s*=\s*("([^"]*)"|'([^']*)'|([^\s>]+))([^>]*)>""",
+    re.IGNORECASE,
+)
+
+
+def _kept_outputs(path: Path, events: List[Dict[str, Any]]) -> Dict[str, bytes]:
+    """The workspace outputs next to a log whose bytes match the hashes the log recorded."""
+    end = events[-1] if events and events[-1].get("type") == "run_end" else {}
+    outcome: Dict[str, Any] = end["outcome"] if isinstance(end.get("outcome"), dict) else {}
+    if not isinstance(outcome.get("workspace"), dict):
+        return {}
+    folder = path.with_name(path.stem + "-files")
+    kept: Dict[str, bytes] = {}
+    for entry in outcome.get("outputs") or []:
+        if not isinstance(entry, dict) or not isinstance(entry.get("sha256"), str):
+            continue
+        name = str(entry.get("path") or "")
+        if entry.get("member"):
+            name = f"{entry['member']}/{name}"
+        parts = [x for x in name.split("/") if x]
+        if not parts or any(x in (".", "..") for x in parts):
+            continue
+        file = folder.joinpath(*parts)
+        try:
+            raw = file.read_bytes()
+        except OSError:
+            continue
+        if hashlib.sha256(raw).hexdigest() == entry["sha256"]:
+            kept["/".join(parts)] = raw
+    return kept
+
+
+def _preview_name(name: str) -> str:
+    return re.sub(r"[^A-Za-z0-9_.-]", "_", name.replace("/", "__")) + ".html"
+
+
+def _inline(name: str, page: str, kept: Dict[str, bytes]) -> str:
+    """An HTML output with the scripts, styles and images it names from the other outputs
+    inlined, since the preview may load nothing (WSP-019)."""
+    base = name.rsplit("/", 1)[0] + "/" if "/" in name else ""
+
+    def other(ref: str) -> Optional[bytes]:
+        if "://" in ref or ref.startswith(("//", "data:", "#")):
+            return None
+        parts: List[str] = []
+        for x in (base + ref.split("?")[0].split("#")[0]).split("/"):
+            if x in ("", "."):
+                continue
+            if x == "..":
+                if parts:
+                    parts.pop()
+                continue
+            parts.append(x)
+        return kept.get("/".join(parts))
+
+    def swap(m: re.Match[str]) -> str:
+        tag, attr = m.group(1).lower(), m.group(3).lower()
+        ref = m.group(5) or m.group(6) or m.group(7) or ""
+        raw = other(ref)
+        if raw is None:
+            return m.group(0)
+        if tag == "script" and attr == "src":
+            text = raw.decode("utf-8", "replace").replace("</script", "<\\/script")
+            return f"<script{m.group(2)}{m.group(8)}>{text}"  # its </script> follows
+        if tag == "link" and "stylesheet" in m.group(0).lower():
+            css = raw.decode("utf-8", "replace").replace("</style", "<\\/style")
+            return f"<style>{css}</style>"
+        if tag == "img" and attr == "src":
+            kind = IMAGES.get(Path(ref.split("?")[0]).suffix.lower())
+            if kind:
+                data = base64.b64encode(raw).decode("ascii")
+                return f'<img{m.group(2)}src="data:{kind};base64,{data}"{m.group(8)}>'
+        return m.group(0)
+
+    page = _REF.sub(swap, page)
+    meta = f'<meta http-equiv="Content-Security-Policy" content="{PREVIEW_CSP}">'
+    doctype = re.match(r"\s*<!doctype[^>]*>", page, re.IGNORECASE)
+    if doctype:
+        return page[: doctype.end()] + meta + page[doctype.end() :]
+    return meta + page
+
+
+def workspace_previews(
+    path: Path, events: List[Dict[str, Any]]
+) -> Tuple[List[Dict[str, Any]], Dict[str, str]]:
+    """What the page shows of a workspace's outputs, and the preview files to write next to it:
+    an HTML or image output opens in an isolated frame with no network; text is shown as text."""
+    kept = _kept_outputs(path, events)
+    shown: List[Dict[str, Any]] = []
+    files: Dict[str, str] = {}
+    folder = path.stem + "-preview"
+    for name, raw in sorted(kept.items()):
+        suffix = Path(name).suffix.lower()
+        if suffix in (".html", ".htm") and len(raw) <= FILE_PREVIEW:
+            src = f"{folder}/{_preview_name(name)}"
+            files[src] = _inline(name, raw.decode("utf-8", "replace"), kept)
+            shown.append({"path": name, "kind": "html", "src": src, "bytes": len(raw)})
+        elif suffix in IMAGES and len(raw) <= FILE_PREVIEW:
+            src = f"{folder}/{_preview_name(name)}"
+            data = base64.b64encode(raw).decode("ascii")
+            files[src] = (
+                f'<!doctype html><meta http-equiv="Content-Security-Policy" '
+                f'content="{PREVIEW_CSP}"><img alt="{html.escape(name)}" style="max-width:100%" '
+                f'src="data:{IMAGES[suffix]};base64,{data}">'
+            )
+            shown.append({"path": name, "kind": "image", "src": src, "bytes": len(raw)})
+        else:
+            try:
+                text = raw.decode("utf-8")
+            except UnicodeDecodeError:
+                shown.append({"path": name, "kind": "binary", "bytes": len(raw)})
+                continue
+            item: Dict[str, Any] = {"path": name, "kind": "text", "bytes": len(raw)}
+            item["text"] = text[:TEXT_PREVIEW]
+            if len(text) > TEXT_PREVIEW:
+                item["cut"] = True
+            shown.append(item)
+    return shown, files
+
+
 def build_run_page(log: PathLike) -> str:
     """The run page for one log (VWR-001, VWR-004, VWR-005)."""
     path = Path(log)
     events = read_events(path)
-    return render(
-        _title(events, path),
-        {
-            "agentplay-mode": {"live": False},
-            "agentplay-log": events,
-            "agentplay-evals": _evals(path),
-        },
-    )
+    blocks: Dict[str, Any] = {
+        "agentplay-mode": {"live": False},
+        "agentplay-log": events,
+        "agentplay-evals": _evals(path),
+    }
+    shown, files = workspace_previews(path, events)
+    if shown:
+        blocks["agentplay-outputs"] = shown
+    return render(_title(events, path), blocks, frames=bool(files))
 
 
 def build_live_page(title: str = "Live run · AgentPlay") -> str:
@@ -165,7 +305,12 @@ def page_path(log: PathLike) -> Path:
 
 
 def write_run_page(log: PathLike, out: Optional[PathLike] = None) -> Path:
-    return _write(Path(out) if out else page_path(log), build_run_page(log))
+    target = Path(out) if out else page_path(log)
+    path = Path(log)
+    _, files = workspace_previews(path, read_events(path))
+    for name, text in files.items():  # next to the page, which loads them by relative path
+        _write(target.parent / name, text)
+    return _write(target, build_run_page(log))
 
 
 # ---------------- summary pages ----------------

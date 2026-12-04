@@ -43,6 +43,30 @@ async function header(page) {
 }
 
 const modes = {
+  // SPEC-030 WSP-019: the workspace panel, and a preview that runs but reaches nothing
+  async workspace(page, url) {
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.goto(url);
+    await page.keyboard.press("End");
+    const changes = await text(page, "#work-changes");
+    const files = await text(page, "#work-files");
+    const computer = await text(page, "#work-computer");
+    await page.evaluate(() => document.querySelectorAll("details.output").forEach((d) => { d.open = true; }));
+    await page.waitForTimeout(1500);
+    const frame = page.frames().find((f) => f.url().includes("-preview/"));
+    let preview = null;
+    if (frame) {
+      await frame.click("#b");
+      preview = {
+        x: await frame.locator("#x").innerText(),
+        title: await frame.title(),
+        button: await frame.locator("#b").innerText(),
+      };
+    }
+    return { errors, changes, files, computer, preview, parentTitle: await page.title(),
+             outputs: await text(page, "#work-end") };
+  },
   async ttt(page, url) {
     const errors = [];
     page.on("pageerror", (e) => errors.push(String(e)));

@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 NAME_RE = re.compile(r"^[a-z][a-z0-9_-]*$")
-KINDS = ("world", "agent", "wrapper")
+KINDS = ("world", "agent", "wrapper", "workspace")
 SPDX = "# SPDX-License-Identifier: MIT\n"
 
 
@@ -388,6 +388,97 @@ FILE_AGENTS = {
 }
 
 FILE_TEMPLATES = {"matrix": MATRIX_FILE, "quiz": QUIZ_FILE, "conversation": CONVERSATION_FILE}
+
+
+WORKSPACE_SCENARIO = """# Made by `agentplaykit new workspace __NAME__` (SPEC-030).
+# Agents share one isolated computer and work on a task; checks they never see decide the result.
+# Check it:  agentplaykit check scenario.yaml
+# Play it:   agentplaykit play scenario.yaml        (needs Docker or Podman)
+# Watch it:  agentplaykit view runs/__NAME__-1.jsonl
+agentplay: 1
+name: __NAME__
+seed: 1
+world:
+  use: workspace
+  config:
+    # What the members must achieve. Anything a computer can do: write code, analyse data,
+    # write a report. Be as precise as you would be with a person.
+    task: >
+      Build a calculator web page in index.html: two number fields with ids a and b, a button
+      with id go, and an element with id out that shows their sum when the button is pressed.
+      Put the script in app.js.
+
+    # One entry per agent of the scenario, with the same IDs. Everyone sees every role; each
+    # member sees only its own brief. Leave out `members` to make every agent a plain member.
+    members:
+      builder: {role: writes the page, brief: Write index.html and app.js.}
+      tester: {role: tests the page, brief: Read the files and fix what is wrong.}
+
+    mode: together            # together: one shared /work, taking turns; apart: one copy each
+    turns: {rounds: 4, actions: 5}
+
+    # The computer. The defaults are the safest: no network, members are not root.
+    image: python:3.12-slim   # any image with sh, tar, timeout and realpath
+    network: off              # off, setup (online for the setup commands only) or on
+    # setup: ["pip install pandas"]        # run as root before anyone starts (needs network: setup)
+    # start: [{name: web, run: "python -m http.server 8000", ready: "test -f /tmp/up"}]
+    # root: false             # true lets members install software themselves
+    # ports: [8000]           # watch a server on http://127.0.0.1:8000/ (needs network: on)
+    # keep: false             # true keeps the workspace after the run: agentplaykit workspace list
+
+    # Decide the result after the work ends, in a fresh container the members never saw.
+    checks:
+      - name: the files exist                 # a command: passes when it exits 0
+        run: test -f index.html && test -f app.js
+      - name: it adds 2 and 3                 # a headless browser clicks through the page
+        browser:                              # (the first one downloads a browser image)
+          open: index.html
+          steps: [{fill: "#a", text: "2"}, {fill: "#b", text: "3"}, {click: "#go"}]
+          expect: {text: {selector: "#out", equals: "5"}, no_errors: true}
+      - name: easy to use                     # a question for the judge evaluator below
+        judge: Would a person find this calculator easy to use?
+
+    # Files to keep next to the log, in runs/__NAME__-1-files/; the replay page previews them.
+    outputs: ["*.html", "*.js", "*.css"]
+
+agents:
+  # Scripted stand-ins that do the task, so the starter runs with no key. Put models in their
+  # place, for example {id: builder, use: ollama, config: {model: "qwen2.5:7b"}}.
+  - id: builder
+    use: scripted/shell
+    config:
+      actions:
+        - tool: write_file
+          path: index.html
+          content: |
+            <!doctype html>
+            <title>Calculator</title>
+            <input id="a" type="number"> + <input id="b" type="number">
+            <button id="go">=</button> <span id="out"></span>
+            <script src="app.js"></script>
+        - tool: write_file
+          path: app.js
+          content: |
+            document.getElementById("go").onclick = function () {
+              var a = Number(document.getElementById("a").value);
+              var b = Number(document.getElementById("b").value);
+              document.getElementById("out").textContent = a + b;
+            };
+        - {tool: pass}
+  - id: tester
+    use: scripted/shell
+    config:
+      actions:
+        - {tool: run, command: "ls -la && cat index.html app.js"}
+        - {tool: done}
+
+# evaluators:                 # answers the judge check above; needs a model
+#   - use: judge
+#     config: {agent: {use: ollama, config: {model: "qwen2.5:7b"}}}
+"""
+
+
+FILES["workspace"] = {"scenario.yaml": WORKSPACE_SCENARIO}  # SPEC-030 WSP-022
 
 
 def in_this_repository(folder: Path) -> bool:

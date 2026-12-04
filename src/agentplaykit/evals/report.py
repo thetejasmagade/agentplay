@@ -18,7 +18,7 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple, Un
 
 from agentplaykit.core import eval_path, log_lines
 from agentplaykit.core.errors import group_errors, run_problem
-from agentplaykit.evals.sections import behaviour_section, strategy_section
+from agentplaykit.evals.sections import behaviour_section, strategy_section, workspace_section
 
 PathLike = Union[str, Path]
 Interval = Dict[str, float]
@@ -533,6 +533,9 @@ def _world_report(world: Tuple[str, Any], runs: List[_Run]) -> Dict[str, Any]:
     strategy = strategy_section(runs, _rate)  # RPT-023, SPEC-022
     if strategy is not None:
         extra["strategy"] = strategy
+    workspace = workspace_section(runs, _rate)  # RPT-023, SPEC-030 WSP-021
+    if workspace is not None:
+        extra["workspace"] = workspace
     return {
         **extra,
         "world": {"name": world[0], "version": world[1]},
@@ -824,6 +827,28 @@ def _behaviour_lines(w: Dict[str, Any]) -> List[str]:
     return out
 
 
+def _workspace_lines(w: Dict[str, Any]) -> List[str]:
+    """RPT-023: workspace checks and who did what (SPEC-030 WSP-021)."""
+    ws = w.get("workspace")
+    if not ws:
+        return []
+    out = ["  checks:"]
+    for c in ws["checks"]:
+        rate = _rate_text(c["rate"])
+        out.append(f"    {c['name']} ({c['kind']})  passed {c['passed']}/{c['runs']}  {rate}")
+    out.append(
+        "  who did what: actions  files +new/changed  lines +/-  others' lines  messages  "
+        "done (failed)"
+    )
+    for c in ws["contributions"]:
+        out.append(
+            f"    {c['key']}  {c['actions']}  {c['files_created']}/{c['files_changed']}  "
+            f"+{c['lines_added']}/-{c['lines_removed']}  {c['lines_of_others_changed']}  "
+            f"{c['messages']}  {c['said_done']} ({c['done_but_failed']})"
+        )
+    return out
+
+
 def _strategy_lines(w: Dict[str, Any]) -> List[str]:
     """RPT-023: accuracy, regret and blunders (STR-010), learning (STR-008) and exploitation
     (STR-009), with "approximate, depth N" for approximate analysts (STR-015)."""
@@ -890,7 +915,7 @@ def format_leaderboard(report: Dict[str, Any]) -> str:
             lines.append(f"  {note}")
         if w["judge_cost_usd"]:
             lines.append(f"  judge cost (not counted above): ${w['judge_cost_usd']:.4f}")
-        lines += _behaviour_lines(w) + _strategy_lines(w)
+        lines += _workspace_lines(w) + _behaviour_lines(w) + _strategy_lines(w)
         lines.append("")
     for g in report.get("problems") or []:  # ERR-015
         lines.append(f"problem: {g['count']}x [{g['code']}] {g['what']}")

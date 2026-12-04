@@ -79,6 +79,13 @@ def shown(action: Any) -> str:
 
 
 def legal_line(actions: Any) -> str:
+    tools = tool_names(actions)
+    if "run" in tools:  # a sandbox or workspace: its short commands (HUM-003)
+        typed = ["run <command>"]
+        typed += ["read <path>"] if "read_file" in tools else []
+        typed += ["write <path> (then the text, and a line with only .)"] * ("write_file" in tools)
+        typed += [t for t in ("pass", "done") if t in tools]
+        return "commands: " + ", ".join(typed) + "; or a tool action as JSON"
     if not isinstance(actions, list):
         return "your move is checked against this schema: " + json.dumps(actions)
     if len(actions) <= SHOWN:
@@ -136,6 +143,44 @@ def read_move(text: str, actions: Any) -> Any:
         if problem:
             raise AgentError(f"{shown(action)} is not a legal move: {problem}")
     return action
+
+
+def tool_names(actions: Any) -> List[str]:
+    """The tools of a sandbox or workspace action schema, or [] for any other world."""
+    if not isinstance(actions, dict) or not isinstance(actions.get("oneOf"), list):
+        return []
+    names = []
+    for option in actions["oneOf"]:
+        const = ((option.get("properties") or {}).get("tool") or {}).get("const")
+        if isinstance(const, str):
+            names.append(const)
+    return names
+
+
+def short_command(text: str, actions: Any, more: Callable[[str], str]) -> Optional[Dict[str, Any]]:
+    """A workspace tool typed as a short command (HUM-003, SPEC-030 WSP-020): `run <command>`,
+    `read <path>`, `write <path>` then the text and a line with only `.`, `pass` and `done`.
+    None when the text is not one; `more` asks for the next line of a file."""
+    tools = tool_names(actions)
+    if "run" not in tools:
+        return None
+    word, _, rest = text.strip().partition(" ")
+    rest = rest.strip()
+    if word == "run" and rest:
+        return {"tool": "run", "command": rest}
+    if word == "read" and rest and "read_file" in tools:
+        return {"tool": "read_file", "path": rest}
+    if word == "write" and rest and "write_file" in tools:
+        lines = []
+        while True:
+            line = more("  | ")
+            if line.rstrip("\r\n") == ".":
+                break
+            lines.append(line.rstrip("\r\n"))
+        return {"tool": "write_file", "path": rest, "content": "\n".join(lines) + "\n"}
+    if word in ("pass", "done") and not rest and word in tools:
+        return {"tool": word}
+    return None
 
 
 def message(line: str) -> Dict[str, Any]:
@@ -433,6 +478,12 @@ class HumanAgent(Agent):
     def show(self, line: str = "") -> None:
         self._show(line)
 
+    def _more(self, prompt: str) -> str:
+        try:
+            return str(self.ask(prompt) or "")
+        except EOFError:
+            raise KeyboardInterrupt from None
+
     def _terminal(self, request: Dict[str, Any]) -> Dict[str, Any]:
         aid = request.get("agent_id") or self.agent_id
         actions = request.get("actions")
@@ -482,6 +533,13 @@ class HumanAgent(Agent):
                     say.append(m)
                     self.show("  (sent with your move)")
                 continue
+            typed = short_command(text, actions, self._more)
+            if typed is not None:
+                return {
+                    "action": typed,
+                    **({"say": say} if say else {}),
+                    "usage": {"cost_usd": 0.0},
+                }
             try:
                 action = read_move(text, actions)
             except AgentError as exc:

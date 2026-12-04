@@ -9,7 +9,7 @@ For every agent in any log (BHV-001):
 - averages, with count, sum and sum of squares so reports can pool runs: `messages_per_turn`,
   `message_length` (characters) and `output_tokens_per_move`;
 - the world's own labels (BHV-003, BHV-004): each `info.behaviour` entry of a step result is
-  one opportunity for that label.
+  one opportunity for that label, and so is each label in `run_end.outcome.behaviour`.
 
 Every rate is stored as `details.behaviours[agent][label] = {true, opportunities, evidence}`,
 the shape custom evaluators may return too (BHV-011).
@@ -127,6 +127,12 @@ class BehaviourEvaluator(Evaluator):
                     averages[agent]["output_tokens_per_move"].add(float(tokens))
             elif kind == "forfeit":
                 forfeit[agent] = seq
+            elif kind == "run_end":  # BHV-003: labels the world gives once, at the end
+                end_labels = as_dict(as_dict(e.get("outcome")).get("behaviour"))
+                for who, labels in end_labels.items():
+                    for label, value in as_dict(labels).items():
+                        if isinstance(value, bool):
+                            _count(rates.setdefault(str(who), {}), str(label), value, seq)
 
         for agent, seqs in failed.items():  # never recovered
             for _ in seqs:

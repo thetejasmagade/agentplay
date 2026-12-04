@@ -23,7 +23,7 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
 ## 3. Requirements
 
 ### `agentplaykit new`
-- **SCF-001** `agentplaykit new world <name>` (and, with `--kind matrix|quiz|conversation`, a world file instead of Python, SPEC-029 NCW-014) MUST write, in a new folder `<name>/` (or `--dir`):
+- **SCF-001** `agentplaykit new world <name>` (and `agentplaykit new workspace <name>`, SPEC-030 WSP-022) (and, with `--kind matrix|quiz|conversation`, a world file instead of Python, SPEC-029 NCW-014) MUST write, in a new folder `<name>/` (or `--dir`):
   a world file built with the helpers of SPEC-017, a `scenario.yaml` that runs it with scripted
   agents and no key, and a `test_<name>.py` that checks it with the testkit and the sloppy model.
 - **SCF-002** `agentplaykit new agent <name>` MUST write an agent file, a scenario that plays it
@@ -104,6 +104,7 @@ def test_debate_survives_small_model_mistakes():
 - 2026-12-03: Implemented in v0.9.0; every requirement has a test.
 - 2026-12-03: SCF-008 adds the `ambiguous` mistake and `constrain`, with SPEC-025.
 - 2026-12-04: SCF-001 adds `--kind` for world files, with SPEC-029.
+- 2026-12-04: SCF-001 mentions `new workspace`, with SPEC-030.
 
 ## Changes to other specs on acceptance
 - **SPEC-007, new CLI-017:** `agentplaykit new world|agent|wrapper` and `test --sloppy`.

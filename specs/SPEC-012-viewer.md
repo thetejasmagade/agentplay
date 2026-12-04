@@ -45,7 +45,7 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
 - **VWR-009** Replay controls MUST include first, previous, next, last, a step slider, play/pause with a speed setting, and the keys Left, Right, Space, Home and End.
 - **VWR-010** For the current step the page MUST show who acted, the observation they saw, the action, its reasoning, the step result (legal, or the rejection error), usage and running cost, and any `provider_error`, `agent_error`, `warning`, `forfeit` or `limit_hit` events of that step.
 - **VWR-011** A conversation panel MUST show every `message` up to the current step with sender, recipients (or "everyone") and step, and every `message_dropped` with its reason.
-- **VWR-012** A world MAY declare a view hint. v0.4 defines `{"type": "grid", "key": K, "rows": R, "cols": C}`: the viewer MUST draw `observation[K]` (a list of R×C cells, row by row) as a grid, and when an action is an integer index into it, highlight that cell. Without a hint, or with an unknown type, the viewer MUST show the observation as formatted, collapsible JSON. The `tic-tac-toe` world MUST declare a 3×3 grid on `board`. `{"type": "text", "key": K}` MUST show `observation[K]` (a string) as preformatted, monospaced text, with the rest of the observation as JSON below it (SPEC-028 OSP-012).
+- **VWR-012** A world MAY declare a view hint (a workspace's turns, files and preview are SPEC-030 WSP-019). v0.4 defines `{"type": "grid", "key": K, "rows": R, "cols": C}`: the viewer MUST draw `observation[K]` (a list of R×C cells, row by row) as a grid, and when an action is an integer index into it, highlight that cell. Without a hint, or with an unknown type, the viewer MUST show the observation as formatted, collapsible JSON. The `tic-tac-toe` world MUST declare a 3×3 grid on `board`. `{"type": "text", "key": K}` MUST show `observation[K]` (a string) as preformatted, monospaced text, with the rest of the observation as JSON below it (SPEC-028 OSP-012).
 - **VWR-013** For simultaneous worlds the page MUST show all actions of a round together, so a viewer sees that the agents chose at the same time.
 
 ### Summary page content
@@ -118,3 +118,4 @@ class TicTacToe(Environment):
 - 2026-12-03: Added VWR-027 (marked turns), with SPEC-021 and SPEC-022.
 - 2026-12-04: VWR-024 allows the turn and move paths when a human plays, with SPEC-027 (HUM-008 to HUM-011).
 - 2026-12-04: VWR-012 adds the `text` view, with SPEC-028.
+- 2026-12-04: VWR-012 points to the workspace panels of SPEC-030 WSP-019.

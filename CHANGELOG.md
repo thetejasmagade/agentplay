@@ -6,6 +6,46 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-04
+
+"Shared workspace": put one or more agents in one isolated computer, on any task, and see how
+they work.
+
+### Added
+- **The `workspace` world** (SPEC-030): members with roles and private briefs share `/work` and
+  take turns (`mode: together`), or each works in its own copy (`mode: apart`). Tools: `run`
+  (with `background: true` for servers), `write_file`, `read_file`, `pass` and `done`; messages
+  through the bus.
+- **You control the computer:** any image; `network: off`, `setup` (online for the setup
+  commands only) or `on`; `setup` commands run as root before anyone starts; `start` services
+  with ready checks; `root: true` for members; `ports` opened on `127.0.0.1`; `keep: true` to
+  look inside afterwards. `play` says before the run when the network is on or members are root.
+- **Who changed what:** every change to `/work`, including those made by commands, is
+  attributed to a member, with diffs, and counted per member in `run_end.outcome.members`:
+  actions, files, lines added and removed, other members' lines changed, messages and `done`.
+- **Checks the members never see**, in a fresh container: commands (`run`, with any image), a
+  headless browser that opens a page, clicks and types, and compares what it shows (`browser`),
+  and questions the judge evaluator answers from the final files and messages (`judge`).
+- **Outputs:** files matching `outputs` are kept next to the log, with their SHA-256.
+- `agentplaykit workspace list|exec|shell|rm`: give a running or kept workspace commands
+  yourself; what you change is attributed to `operator`. `sandbox prune` removes kept ones.
+- The replay page shows each turn's commands, results and diffs, the files at that turn, the
+  checks, a "who did what" table, and the kept files; an HTML output opens in an isolated
+  frame with no network.
+- Reports add each check's pass rate and a contribution table; the behaviour evaluator counts
+  `undid_others` and `done_but_failed`, and reads labels a world gives in
+  `run_end.outcome.behaviour`.
+- Playing yourself in a workspace: `run <command>`, `read <path>`, `write <path>`, `pass` and
+  `done`.
+- The judge evaluator needs no `rubric` for a workspace run with judge checks.
+- `agentplaykit new workspace NAME` writes a commented scenario with each kind of check.
+- `examples/workspace/`: a calculator checked in a browser, a todo command-line tool checked by
+  commands, and a CSV report for a judge. A "Workspaces" guide.
+
+### Fixed
+- `check` now reports a sandbox scenario whose agents are not the single agent `agent`, instead
+  of saying the scenario is fine and failing when it plays.
+
 ## [0.18.0] - 2026-12-04
 
 "Worlds without code": write a world in one YAML file, with no Python, and test agents on your

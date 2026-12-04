@@ -16,7 +16,11 @@
 | `agentplaykit bench board <submissions...> --out DIR` | Build a leaderboard page (`board.html`, `board.json`, replays) |
 | `agentplaykit bench lock <suite>` | Hash a suite and measure its baseline and reference agents into `suite.lock` |
 | `agentplaykit model check --agent <agent>` | Play short games three ways (as configured, `+format_hints`, `+constrained`) and recommend a setting (`--games N`, `--worlds`, `--out DIR`, `--workers N`, `--budget USD`); exits 1 if none plays reliably. See [Small models](small-models.md) |
-| `agentplaykit sandbox prune` | Remove leftover sandbox containers (only AgentPlay's) |
+| `agentplaykit sandbox prune` | Remove leftover sandbox containers and kept workspaces (only AgentPlay's) |
+| `agentplaykit workspace list` | List the workspaces on this machine ([Workspaces](workspaces.md)) |
+| `agentplaykit workspace exec RUN [--root] [--member M] -- COMMAND` | Run one command in a running workspace; what it changes is attributed to `operator` |
+| `agentplaykit workspace shell RUN [--root] [--member M]` | Open a shell in a running workspace |
+| `agentplaykit workspace rm RUN` | Remove a kept workspace |
 | `agentplaykit check s.yaml` | Report every problem in a scenario without running or importing code |
 | `agentplaykit check my-world.yaml` | Report every problem in a world file, with the field and a hint ([worlds without code](worlds-without-code.md)) |
 | `agentplaykit env list` | List available worlds |
@@ -26,6 +30,7 @@
 | `agentplaykit test world.py --sloppy` | Play a world against models that make small-model mistakes, and report how it copes |
 | `agentplaykit new world\|agent\|wrapper NAME [--dir DIR]` | Create a working starter: code, a scenario and a test |
 | `agentplaykit new world NAME --kind matrix\|quiz\|conversation` | Create a world file with no code, and a scenario that plays it |
+| `agentplaykit new workspace NAME` | Create a scenario where agents share a computer for a task, with each kind of check ([Workspaces](workspaces.md)) |
 | `agentplaykit doctor` | Check the installation (never prints key values) |
 
 `play` options: `--seed N`, `--out PATH` (a directory with `--runs`), `--max-steps N`,

@@ -1,6 +1,6 @@
 # SPEC-025: Small-model reliability
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Milestone:** v0.15 "Small models and chess opponents"
 - **Owners:** lead maintainer
 
@@ -158,6 +158,7 @@ A reply read leniently, in the log:
 - 2026-12-03: On building: REL-002 always offers `say`, because a request does not say whether
   the world allows messages, and the prompt offers `say` in every world (the bus drops messages
   a world does not allow); REL-015 names the built-in agent `testkit/sloppy`.
+- 2026-12-04: Implemented in v0.15.0; every requirement has a test.
 
 ## Changes to other specs on acceptance
 - **SPEC-003, new LOG-027:** the optional `read` field of `action` events (REL-009), in the run

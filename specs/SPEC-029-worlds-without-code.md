@@ -1,6 +1,6 @@
 # SPEC-029: Worlds without code
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Milestone:** v0.18 "Worlds without code"
 - **Owners:** lead maintainer
 
@@ -210,6 +210,7 @@ agentplaykit play pricing/scenario.yaml --human a
 - 2026-12-04: Initial draft.
 - 2026-12-04: Accepted by the lead maintainer.
 - 2026-12-04: NCW-018 names `scripted/lines`, a scripted agent that types text moves (ADP-004).
+- 2026-12-04: Implemented in v0.18.0; every requirement has a test.
 
 ## Changes to other specs on acceptance
 - **SPEC-005:** `world.use` may name a world file (NCW-002).

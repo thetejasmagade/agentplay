@@ -1,6 +1,6 @@
 # SPEC-028: OpenSpiel games
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Milestone:** v0.17 "Game library"
 - **Owners:** lead maintainer
 
@@ -164,6 +164,7 @@ agentplaykit play examples/openspiel/liars-dice.yaml --human bob
 - 2026-12-04: Initial draft.
 - 2026-12-04: Accepted by the lead maintainer; the text view names its field with `key`, as the grid view does.
 - 2026-12-04: OSP-014 puts the params a scenario sets in the world's name, found while implementing.
+- 2026-12-04: Implemented in v0.17.0; every requirement has a test.
 
 ## Changes to other specs on acceptance
 - **SPEC-006, REG-008:** the built-in world `openspiel`, and `openspiel/<game>` names.

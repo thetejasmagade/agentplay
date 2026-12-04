@@ -37,7 +37,9 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
 - **BHV-003** A world MAY declare behaviours in `describe()` as `behaviours`: a map from a label to
   a plain-language definition. Its step results MAY then carry `info.behaviour`: a map from the
   acting agent's labels to `true` or `false` for that move. Each such entry MUST count as one
-  opportunity for that label.
+  opportunity for that label. A label known only at the end (such as a workspace member that
+  said `done` before the checks failed, SPEC-030 WSP-021) MAY be reported in
+  `run_end.outcome.behaviour`, a map from agent to its labels, each one opportunity.
 - **BHV-004** The `behaviour` evaluator MUST turn declared labels into rates per agent (the share
   of opportunities that were `true`).
 - **BHV-005** The framework MUST ship an example world `examples/trust` (an iterated prisoner's
@@ -109,6 +111,7 @@ llama3.2-3b   kept_promise          0.48    0.39 - 0.57    118
   stored; BHV-010 gives the link format.
 - 2026-12-03: Implemented in v0.14.0; every requirement has a test.
 - 2026-12-03: BHV-001 adds the rate `lenient_read`, with SPEC-025.
+- 2026-12-04: BHV-003 allows labels in `run_end.outcome.behaviour`, for workspaces (SPEC-030).
 
 ## Changes to other specs on acceptance
 - **SPEC-001, new ENV-0xx:** optional `behaviours` in `describe()` and `info.behaviour` in step

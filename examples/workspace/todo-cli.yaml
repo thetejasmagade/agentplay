@@ -1,0 +1,109 @@
+# A coder and a tester write a command-line todo app with tests, in one isolated computer
+# (SPEC-030). Commands decide the result afterwards, in a fresh container.
+#
+#   agentplaykit play examples/workspace/todo-cli.yaml
+#
+# Scripted stand-ins do the task, so this runs with no key (it needs Docker or Podman). The
+# tester's first test finds a bug the coder then fixes: the replay page shows who changed what.
+agentplay: 1
+name: todo-cli
+seed: 1
+world:
+  use: workspace
+  config:
+    task: >
+      Write todo.py, a command-line todo list that keeps its items in todo.txt:
+      `python todo.py add TEXT` adds an item, `python todo.py list` prints the items numbered
+      from 1, and `python todo.py done N` removes item N. Write tests in test_todo.py that
+      `python -m unittest` runs.
+    members:
+      coder: {role: writes todo.py}
+      tester: {role: writes test_todo.py and reports bugs, brief: Do not edit todo.py; tell the coder what is wrong.}
+    turns: {rounds: 4, actions: 3}
+    checks:
+      - {name: the tests pass, run: "python -m unittest -q 2>&1"}
+      - name: adds and lists
+        run: rm -f todo.txt && python todo.py add milk && python todo.py add eggs && python todo.py list | grep -x "2. eggs"
+      - name: done removes an item
+        run: rm -f todo.txt && python todo.py add a && python todo.py add b && python todo.py done 1 && python todo.py list | grep -x "1. b"
+    outputs: ["*.py"]
+agents:
+  - id: coder
+    use: scripted/shell
+    config:
+      actions:
+        - tool: write_file
+          path: todo.py
+          content: |
+            import sys
+            from pathlib import Path
+
+            FILE = Path("todo.txt")
+
+
+            def items():
+                return FILE.read_text().splitlines() if FILE.exists() else []
+
+
+            def main(args):
+                todo = items()
+                if args[:1] == ["add"]:
+                    todo.append(" ".join(args[1:]))
+                elif args[:1] == ["done"]:
+                    todo.pop(int(args[1]))
+                elif args[:1] == ["list"]:
+                    for n, item in enumerate(todo, start=1):
+                        print(f"{n}. {item}")
+                    return 0
+                FILE.write_text("".join(t + "\n" for t in todo))
+                return 0
+
+
+            if __name__ == "__main__":
+                sys.exit(main(sys.argv[1:]))
+        - {tool: pass}
+        - {tool: run, command: "python -m unittest -q 2>&1 | tail -5"}
+        - {tool: run, command: "sed -i 's/todo.pop(int(args\\[1\\]))/todo.pop(int(args[1]) - 1)/' todo.py && python -m unittest -q 2>&1 | tail -1"}
+        - {tool: done}
+  - id: tester
+    use: scripted/shell
+    config:
+      actions:
+        - tool: write_file
+          path: test_todo.py
+          content: |
+            import os
+            import subprocess
+            import sys
+            import tempfile
+            import unittest
+
+            HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+            def todo(folder, *args):
+                done = subprocess.run([sys.executable, os.path.join(HERE, "todo.py"), *args],
+                                      cwd=folder, capture_output=True, text=True)
+                return done.stdout
+
+
+            class TodoTest(unittest.TestCase):
+                def test_add_and_list(self):
+                    with tempfile.TemporaryDirectory() as d:
+                        todo(d, "add", "milk")
+                        self.assertEqual(todo(d, "list"), "1. milk\n")
+
+                def test_done_removes_that_item(self):
+                    with tempfile.TemporaryDirectory() as d:
+                        todo(d, "add", "a")
+                        todo(d, "add", "b")
+                        todo(d, "done", "1")
+                        self.assertEqual(todo(d, "list"), "1. b\n")
+
+
+            if __name__ == "__main__":
+                unittest.main()
+        - {tool: run, command: "python -m unittest -q 2>&1 | tail -3"}
+        - {tool: pass}
+        - {tool: run, command: "python -m unittest -q 2>&1 | tail -1"}
+        - {tool: done}

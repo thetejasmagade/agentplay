@@ -52,6 +52,7 @@ strategies, and behaviour.**
 | v0.16 | Play it yourself: a `human` agent for any world, in the terminal or by clicking in the browser |
 | v0.17 | Game library: OpenSpiel's 120+ games as worlds, eight of them with written rules |
 | v0.18 | Worlds without code: games of choices, quizzes and conversations in one YAML file |
+| v0.19 | Shared workspace: agents in one isolated computer on any task, with who changed what and hidden checks |
 
 The [changelog](https://github.com/thetejasmagade/agentplay/blob/master/CHANGELOG.md) lists
 every change.
@@ -148,6 +149,18 @@ feedback.
   or a conversation with private briefs and a final choice.
 - Checked like a scenario, with every problem and a hint; no code ever runs.
 - `agentplaykit new world NAME --kind matrix|quiz|conversation` writes a starter that runs.
+
+**v0.19: Shared workspace** (build environments, evaluate behaviour), **released** · spec:
+[SPEC-030 shared workspace](specs/SPEC-030-shared-workspace.md)
+
+- One or more agents in one isolated computer with a shared folder, roles and messages, on any
+  task: build a web page, write a tool and its tests, analyse data, fix a bug.
+- Checked by commands, by clicking through a page in a headless browser, or by a judge; or each
+  agent alone on the same task, to compare them.
+- Who changed what, turn by turn; the files they made kept, and the page they built viewable in
+  the replay.
+- You control the computer: offline or online, install and start anything before they begin,
+  root or not, ports to watch their work, and a shell into it during or after the run.
 
 **Later**
 
