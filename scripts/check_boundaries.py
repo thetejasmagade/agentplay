@@ -14,9 +14,10 @@ from pathlib import Path
 SRC = Path("src/agentplaykit")
 CORE_FORBIDDEN = {"agents", "envs", "evals"}
 SDK_OWNERS = {
-    "anthropic": "anthropic_agent",
-    "mcp": "mcp_agent",
-}  # vendor SDK -> only adapter allowed to import it
+    "anthropic": "agents/anthropic_agent.py",
+    "mcp": "agents/mcp_agent.py",
+    "pyspiel": "envs/openspiel.py",
+}  # vendor SDK -> the only module allowed to import it
 
 
 def imported_modules(tree: ast.AST) -> list[str]:
@@ -41,8 +42,8 @@ def main() -> int:
             if is_core_import and parts[1] in CORE_FORBIDDEN:
                 errors.append(f"{path}: core must not import agentplaykit.{parts[1]}")
             owner = SDK_OWNERS.get(parts[0])
-            if owner and not (rel.parts[0] == "agents" and rel.stem == owner):
-                errors.append(f"{path}: SDK '{parts[0]}' may only be imported in agents/{owner}.py")
+            if owner and rel.as_posix() != owner:
+                errors.append(f"{path}: SDK '{parts[0]}' may only be imported in {owner}")
     print("\n".join(errors))
     return 1 if errors else 0
 

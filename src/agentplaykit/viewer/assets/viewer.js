@@ -250,6 +250,14 @@
     }
     return null;
   }
+  // VWR-012: a text view shows the world's own text as it is, then the other fields as JSON
+  function obsText(data) {
+    var view = (model.start && model.start.world && model.start.world.view) || null;
+    if (!view || view.type !== "text" || !data || typeof data[view.key] !== "string") return json(data);
+    var rest = {}, more = false;
+    Object.keys(data).forEach(function (k) { if (k !== view.key) { rest[k] = data[k]; more = true; } });
+    return data[view.key].replace(/\s+$/, "") + (more ? "\n\n" + json(rest) : "");
+  }
   function renderBoard(frame) {
     var board = byId("board");
     clear(board);
@@ -361,7 +369,7 @@
     var obs = frame.obs;
     byId("observation-title").textContent = obs.length > 1 ? "What they saw" : obs.length ? "What " + obs[0].agent + " saw" : "What they saw";
     byId("observation").textContent = obs.map(function (o) {
-      var text = (obs.length > 1 ? o.agent + ":\n" : "") + (o.hidden ? "(hidden while you play)" : json(o.data));
+      var text = (obs.length > 1 ? o.agent + ":\n" : "") + (o.hidden ? "(hidden while you play)" : obsText(o.data));
       // SPEC-016 WRP-010: what the agent actually got after its wrappers changed the request
       if (o.seen) text += "\n\nAfter wrappers, " + o.agent + " also got:\n" + json(o.seen);
       return text;

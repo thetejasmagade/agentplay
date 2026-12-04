@@ -142,6 +142,21 @@ jobs:
       - run: python -m pip install -e ".[dev,anthropic,mcp]"
       - run: python -m pytest tests/conformance/test_adapters.py -q
 
+  openspiel:
+    # SPEC-028: OpenSpiel games, with the extra installed (wheels for Python 3.11+ everywhere)
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python -m pip install -e ".[dev,openspiel]"
+      - run: agentplaykit env list openspiel
+      - run: python -m pytest tests/conformance/test_openspiel.py -q -rs
+
   hf:
     # SPEC-015: the transformers agent with real libraries and a tiny Hub model, on CPU
     runs-on: ubuntu-latest
