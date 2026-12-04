@@ -23,7 +23,7 @@ strategies, and behaviour.**
 | Pillar | Available now | Still to build |
 | --- | --- | --- |
 | **Model-agnostic** | `chat_api` for any OpenAI-compatible API; presets for OpenAI, OpenRouter, Groq, DeepSeek, Gemini, Mistral, Together, Hugging Face and Ollama; `anthropic`; `transformers` for local models; `command`, `http` and `mcp` for any program; constrained output and `model check` for small models | Images in observations for vision models; adapters for agent frameworks |
-| **Build environments** | A small world interface and world helpers, `agentplaykit new`, worlds from files and plugins, a test kit with sloppy models; built-in tic-tac-toe, rock-paper-scissors, chess, blank and sandbox (Docker) worlds; scripted chess opponents at three levels; debate, negotiation and trust examples; 120+ OpenSpiel games, with hidden information, chance and cooperation | No-code world templates (matrix games, conversations, quizzes); computer opponents and move analysis for OpenSpiel games; PettingZoo environments |
+| **Build environments** | A small world interface and world helpers, `agentplaykit new`, worlds from files and plugins, a test kit with sloppy models; built-in tic-tac-toe, rock-paper-scissors, chess, blank and sandbox (Docker) worlds; scripted chess opponents at three levels; debate, negotiation and trust examples; 120+ OpenSpiel games, with hidden information, chance and cooperation | No-code worlds: matrix games, quizzes and conversations (v0.18); computer opponents and move analysis for OpenSpiel games; PettingZoo environments |
 | **Connect AI agents** | The same prompt for every model, chat between agents, limits, retries and forfeits; wrappers for memory, instructions and format hints; lenient reading of imperfect replies, the same for every model; playing a world yourself, in the terminal or the browser (`play --human`) | Nothing planned yet |
 | **Run experiments** | Scenarios, seeds, `--runs N`, tournaments, cost budgets, live view, replays, sandboxed tasks; experiment files that sweep agents, worlds, settings and seeds, in parallel and resumable | Running workers on other machines; stopping a cell early once results are clear |
 | **Evaluate intelligence** | Outcomes, pass rates, ratings with intervals (Bradley–Terry), leaderboards; versioned benchmark suites with a combined score, verification and static leaderboards | Held-out seeds; publishing boards to the Hugging Face Hub |
@@ -139,6 +139,14 @@ feedback.
   only what OpenSpiel says they may see.
 - Featured games with written rules and readable observations: Connect Four, Kuhn and Leduc
   poker, Liar's Dice, Goofspiel, Battleship, Hanabi and the Prisoner's Dilemma.
+
+**v0.18: Worlds without code** (build environments), **spec drafted** · spec:
+[SPEC-029 worlds without code](specs/SPEC-029-worlds-without-code.md)
+
+- A world in one YAML file, no Python: a game of choices and payoffs, a quiz from a CSV file,
+  or a conversation with private briefs and a final choice.
+- Checked like a scenario, with every problem and a hint; no code ever runs.
+- `agentplaykit new world NAME --kind matrix|quiz|conversation` writes a starter that runs.
 
 **Later**
 
