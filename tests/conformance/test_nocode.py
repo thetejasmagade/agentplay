@@ -249,8 +249,9 @@ def test_NCW_005_names_versions_and_hashes() -> None:
     world = events(result.log_path)[0]["world"]
     assert world["name"] == "quiz" and world["version"] == "2" and world["kind"] == "quiz"
     assert world["files"] == {
-        "quiz.yaml": hashlib.sha256(text.encode()).hexdigest(),
-        "q.csv": hashlib.sha256(data.encode()).hexdigest(),
+        # the bytes on disk (Windows writes \r\n line endings)
+        "quiz.yaml": hashlib.sha256(Path("quiz.yaml").read_bytes()).hexdigest(),
+        "q.csv": hashlib.sha256(Path("q.csv").read_bytes()).hexdigest(),
     }
     assert main(["report", str(result.log_path)]) == 0
 
