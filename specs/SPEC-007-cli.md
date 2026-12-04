@@ -26,7 +26,7 @@ Commands users run: `play`, `check`, `env list`, `doctor` (and `--runs N` in M5)
 - **CLI-014** `agentplaykit report <path>... [--out DIR] [--no-open] [--no-pages]` MUST behave as SPEC-013 RPT-008, RPT-009 and RPT-019; `agentplaykit play` on a tournament scenario MUST behave as RPT-004 to RPT-007.
 - **CLI-015** `agentplaykit sandbox prune` MUST behave as SPEC-014 SBX-018 (removing kept workspaces too), `agentplaykit workspace list|exec|shell|rm` as SPEC-030 WSP-009, and `doctor` MUST report the container runtime as SBX-017 describes, without failing when there is none (sandbox worlds are optional).
 - **CLI-016** `doctor` MUST report the Hugging Face extra, PyTorch and the available devices as SPEC-015 HFM-014 describes, without failing when they are missing, and loading a Hub model MUST print the download notice of HFM-011.
-- **CLI-017** `agentplaykit new world|agent|wrapper|workspace <name> [--dir DIR]` MUST write a working starter as SPEC-018 SCF-001 to SCF-006 and SPEC-030 WSP-022 describe, and `agentplaykit test <file> --sloppy` MUST report how a world copes with small-model mistakes (SCF-010).
+- **CLI-017** `agentplaykit new world|agent|wrapper|workspace|browser <name> [--dir DIR]` MUST write a working starter as SPEC-018 SCF-001 to SCF-006, SPEC-030 WSP-022 and SPEC-031 BRW-023 describe, and `agentplaykit test <file> --sloppy` MUST report how a world copes with small-model mistakes (SCF-010).
 - **CLI-018** `agentplaykit experiment plan|run|status` MUST behave as SPEC-019 describes, and `agentplaykit check` MUST also accept an experiment file (EXP-002).
 - **CLI-019** `agentplaykit bench lock|run|verify|board` MUST behave as SPEC-020 describes; a suite MAY be named by a built-in suite's name, its folder or its `suite.yaml`.
 - **CLI-020** `agentplaykit model check --agent <agent>` MUST behave as SPEC-025 REL-011 to REL-014 describe.
@@ -67,3 +67,4 @@ error: unknown world "tic-tac-tow" (scenario.yaml:world.use) -> did you mean "ti
 - 2026-12-04: CLI-004 adds `env list openspiel`, with SPEC-028.
 - 2026-12-04: CLI-009 takes a world file, and `check` validates one, with SPEC-029 (NCW-004, NCW-015).
 - 2026-12-04: CLI-015 adds `workspace list|exec|shell|rm` and CLI-017 `new workspace`, with SPEC-030.
+- 2026-12-04: CLI-017 adds `new browser`, with SPEC-031.

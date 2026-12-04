@@ -284,6 +284,7 @@ logic        23      1   +104/-31             0         9  yes
 - 2026-12-04: WSP-008 states that ports need `network: on` and `mode: together`; the first
   example uses `network: on` and the judge evaluator's real config.
 - 2026-12-04: Implemented in v0.19.0; every requirement has a test.
+- 2026-12-04: WSP-016: the browser image and the step and expectation syntax are shared with the browser world of SPEC-031.
 
 ## Changes to other specs on acceptance
 - **SPEC-014:** the sandbox's container, isolation and check machinery are shared with
