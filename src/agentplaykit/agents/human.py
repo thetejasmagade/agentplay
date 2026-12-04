@@ -108,6 +108,12 @@ def read_move(text: str, actions: Any) -> Any:
         exact = [a for a in actions if shown(a) == text.strip() or str(a) == text.strip()]
         if exact:
             return exact[0]
+    if isinstance(actions, dict) and actions.get("type") == "string":
+        # free text (an answer, a message): what the person typed is the move, even "144"
+        problem = check_schema(text.strip(), actions)
+        if problem:
+            raise AgentError(f"{shown(text.strip())} is not a legal move: {problem}")
+        return text.strip()
     try:
         action = parse_text_reply(text, actions)["action"]
     except AgentError as exc:
