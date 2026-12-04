@@ -108,8 +108,9 @@ def read_questions(base: Path, name: Any) -> Tuple[List[Any], Optional[str], Lis
     fld = "questions_file"
     if not isinstance(name, str) or not name:
         return [], None, [(fld, "must be a file name", "for example questions_file: questions.csv")]
-    target = (base / name).resolve()
-    root = base.resolve()
+    # absolute first: before Python 3.10, Windows resolves a missing file to a relative path
+    target = (base / name).absolute().resolve()
+    root = base.absolute().resolve()
     if root != target and root not in target.parents:  # NCW-003: only in its own folder
         return (
             [],
@@ -915,7 +916,7 @@ _CLASSES: Dict[str, Type[FileWorld]] = {}
 def world_class(path: Any) -> Type[FileWorld]:
     """The world class for a world file (no code runs, NCW-003). Problems surface when it is
     created, with every field that is wrong."""
-    full = Path(path).resolve()
+    full = Path(path).absolute().resolve()
     key = str(full)
     if key not in _CLASSES:
         _CLASSES[key] = type(f"WorldFile_{full.stem}", (FileWorld,), {"path": full})
