@@ -33,6 +33,8 @@ from agentplaykit.core import (
 from agentplaykit.registry import REGISTRY, RENAMED, Entry, Project, Registry, RegistryError
 
 SECRET_KEY = re.compile(r"(api[_-]?key|token|secret|password|passwd|access[_-]?key)$", re.I)
+OPENSPIEL_PREFIX = "openspiel/"  # `use: openspiel/<game>` (SPEC-028 OSP-001)
+OPENSPIEL_TARGET = "agentplaykit.envs.openspiel:OpenSpiel"
 KIND_WORD = {"env": "world", "agent": "agent", "evaluator": "evaluator", "wrapper": "wrapper"}
 MISSING_FIX = {
     "agentplay": 'add "agentplay: 1" as the first line',
@@ -133,8 +135,8 @@ class _Loader:
         self.problems: List[Problem] = []
         self.failed: Set[str] = set()
 
-    def add(self, fld: str, what: str, fix: str) -> None:
-        problem = Problem(self.source, fld, what, fix)
+    def add(self, fld: str, what: str, fix: str, code: str = "config.invalid") -> None:
+        problem = Problem(self.source, fld, what, fix, code)
         if problem not in self.problems:
             self.problems.append(problem)
 
@@ -386,10 +388,22 @@ def _load(
     def component(fld: str, raw: Any, kind: str) -> Component:
         raw = raw if isinstance(raw, dict) else {}
         comp = Component(fld, str(raw.get("use", "")), dict(raw.get("config") or {}), raw.get("id"))
+        shorthand = ""
+        if kind == "env" and comp.use.startswith(OPENSPIEL_PREFIX):  # OSP-001
+            shorthand, game = comp.use, comp.use[len(OPENSPIEL_PREFIX) :]
+            if comp.config.get("game", game) != game:
+                loader.add(
+                    f"{fld}.config.game",
+                    f'"{comp.config["game"]}" does not match "use: {comp.use}"',
+                    'remove config.game, or use "use: openspiel"',
+                )
+            comp.config["game"] = game
+            comp.use = "openspiel"
         if isinstance(raw.get("name"), str):
             comp.name = raw["name"]
         if comp.use and not loader.skip(fld):
             comp.entry = loader.resolve(kind, comp.use, fld, project)
+        comp.use = shorthand or comp.use  # messages keep the name the scenario used
         for j, item in enumerate(raw.get("wrap") or [] if kind == "agent" else []):
             where = f"{fld}.wrap[{j}]"
             if isinstance(item, str):
@@ -406,6 +420,15 @@ def _load(
         return comp
 
     world = component("world", doc.get("world"), "env")
+    if world.entry is not None and world.entry.target == OPENSPIEL_TARGET:
+        from agentplaykit.envs.openspiel import config_problems  # OSP-003: OpenSpiel's own check
+
+        tour = doc.get("tournament")
+        seats = len(doc.get("agents") or []) or len(
+            (tour.get("roles") or []) if isinstance(tour, dict) else []
+        )
+        for fld, message, fix, code in config_problems(world.config, seats):
+            loader.add("agents" if fld == "agents" else f"world.{fld}", message, fix, code)
     agents = [component(f"agents[{i}]", a, "agent") for i, a in enumerate(doc.get("agents") or [])]
     tournament: Optional[Tournament] = None
     tour = doc.get("tournament")
@@ -520,8 +543,11 @@ def prepare(scenario: Scenario, registry: Optional[Registry] = None) -> Prepared
                     )
                 ]
             )
+        config = comp.config
+        if kind == "env" and getattr(cls, "seats_from_scenario", False):  # OSP-005
+            config = {"players": [str(a.id) for a in scenario.agents], **config}
         try:
-            return cls(comp.config)
+            return cls(config)
         except Exception as exc:  # bad config, missing key or missing extra
             code = getattr(exc, "code", None)
             if not isinstance(code, str):

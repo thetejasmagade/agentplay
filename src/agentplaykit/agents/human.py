@@ -192,6 +192,17 @@ def draw(observation: Any, actions: Any, world: Dict[str, Any]) -> List[str]:
     """The observation as the person sees it: a grid when the world declares one, then the
     other fields; otherwise indented JSON."""
     view = world.get("view") if isinstance(world.get("view"), dict) else None
+    if isinstance(observation, dict) and view and view.get("type") == "text":  # VWR-012
+        text = observation.get(view.get("key"))
+        if isinstance(text, str):
+            lines = [line.rstrip() for line in text.rstrip().splitlines()] + [""]
+            for name, value in observation.items():
+                if name != view.get("key") and value != actions:
+                    shown = (
+                        value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+                    )
+                    lines.append(f"{name}: {shown}")
+            return lines
     if not isinstance(observation, dict) or not view or view.get("type") != "grid":
         return json.dumps(observation, indent=2, ensure_ascii=False).splitlines()
     key, rows, cols = view.get("key"), view.get("rows"), view.get("cols")

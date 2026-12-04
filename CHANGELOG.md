@@ -6,10 +6,38 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-04
+
+"Game library": OpenSpiel's 120+ games as worlds, with hidden information, chance,
+simultaneous moves and cooperation.
+
+### Added
+- **OpenSpiel games** (SPEC-028): `world: {use: openspiel/<game>}`, with OpenSpiel's options as
+  `params`, after `pip install "agentplaykit[openspiel]"` (Python 3.9+ on Linux and macOS,
+  3.11+ on Windows). Each player sees only OpenSpiel's view for that player; chance is drawn
+  from the run's seed; scores are OpenSpiel's returns. `check` reports unknown games, misspelled
+  params and a wrong number of agents, with a "did you mean" hint.
+- **Featured games** with written rules and readable observations: Connect Four (a grid in the
+  viewer), Kuhn and Leduc poker, Liar's Dice, Goofspiel, Battleship, Hanabi and the Prisoner's
+  Dilemma. Other matrix games show their payoff table.
+- `agentplaykit env list openspiel` lists every game, marking featured ones, ones that need
+  params and ones that cannot be played.
+- A **text view** for worlds (`view: {type: "text", key: ...}`): the replay page and the
+  terminal show that field as preformatted text.
+- `examples/openspiel/`: Kuhn poker between two models, and Liar's Dice against a model.
+- A "Game library" guide.
+
+### Changed
+- Reports keep an OpenSpiel game's params apart: `openspiel/goofspiel(num_cards=6)` is its own
+  world.
+
+### Fixed
+- The 0.16.0 notes said 0.15.0 was never published to PyPI; it was.
+
 ## [0.16.0] - 2026-12-04
 
 "Play it yourself": take a seat in any world and play against a model, a scripted opponent or
-another agent. Version 0.15.0 was never published to PyPI; this release includes its changes.
+another agent.
 
 ### Added
 - **The `human` agent** (SPEC-027): `use: human` seats a person, listed in reports as

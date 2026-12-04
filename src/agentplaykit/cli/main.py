@@ -532,6 +532,9 @@ def cmd_check(args: argparse.Namespace) -> int:
 def cmd_env_list(args: argparse.Namespace) -> int:
     from agentplaykit.registry import REGISTRY
 
+    if getattr(args, "family", None) == "openspiel":
+        return _list_openspiel()
+
     entries = REGISTRY.list("env", REGISTRY.project_entries(Path.cwd()))
     rows = [("NAME", "SOURCE", "DESCRIPTION")]
     rows += [(e.name, e.level, e.description or e.source) for e in entries]
@@ -539,6 +542,33 @@ def cmd_env_list(args: argparse.Namespace) -> int:
     w1 = max(len(r[1]) for r in rows) + 2
     for name, source, desc in rows:
         print(f"{name:<{w0}}{source:<{w1}}{desc}".rstrip())
+    return EXIT_OK
+
+
+def _list_openspiel() -> int:
+    """Every OpenSpiel game, marking featured ones and ones AgentPlay cannot play (OSP-016)."""
+    from agentplaykit.envs import openspiel
+
+    if not openspiel.installed():
+        _err(f"error: OpenSpiel is not installed -> {openspiel.EXTRA_FIX} [config.missing_extra]")
+        return EXIT_USAGE
+    rows = openspiel.catalogue()
+    width = max(len(r["name"]) for r in rows) + 2
+    print(f"{'GAME':<{width}}NOTES")
+    for r in rows:
+        note = r["long_name"]
+        if r["featured"]:
+            note += " (featured: written rules)"
+        if not r["playable"]:
+            note += f" (cannot be played: {r['why']})"
+        elif r["needs_params"]:
+            note += f" (needs params: {r['needs_params']})"
+        print(f"{r['name']:<{width}}{note}")
+    playable = sum(r["playable"] for r in rows)
+    print(
+        f"\n{playable} of {len(rows)} games can be played, with OpenSpiel "
+        f"{openspiel.openspiel_version()}: world: {{use: openspiel/<game>}}"
+    )
     return EXIT_OK
 
 
@@ -784,6 +814,9 @@ def build_parser() -> argparse.ArgumentParser:
     env = sub.add_parser("env", help="worlds")
     env_sub = env.add_subparsers(dest="env_command")
     env_list = env_sub.add_parser("list", help="list available worlds")
+    env_list.add_argument(
+        "family", nargs="?", choices=["openspiel"], help="openspiel: list every OpenSpiel game"
+    )
     env_list.set_defaults(func=cmd_env_list)
 
     test = sub.add_parser("test", help="check a world or agent file against the specs")

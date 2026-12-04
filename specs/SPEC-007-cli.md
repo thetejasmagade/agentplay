@@ -14,7 +14,7 @@ Commands users run: `play`, `check`, `env list`, `doctor` (and `--runs N` in M5)
 - **CLI-001** The command MUST be `agentplaykit` (also `python -m agentplaykit`); `--version` prints the version.
 - **CLI-002** `agentplaykit play <scenario> [--seed N] [--out PATH] [--max-steps N] [--max-cost USD] [--runs N]` MUST run the scenario and write the log. With no arguments it runs a built-in demo needing no API key.
 - **CLI-003** `agentplaykit check <scenario>` MUST validate the scenario and report all problems (not just the first), without importing plugin code and without network access.
-- **CLI-004** `agentplaykit env list` MUST list registered worlds with source and description (REG-007).
+- **CLI-004** `agentplaykit env list` MUST list registered worlds with source and description (REG-007); `agentplaykit env list openspiel` MUST list OpenSpiel's games (SPEC-028 OSP-016).
 - **CLI-005** `agentplaykit doctor` MUST check Python version, dependencies and optional extras, API key variables set (never printing values), write access to the log directory, and print a pass/fail line with the fix for each.
 - **CLI-006** Exit codes MUST follow the Terms above and be documented in `--help`.
 - **CLI-007** An error MUST print on stderr as `error: <what> (<file>:<field>) -> <fix> [<code>]` (SPEC-023); stack traces appear only with `--debug`, and an unexpected crash prints an `internal.bug` record (ERR-013).
@@ -64,3 +64,4 @@ error: unknown world "tic-tac-tow" (scenario.yaml:world.use) -> did you mean "ti
 - 2026-12-02: Added CLI-019 (`bench`), with SPEC-020.
 - 2026-12-03: Added CLI-020 (`model check`), with SPEC-025.
 - 2026-12-04: Added CLI-021 (`play --human`), with SPEC-027.
+- 2026-12-04: CLI-004 adds `env list openspiel`, with SPEC-028.

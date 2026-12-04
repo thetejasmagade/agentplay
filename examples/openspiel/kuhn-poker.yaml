@@ -1,0 +1,15 @@
+# Kuhn poker between two models: a small poker game with bluffing (SPEC-028).
+# Needs the extra and Ollama with the two models pulled:
+#   pip install "agentplaykit[openspiel]"
+#   ollama pull qwen2.5:7b && ollama pull llama3.2
+#   agentplaykit play examples/openspiel/kuhn-poker.yaml --runs 20
+# Each game is one hand; --runs 20 plays 20 hands with different deals (seeds).
+# `agentplaykit report runs/` then shows who won more chips.
+agentplay: 1
+name: kuhn-poker
+seed: 1
+world: {use: openspiel/kuhn_poker}
+agents:
+  - {id: alice, use: ollama, config: {model: "qwen2.5:7b", constrain: true}}
+  - {id: bob, use: ollama, config: {model: llama3.2, constrain: true}}
+limits: {max_steps: 10}

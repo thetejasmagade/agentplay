@@ -43,7 +43,7 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
 
 ### In the terminal
 - **HUM-006** Each turn MUST print the observation as a grid when the world declares a grid view
-  (VWR-012), and otherwise as indented JSON. In a grid, an empty cell MUST show its index when
+  (VWR-012), as preformatted text when it declares a text view, and otherwise as indented JSON. In a grid, an empty cell MUST show its index when
   the actions are integer indices into the grid (so tic-tac-toe shows the numbers to type), and
   `.` otherwise; the chess board MUST be labelled with files a to h and ranks 1 to 8, with the
   person's colour at the bottom. Then it MUST print new messages, notes and the last error; the
@@ -137,6 +137,7 @@ agents:
 ## 7. Change log
 - 2026-12-04: Initial draft.
 - 2026-12-04: Accepted by the lead maintainer.
+- 2026-12-04: HUM-006 prints a `text` view as text, with SPEC-028.
 
 ## Changes to other specs on acceptance
 - **SPEC-007:** `play --human [ID]` (HUM-012).

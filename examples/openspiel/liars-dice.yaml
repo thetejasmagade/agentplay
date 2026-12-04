@@ -1,0 +1,15 @@
+# Liar's Dice: you against a model. Each of you has one secret die; bid on all the dice,
+# or call Liar (SPEC-028, SPEC-027).
+#   pip install "agentplaykit[openspiel]"
+#   ollama pull qwen2.5:7b
+#   agentplaykit play examples/openspiel/liars-dice.yaml --human you
+# Add --live to play in the browser. More dice: params: {numdice: 2}.
+# No model? Replace the model with {use: scripted/random}.
+agentplay: 1
+name: liars-dice
+seed: 1
+world: {use: openspiel/liars_dice}
+agents:
+  - {id: model, use: ollama, config: {model: "qwen2.5:7b", constrain: true}}
+  - {id: you, use: human}
+limits: {max_steps: 40}
