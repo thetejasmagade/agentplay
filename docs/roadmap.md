@@ -149,6 +149,16 @@ feedback.
 - Checked like a scenario, with every problem and a hint; no code ever runs.
 - `agentplaykit new world NAME --kind matrix|quiz|conversation` writes a starter that runs.
 
+**v0.19: Shared workspace** (build environments, evaluate behaviour), **spec drafted** · spec:
+[SPEC-030 shared workspace](specs/SPEC-030-shared-workspace.md)
+
+- One or more agents in one isolated computer with a shared folder, roles and messages, on any
+  task: build a web page, write a tool and its tests, analyse data, fix a bug.
+- Checked by commands, by clicking through a page in a headless browser, or by a judge; or each
+  agent alone on the same task, to compare them.
+- Who changed what, turn by turn; the files they made kept, and the page they built viewable in
+  the replay.
+
 **Later**
 
 - A browser world for testing websites, with an allow-list of sites.
