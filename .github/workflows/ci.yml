@@ -96,7 +96,7 @@ jobs:
       - run: python -m pytest tests/conformance/test_workspace.py -k WSP_019 -q -rs  # SPEC-030 previews
 
   sandbox:
-    # SPEC-014 sandbox worlds and SPEC-030 workspaces against a real Docker engine
+    # SPEC-014 sandbox worlds, SPEC-030 workspaces and SPEC-031 browsers on a real Docker engine
     runs-on: ubuntu-latest
     env:
       AGENTPLAYKIT_REQUIRE_DOCKER: "1"  # fail instead of skipping if Docker is missing
@@ -105,9 +105,9 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: docker pull python:3.12-slim
-      - run: docker pull mcr.microsoft.com/playwright/python:v1.49.1-noble  # browser checks
+      - run: docker pull mcr.microsoft.com/playwright/python:v1.49.1-noble  # browser world, checks
       - run: python -m pip install -e ".[dev]"
-      - run: python -m pytest tests/conformance/test_sandbox.py tests/conformance/test_workspace.py -q -rs
+      - run: python -m pytest tests/conformance/test_sandbox.py tests/conformance/test_workspace.py tests/conformance/test_browser.py -q -rs
 
   pip-install:
     # pip must work with no extra tooling (ADR-0002). uv only provides the interpreter:
