@@ -62,7 +62,15 @@ class TicTacToe(Environment):
     view = {"type": "grid", "key": "board", "rows": 3, "cols": 3}
 ```
 
-`key` names the list in the observation that holds the cells. Worlds without a `view` show what
+`key` names the list in the observation that holds the cells. A world whose observation is
+text, such as a card table, can declare a text view instead; the page then shows that field as it
+is, in a fixed-width font, with the rest of the observation below it:
+
+```python
+    view = {"type": "text", "key": "view"}
+```
+
+Worlds without a `view` show what
 each agent saw as formatted JSON, and simultaneous worlds (like rock-paper-scissors) show both
 choices of a round together.
 

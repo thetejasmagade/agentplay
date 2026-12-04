@@ -36,7 +36,7 @@ Default fix: set the environment variable that holds the key, in the same termin
 
 ### config.missing_extra {#config.missing_extra}
 
-**An optional extra is not installed.** Some agents need extra packages: `pip install "agentplaykit[anthropic]"`, `"agentplaykit[mcp]"` or `"agentplaykit[hf]"` (plus PyTorch for the transformers agent). `agentplaykit doctor` shows what is installed.
+**An optional extra is not installed.** Some agents need extra packages: `pip install "agentplaykit[anthropic]"`, `"agentplaykit[mcp]"`, `"agentplaykit[hf]"` or `"agentplaykit[openspiel]"` (for OpenSpiel games) (plus PyTorch for the transformers agent). `agentplaykit doctor` shows what is installed.
 
 Default fix: install the extra the message names, such as pip install "agentplaykit[hf]".
 

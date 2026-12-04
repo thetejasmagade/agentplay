@@ -19,6 +19,7 @@
 | `agentplaykit sandbox prune` | Remove leftover sandbox containers (only AgentPlay's) |
 | `agentplaykit check s.yaml` | Report every problem in a scenario without running or importing code |
 | `agentplaykit env list` | List available worlds |
+| `agentplaykit env list openspiel` | List every OpenSpiel game, featured ones marked (needs the `openspiel` extra); see [Game library](game-library.md) |
 | `agentplaykit test file.py [--world tic-tac-toe]` | Check a world or agent against the specs |
 | `agentplaykit test world.py --sloppy` | Play a world against models that make small-model mistakes, and report how it copes |
 | `agentplaykit new world\|agent\|wrapper NAME [--dir DIR]` | Create a working starter: code, a scenario and a test |
