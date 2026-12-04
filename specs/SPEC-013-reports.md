@@ -119,7 +119,7 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
 - **SPEC-010, new EVL-016:** judge `tags` (RPT-020); `evalresult.schema.json` gains optional
   `tags`.
 - **RPT-022** A folder holding an experiment manifest (`experiment.json`, SPEC-019) MUST count as the logs its manifest lists, in every cell's subfolder, and the report MUST then add an `experiment` section: for each varied setting and value, each competitor's results per world (rating or pass rate with intervals, runs, mean cost and steps), computed exactly as the rest of the report.
-- **RPT-023** `report.json`, `report.html` and the terminal MUST add, per world, a behaviour section (SPEC-021 BHV-007 to BHV-009, BHV-011) and a strategy section: openings, learning, exploitation for worlds that declare best responses, and analyst results for worlds with an analyst (SPEC-022 STR-007 to STR-010). Replay links in them MUST point at the moment (VWR-027).
+- **RPT-023** `report.json`, `report.html` and the terminal MUST add, for workspace runs, the check results and a contribution table (SPEC-030 WSP-021), and, per world, a behaviour section (SPEC-021 BHV-007 to BHV-009, BHV-011) and a strategy section: openings, learning, exploitation for worlds that declare best responses, and analyst results for worlds with an analyst (SPEC-022 STR-007 to STR-010). Replay links in them MUST point at the moment (VWR-027).
 
 ## 4. Acceptance criteria
 | Requirement | Test ID | Notes |
@@ -186,3 +186,4 @@ tic-tac-toe 1 · 24 rated games
 - 2026-12-01: Added RPT-022 (experiment folders and section), with SPEC-019.
 - 2026-12-03: Added RPT-023 (behaviour and strategy sections), with SPEC-021 and SPEC-022.
 - 2026-12-03: RPT-002 adds `+constrained` for agents with `constrain: true`, with SPEC-025.
+- 2026-12-04: RPT-023 adds the workspace contribution table, with SPEC-030.

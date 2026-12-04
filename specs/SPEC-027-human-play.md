@@ -1,6 +1,6 @@
 # SPEC-027: Play it yourself
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Milestone:** v0.16 "Play it yourself"
 - **Owners:** lead maintainer
 
@@ -33,7 +33,9 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
   with the reason, and the person asked again; it MUST NOT reach the world or count as an
   illegal move. Input is read with the same parser as model replies (SPEC-025 REL-006), so
   `4`, `e4` and `I play e4` all work. When the legal moves are a JSON Schema instead of a list,
-  the reply MUST be checked against the schema the same way.
+  the reply MUST be checked against the schema the same way. In a workspace (SPEC-030 WSP-020)
+  the person MAY type its tools as short commands: `run <command>`, `read <path>`,
+  `write <path>` followed by the text and a line with only `.`, `pass` and `done`.
 - **HUM-004** The person MAY send messages with a move when the world allows chat (MSG-001):
   one or more lines starting with `>` (terminal) or the message box (browser) are sent as
   public messages with the next move; `>@id text` sends to one agent.
@@ -138,6 +140,8 @@ agents:
 - 2026-12-04: Initial draft.
 - 2026-12-04: Accepted by the lead maintainer.
 - 2026-12-04: HUM-006 prints a `text` view as text, with SPEC-028.
+- 2026-12-04: HUM-003 adds short commands for workspace tools, with SPEC-030.
+- 2026-12-04: Implemented in v0.16.0; every requirement has a test.
 
 ## Changes to other specs on acceptance
 - **SPEC-007:** `play --human [ID]` (HUM-012).

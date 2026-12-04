@@ -27,7 +27,8 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
 ## 3. Requirements
 
 ### The world
-- **SBX-001** The framework MUST ship a built-in world `sandbox` with one agent, id `agent`. Its
+- **SBX-001** The framework MUST ship a built-in world `sandbox` with one agent, id `agent` (for
+  several agents, or one with control of the computer, see the `workspace` world, SPEC-030). Its
   `config` MUST accept `task` (text, required), `image` (default `python:3.12-slim`), `files`
   (a folder next to the scenario, copied into `/work` before the run), `setup` (commands run
   before the agent starts), `checks` (required: a list of `{name, run}`), `check_files` (a folder
@@ -58,7 +59,7 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
 
 ### Isolation
 - **SBX-006** The sandbox MUST run with no network (`--network none`). v0.6 has no option to
-  turn the network on.
+  turn the network on; a workspace (SPEC-030 WSP-004) chooses its network.
 - **SBX-007** The sandbox MUST run as a non-root user, with all Linux capabilities dropped,
   `no-new-privileges`, a read-only root file system, and writable `/work` and `/tmp` only.
 - **SBX-008** Resource caps MUST apply, with these defaults that `resources` may change: 1 CPU,
@@ -183,3 +184,4 @@ agentplaykit sandbox prune                                       # remove any le
 - 2026-12-01: Initial draft.
 - 2026-12-01: Accepted by the lead maintainer, with details found while building it: the image needs `sh`, `tar`, `timeout` and `realpath`; agent processes run as their own user so they can be stopped before `/work` is copied out (containers cannot copy files out of an in-memory folder); tool results go in `step_result.info` and failures in `run_end.error` instead of a new event type; RUN-022 lets checks run on a limit; labels renamed.
 - 2026-12-03: Implemented in v0.6.0; every requirement has a test.
+- 2026-12-04: SBX-001 and SBX-006 point to the workspace world of SPEC-030, which shares this machinery.

@@ -1,6 +1,6 @@
 # SPEC-026: Chess opponents
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Milestone:** v0.15 "Small models and chess opponents"
 - **Owners:** lead maintainer
 
@@ -77,6 +77,7 @@ The head-to-head table then shows, for example, that the model scores 0.71 again
   0.81 in 16 games of 40 moves, but 0.5 in 4 games of 20), too slow for every test run. OPP-004
   tests level 3 on mate-in-two positions instead, and the guide gives the measured scores.
   Level 3 is about ten times slower than level 2, not four (OPP-006).
+- 2026-12-04: Implemented in v0.15.0; every requirement has a test.
 
 ## Changes to other specs on acceptance
 - **SPEC-009, ADP-004:** the `scripted/chess` bot (ADP-013 applies).

@@ -1,6 +1,6 @@
 # SPEC-030: Shared workspace
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Milestone:** v0.19 "Shared workspace"
 - **Owners:** lead maintainer
 
@@ -278,6 +278,7 @@ logic        23      1   +104/-31             0         9  yes
 - 2026-12-04: Initial draft.
 - 2026-12-04: The computer (WSP-004..009): network off, setup-only or on; setup commands as
   root; services; root for members; ports; exec, shell and keep.
+- 2026-12-04: Accepted by the lead maintainer.
 
 ## Changes to other specs on acceptance
 - **SPEC-014:** the sandbox's container, isolation and check machinery are shared with
