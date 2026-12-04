@@ -1,6 +1,6 @@
 # SPEC-029: Worlds without code
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Milestone:** v0.18 "Worlds without code"
 - **Owners:** lead maintainer
 
@@ -207,6 +207,7 @@ agentplaykit play pricing/scenario.yaml --human a
 
 ## 7. Change log
 - 2026-12-04: Initial draft.
+- 2026-12-04: Accepted by the lead maintainer.
 
 ## Changes to other specs on acceptance
 - **SPEC-005:** `world.use` may name a world file (NCW-002).
