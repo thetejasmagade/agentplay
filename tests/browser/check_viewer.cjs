@@ -147,6 +147,58 @@ const modes = {
     const followVisible = await page.locator("#follow").isVisible();
     return { seen: [...seen], finalResult, pausedLabel, followVisible, errors };
   },
+  // SPEC-027 HUM-008, HUM-009: play tic-tac-toe in the live page, by clicking cells and buttons.
+  async human(page, url) {
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.goto(url);
+    let moves = 0, clicked = 0, buttons = 0, leakedReasoning = false, hiddenSeen = false;
+    let finalResult = "";
+    for (let i = 0; i < 600; i++) {
+      finalResult = await page.locator("#result").innerText().catch(() => "");
+      if (/finished|forfeit|limit|aborted/.test(finalResult)) break;
+      const actionsText = await page.locator("#actions").innerText().catch(() => "");
+      const stillPlaying = !/finished|forfeit|limit|aborted/.test(await page.locator("#result").innerText().catch(() => ""));
+      if (actionsText.includes("SECRET-PLAN") && stillPlaying) leakedReasoning = true;
+      const seen = await page.locator("#observation").innerText().catch(() => "");
+      if (seen.includes("hidden while you play")) hiddenSeen = true;
+      if (await page.locator("#play-box").isVisible()) {
+        const turn = await text(page, "#play-title");
+        if (moves === 0) {  // the first move: a button, with a message
+          await page.fill("#play-say", "hello from the page");
+          await page.locator("#play-moves button").first().click();
+          buttons += 1;
+        } else {  // later moves: look back at the opponent's turn, then click a legal cell
+          await page.keyboard.press("ArrowLeft");
+          const back = await page.locator("#observation").textContent().catch(() => "");
+          if (back.includes("hidden while you play")) hiddenSeen = true;
+          if ((await page.locator("#actions").innerText().catch(() => "")).includes("SECRET-PLAN")) leakedReasoning = true;
+          await page.click("#follow");
+          await page.locator("#board .cell.legal").first().click();
+          clicked += 1;
+        }
+        moves += 1;
+        for (let j = 0; j < 100; j++) {  // wait for the move to be taken
+          if (!(await page.locator("#play-box").isVisible())) break;
+          if ((await text(page, "#play-title")) !== turn) break;
+          await page.waitForTimeout(20);
+        }
+      }
+      await page.waitForTimeout(30);
+    }
+    let revealed = false;
+    for (let i = 0; i < 100 && !revealed; i++) {  // after run_end the whole run is shown again
+      await page.keyboard.press("Home");
+      for (let j = 0; j < 9 && !revealed; j++) {
+        if ((await page.locator("#actions").innerText().catch(() => "")).includes("SECRET-PLAN")) revealed = true;
+        await page.keyboard.press("ArrowRight");
+      }
+      await page.waitForTimeout(50);
+    }
+    const chat = await page.locator("#chat").innerText().catch(() => "");
+    return { moves, clicked, buttons, leakedReasoning, hiddenSeen, revealed, finalResult, chat,
+             playVisible: await page.locator("#play-box").isVisible(), errors };
+  },
 };
 
 (async () => {

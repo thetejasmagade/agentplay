@@ -106,6 +106,7 @@ def test_ERR_002_catalog() -> None:
         "environment",
         "provider",
         "agent",
+        "human",  # SPEC-027
         "world",
         "evaluator",
         "limit",

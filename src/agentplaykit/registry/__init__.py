@@ -76,6 +76,10 @@ BUILTINS: Dict[str, Dict[str, Tuple[str, str]]] = {
             "agentplaykit.testkit:SloppyModel",
             "A stand-in for a small model that makes format mistakes; free, no model needed",
         ),
+        "human": (
+            "agentplaykit.agents.human:HumanAgent",
+            "You: play a move yourself, in the terminal or the browser (play --human); free",
+        ),
         "scripted/shell": (
             "agentplaykit.agents.scripted:ShellAgent",
             "Sends a fixed list of sandbox tool actions, then done; free",

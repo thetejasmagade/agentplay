@@ -27,6 +27,18 @@
   </section>
   <p id="banner" class="banner" hidden></p>
   <p id="live-status" class="live" hidden></p>
+  <section id="play-box" class="card play" hidden aria-live="polite">
+    <h2 id="play-title">Your move</h2>
+    <p id="play-hint" class="muted"></p>
+    <p id="play-error" class="banner" hidden></p>
+    <div id="play-moves" class="moves"></div>
+    <div class="say">
+      <label for="play-say">Message</label>
+      <input type="text" id="play-say" maxlength="500" placeholder="sent with your move (optional)">
+      <select id="play-to" aria-label="Send the message to"></select>
+    </div>
+    <button type="button" id="play-resign" class="resign">Resign</button>
+  </section>
   <nav id="controls" class="card controls" aria-label="Replay controls">
     <div class="buttons">
       <button type="button" id="first" title="First turn (Home)">&#x23EE;</button>

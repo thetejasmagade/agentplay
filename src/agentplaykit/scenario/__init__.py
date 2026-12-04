@@ -477,6 +477,18 @@ def check_scenario(path: PathLike, registry: Optional[Registry] = None) -> List[
     return []
 
 
+def _inner(agent: Agent) -> Agent:
+    """The agent inside any wrappers."""
+    return agent.inner if isinstance(agent, WrappedAgent) else agent
+
+
+def _describe(world: Environment) -> Dict[str, Any]:
+    try:
+        return dict(world.describe())
+    except Exception:  # a world bug; the runner reports it when the run starts
+        return {}
+
+
 def prepare(scenario: Scenario, registry: Optional[Registry] = None) -> Prepared:
     """Import and build the world and agents. This is where plugin code first runs."""
     reg = registry or REGISTRY
@@ -573,6 +585,16 @@ def prepare(scenario: Scenario, registry: Optional[Registry] = None) -> Prepared
         for a in scenario.agents
         if isinstance(v := a.config.get("api_key_env"), str) and os.environ.get(v)
     ]
+    limits = Limits(**scenario.limits)
+    humans = [a for a in agents.values() if _inner(a).capabilities().get("human")]
+    if humans:
+        description = _describe(world)
+        for aid, agent in agents.items():  # the world's name and view, to draw the board, and
+            hook = getattr(_inner(agent), "see_world", None)  # its own final position (HUM-006)
+            if callable(hook) and agent in humans:
+                hook(description, lambda aid=aid: world.observe(aid))
+        if "max_seconds" not in scenario.limits:
+            limits.max_seconds = None  # HUM-013: a person may take their time
     evaluators: List[Evaluator] = [build(e, "evaluator") for e in scenario.evaluators]
     for evaluator in evaluators:  # the world's class, to find its analyst (SPEC-022 STR-001)
         if hasattr(evaluator, "world_class"):
@@ -580,13 +602,46 @@ def prepare(scenario: Scenario, registry: Optional[Registry] = None) -> Prepared
     return Prepared(
         world=world,
         agents=agents,
-        limits=Limits(**scenario.limits),
+        limits=limits,
         seed=scenario.seed,
         log_path=log_path,
         sha256=scenario.sha256,
         secrets=secrets,
         evaluators=evaluators,
     )
+
+
+def seat_human(
+    scenario: Scenario, agent_id: Optional[str] = None, interface: str = "terminal"
+) -> str:
+    """Put a person in one seat: agent `agent_id` (default: the first) becomes `{use: human}`,
+    keeping its id (SPEC-027 HUM-012). Returns the id."""
+    ids = [str(a.id) for a in scenario.agents]
+    seat = agent_id if agent_id is not None else (ids[0] if ids else "")
+    if seat not in ids:
+        raise ScenarioError(
+            [
+                Problem(
+                    scenario.source,
+                    "agents",
+                    f'--human names agent "{seat}", but the agents are {", ".join(ids)}',
+                    f"use one of: --human {' or --human '.join(ids)}",
+                )
+            ]
+        )
+    for i, a in enumerate(scenario.agents):
+        if str(a.id) == seat:
+            config = dict(a.config) if a.use == "human" else {}
+            config["interface"] = interface
+            scenario.agents[i] = Component(
+                a.location, "human", config, a.id, REGISTRY.find("agent", "human"), a.name
+            )
+    return seat
+
+
+def humans(scenario: Scenario) -> List[str]:
+    """The ids of the agents a person plays (SPEC-027)."""
+    return [str(a.id) for a in scenario.agents if a.use == "human"]
 
 
 def run_scenario(scenario: Scenario, registry: Optional[Registry] = None) -> RunResult:
@@ -631,6 +686,8 @@ __all__ = [
     "check_scenario",
     "load_scenario",
     "load_scenario_text",
+    "humans",
     "prepare",
     "run_scenario",
+    "seat_human",
 ]

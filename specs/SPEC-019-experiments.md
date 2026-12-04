@@ -115,6 +115,7 @@ agentplaykit report runs/small-models-tic-tac-toe
 - 2026-12-01: Initial draft.
 - 2026-12-01: Accepted by the lead maintainer for v0.10, with details settled while building: `seeds` as a count or exact seeds; `max_total_cost_usd` and `max_parallel_per_provider` as top-level keys; reports read an experiment's logs from its manifest (RPT-022); ADR-0011.
 - 2026-12-03: Implemented in v0.10.0; every requirement has a test.
+- 2026-12-04: An experiment refuses a human agent (SPEC-027 HUM-014).
 
 ## Changes to other specs on acceptance
 - **SPEC-007, new CLI-018:** `experiment plan|run|status`, and `check` on experiment files.

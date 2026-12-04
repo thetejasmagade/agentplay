@@ -58,12 +58,16 @@ def _err(message: str) -> None:
 def cmd_play(args: argparse.Namespace) -> int:
     from agentplaykit.scenario import load_scenario, load_scenario_text
 
+    human = getattr(args, "human", None)
+    if human and not args.scenario and human.endswith((".yaml", ".yml")):
+        args.scenario, human = human, ""  # `play --human s.yaml` (HUM-012)
     if args.scenario:
         scenario = load_scenario(args.scenario)
     else:
         data = pkgutil.get_data("agentplaykit", "scenarios/demo.yaml") or b""
         scenario = load_scenario_text(data.decode("utf-8"), "<built-in demo>")
-        print(f"demo: {scenario.description}")
+        if human is None:
+            print(f"demo: {scenario.description}")
     # Flags override the scenario; run_start records the effective values (CLI-008).
     if args.seed is not None:
         scenario.seed = args.seed
@@ -73,6 +77,7 @@ def cmd_play(args: argparse.Namespace) -> int:
         scenario.limits["max_steps"] = args.max_steps
     if args.max_cost is not None:
         scenario.limits["max_cost_usd"] = args.max_cost
+    _seat_humans(scenario, human, args)
     if scenario.tournament is not None:
         return _play_tournament(scenario, args)
     many = args.runs is not None and args.runs > 1
@@ -83,15 +88,47 @@ def cmd_play(args: argparse.Namespace) -> int:
     else:
         logs = [Path(scenario.log_path or f"runs/{scenario.name}-{scenario.seed}.jsonl")]
         summary_path = None
-    live = _start_live(logs, summary_path, args) if args.live else None
+    from agentplaykit.scenario import humans
+
+    desk = None
+    if args.live and humans(scenario):  # a person plays in the page (SPEC-027 HUM-008)
+        from agentplaykit.agents.human import DESK
+
+        desk = DESK
+        desk.reset()
+    live = _start_live(logs, summary_path, args, desk) if args.live else None
     try:
         code = _play(scenario, args, many, out_dir)
         if live is not None:
             _finish_live(live, logs, summary_path)
         return code
     finally:
+        if desk is not None:
+            desk.close()
         if live is not None:
             live.stop()
+
+
+def _seat_humans(scenario: Any, human: Optional[str], args: argparse.Namespace) -> None:
+    """`--human [ID]`: a person takes that seat (SPEC-027 HUM-012); with --live every human
+    seat plays in the browser (HUM-008)."""
+    from agentplaykit.agents.human import not_here
+    from agentplaykit.scenario import Problem, ScenarioError, humans, seat_human
+
+    entrants = list(scenario.tournament.entrants) if scenario.tournament else []
+    if scenario.tournament is not None and (
+        human is not None or any(e.use == "human" for e in entrants)
+    ):  # HUM-014
+        err = not_here("a tournament")
+        raise ScenarioError([Problem(scenario.source, "tournament", str(err), err.fix, err.code)])
+    interface = "browser" if args.live else "terminal"
+    if human is not None:
+        seat = human or ("o" if not args.scenario else None)  # the demo: you play o
+        seat = seat_human(scenario, seat, interface)
+        if not args.scenario:
+            print(f"demo: tic-tac-toe, you play {seat} against a perfect player (scripted/minimax)")
+    for seat in humans(scenario):
+        seat_human(scenario, seat, interface)
 
 
 def _play_tournament(scenario: Any, args: argparse.Namespace) -> int:
@@ -129,7 +166,9 @@ def _play_tournament(scenario: Any, args: argparse.Namespace) -> int:
             live.stop()
 
 
-def _start_live(logs: List[Path], summary: Optional[Path], args: argparse.Namespace) -> Any:
+def _start_live(
+    logs: List[Path], summary: Optional[Path], args: argparse.Namespace, desk: Any = None
+) -> Any:
     """Start the live page before the first turn (VWR-019)."""
     from agentplaykit.viewer.live import LiveServer
 
@@ -138,9 +177,11 @@ def _start_live(logs: List[Path], summary: Optional[Path], args: argparse.Namesp
     for path in [*logs, *([summary] if summary else [])]:
         if path.suffix in (".jsonl", ".json") and path.is_file():
             path.unlink()
-    live = LiveServer(logs, summary=summary)
+    live = LiveServer(logs, summary=summary, desk=desk)
     url = live.start()
     print(f"live: {url}", flush=True)
+    if desk is not None:
+        print("live: play your moves in the page", flush=True)
     if not args.no_open:
         _open_in_browser(url)
     return live
@@ -700,6 +741,14 @@ def build_parser() -> argparse.ArgumentParser:
     play.set_defaults(func=cmd_play)
 
     play.add_argument("--live", action="store_true", help="watch the run live in your browser")
+    play.add_argument(
+        "--human",
+        nargs="?",
+        const="",
+        metavar="ID",
+        help="play agent ID yourself (default: the first agent), in the terminal or with --live "
+        "in the browser",
+    )
     play.add_argument(
         "--no-open",
         action="store_true",

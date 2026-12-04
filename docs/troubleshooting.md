@@ -130,6 +130,20 @@ Default fix: set json_mode: true, add wrap: [format_hints], or use a larger mode
 
 Default fix: fix the agent's (or wrapper's) code; run agentplaykit test on its file.
 
+## Playing yourself
+
+### human.no_terminal {#human.no_terminal}
+
+**A human player has no terminal to type moves in.** A scenario seats a person (`use: human` or `--human`), but standard input is not a terminal: the command's input comes from a pipe, a file or a script. Run it in a terminal window, or add `--live` to play in the browser instead. See [Play it yourself](guides/play-yourself.md).
+
+Default fix: run it in a terminal, or add --live to play in the browser.
+
+### human.not_here {#human.not_here}
+
+**A human player cannot be seated here.** Experiments, benchmark runs, tournaments and `model check` play many games, often in parallel, and measure agents, not people, so they refuse an agent with `use: human`. Play a game yourself with `agentplaykit play`.
+
+Default fix: use `agentplaykit play <scenario> --human` to play a game yourself.
+
 ## Worlds
 
 ### world.rejected {#world.rejected}

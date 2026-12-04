@@ -1,0 +1,19 @@
+# Play chess yourself against the level-1 computer opponent.
+# In the browser (click a piece, then its square):
+#   agentplaykit play examples/chess/vs-level-1.yaml --human white --live
+# In the terminal (type moves such as e4 or Nf3):
+#   agentplaykit play examples/chess/vs-level-1.yaml --human white
+# Too easy? Set level: 2 or 3. Play black with --human black.
+agentplay: 1
+name: chess-vs-level-1
+seed: 1
+world:
+  use: chess
+  config:
+    max_moves: 60             # moves per side before the game stops
+    at_limit: material        # a stopped game goes to whoever has more material
+agents:
+  - {id: white, use: human, config: {name: you}}
+  - {id: black, use: scripted/chess, config: {level: 1}}
+limits:
+  max_steps: 400              # room for 120 moves and some rejected ones

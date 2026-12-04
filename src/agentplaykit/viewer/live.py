@@ -4,6 +4,10 @@ to the run page with server-sent events.
 
 It listens only on 127.0.0.1, needs a random token in every path, rejects foreign `Host`
 headers, answers only GET for the page and its stream, and stops once the run has ended.
+
+When a person plays in the browser (SPEC-027 HUM-008..011) it also serves the pending turn at
+`GET /<token>/turn` and takes a move at `POST /<token>/move`, from its own page only, and it
+streams the run without what the person may not see until the run has ended.
 """
 
 from __future__ import annotations
@@ -14,12 +18,46 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any, Iterator, List, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, Iterator, List, Optional, Sequence, Set, Tuple, Union
 
 from agentplaykit.viewer import build_live_page
 
 PathLike = Union[str, Path]
 KEEPALIVE_S = 15.0
+MAX_MOVE_BYTES = 64 * 1024  # HUM-010
+
+
+def human_seats(event: Dict[str, Any]) -> Set[str]:
+    """The agents a person plays, from a `run_start` event."""
+    return {
+        str(a.get("id"))
+        for a in event.get("agents") or []
+        if isinstance(a, dict)
+        and (a.get("kind") == "human" or (a.get("capabilities") or {}).get("human"))
+    }
+
+
+def hide(event: Dict[str, Any], humans: Set[str]) -> Optional[Dict[str, Any]]:
+    """The event as a person playing `humans` may see it while the run plays (HUM-002,
+    HUM-009): other agents' observations and reasoning blanked, and private messages they
+    neither sent nor received left out. None means: do not send it."""
+    kind = event.get("type")
+    agent = event.get("agent")
+    if kind == "observation" and agent not in humans:
+        out = {k: v for k, v in event.items() if k != "seen"}
+        out["data"] = None
+        out["hidden"] = True
+        return out
+    if kind == "action" and agent not in humans and event.get("reasoning") is not None:
+        return {**event, "reasoning": None}
+    if kind in ("message", "message_dropped") and event.get("from") not in humans:
+        to = event.get("to")
+        targets = to if isinstance(to, list) else [to]
+        if "*" not in targets and not humans & {str(t) for t in targets}:
+            return None
+        if kind == "message_dropped":
+            return None
+    return event
 
 
 class _Disconnected(Exception):  # noqa: N818 (internal signal, not an error)
@@ -84,6 +122,7 @@ class LiveServer:
         summary: Optional[PathLike] = None,
         grace: float = 30.0,
         poll: float = 0.05,
+        desk: Any = None,
     ) -> None:
         self.logs: List[Path] = [Path(p) for p in logs]
         self.summary = Path(summary) if summary else None
@@ -97,6 +136,7 @@ class LiveServer:
         self._lock = threading.Lock()
         self._streams = 0  # pages connected right now
         self.url = ""
+        self.desk = desk  # a human's pending turn (agents.human.Desk), when a person plays
 
     # ---- lifecycle ----
     @property
@@ -208,13 +248,53 @@ class LiveServer:
                     self._send(200, build_live_page().encode("utf-8"), "text/html; charset=utf-8")
                 elif self.path == base + "events":
                     self._stream()
+                elif self.path == base + "turn" and live.desk is not None:  # HUM-010
+                    body = json.dumps(live.desk.pending(), ensure_ascii=False).encode("utf-8")
+                    self._send(200, body, "application/json; charset=utf-8")
                 else:
                     self._send(404, b"not found")
 
             def _refuse(self) -> None:
                 self._send(405, b"method not allowed")
 
-            do_POST = do_PUT = do_DELETE = do_PATCH = do_OPTIONS = do_HEAD = _refuse  # noqa: N815
+            def _answer(self, status: int, reason: str) -> None:
+                body = json.dumps({"ok": status == 200, "reason": reason}).encode("utf-8")
+                self._send(status, body, "application/json; charset=utf-8")
+
+            def do_POST(self) -> None:  # noqa: N802
+                """A person's move (HUM-010): only from this server's own page."""
+                if live.desk is None or self.path != f"/{live.token}/move":
+                    self._refuse()
+                    return
+                if not self._host_ok():
+                    self._send(403, b"forbidden")
+                    return
+                port = live.address[1]
+                origin = self.headers.get("Origin", "")
+                if origin not in (f"http://127.0.0.1:{port}", f"http://localhost:{port}"):
+                    self._answer(403, "the move must come from the live page")
+                    return
+                ctype = self.headers.get("Content-Type", "").split(";")[0].strip().lower()
+                if ctype != "application/json":
+                    self._answer(415, "the move must be JSON (Content-Type: application/json)")
+                    return
+                try:
+                    length = int(self.headers.get("Content-Length", ""))
+                except ValueError:
+                    self._answer(411, "the move needs a Content-Length")
+                    return
+                if length < 0 or length > MAX_MOVE_BYTES:
+                    self._answer(413, f"the move is larger than {MAX_MOVE_BYTES} bytes")
+                    return
+                try:
+                    body = json.loads(self.rfile.read(length).decode("utf-8"))
+                except ValueError:
+                    self._answer(400, "the move is not valid JSON")
+                    return
+                status, reason = live.desk.submit(body)
+                self._answer(status, reason)
+
+            do_PUT = do_DELETE = do_PATCH = do_OPTIONS = do_HEAD = _refuse  # noqa: N815
 
             def _emit(self, text: str) -> None:
                 try:
@@ -245,6 +325,10 @@ class LiveServer:
                         info = {"index": index, "count": len(live.logs), "log": log.name}
                         self._emit(f"event: run\ndata: {json.dumps(info)}\n\n")
                         last = time.monotonic()
+                        # HUM-009: while a person plays, hide what they may not see; a log
+                        # that has already ended is shown whole.
+                        guard = live.desk is not None and not _is_finished(log)
+                        humans: Set[str] = set()
                         for line in follow_lines(log, live._stopping, live.poll):
                             if line is None:  # idle: a comment line also detects a closed page
                                 if index >= len(live.logs):  # this run was skipped
@@ -257,9 +341,21 @@ class LiveServer:
                                 event = json.loads(line)
                             except ValueError:
                                 continue
-                            self._emit(f"data: {json.dumps(event, ensure_ascii=False)}\n\n")
+                            if not isinstance(event, dict):
+                                continue
+                            if event.get("type") == "run_start":
+                                humans = human_seats(event) if guard else set()
+                            sent = hide(event, humans) if humans else event
+                            if sent is not None:
+                                payload = json.dumps(sent, ensure_ascii=False)
+                                self._emit(f"data: {payload}\n\n")
                             last = time.monotonic()
-                            if isinstance(event, dict) and event.get("type") == "run_end":
+                            if event.get("type") == "run_end":
+                                if humans:  # the game is over: send the whole run again
+                                    self._emit(f"event: run\ndata: {json.dumps(info)}\n\n")
+                                    for raw in log.read_text(encoding="utf-8").splitlines():
+                                        if raw.strip():
+                                            self._emit(f"data: {raw.strip()}\n\n")
                                 break
                         index += 1
                     if live.summary is not None:

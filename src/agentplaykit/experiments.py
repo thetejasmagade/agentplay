@@ -27,6 +27,7 @@ from urllib.parse import urlparse
 import yaml
 
 from agentplaykit import __version__
+from agentplaykit.agents.human import human_problem, seats_human
 from agentplaykit.core import load_schema
 from agentplaykit.core.errors import group_errors, run_problem
 from agentplaykit.core.log import redact
@@ -287,6 +288,8 @@ def load_experiment(path: PathLike) -> Experiment:
                         seeds=[int(s) for s in seeds],
                     )
                 )
+    if not problems and any(seats_human(c.doc.get("agents")) for c in cells):  # HUM-014
+        problems.append(human_problem(source, "entrants", "an experiment"))
     if problems:
         raise ExperimentError(problems)
     return Experiment(
@@ -572,6 +575,8 @@ def execute(
     """Play every unfinished run of an expanded experiment into `folder`; return the manifest.
 
     Benchmark suites (SPEC-020 BEN-004) build their cells directly and play them here."""
+    if any(seats_human(c.doc.get("agents")) for c in exp.cells):  # SPEC-027 HUM-014
+        raise ExperimentError([human_problem(str(exp.path), "agents", "an experiment")])
     folder.mkdir(parents=True, exist_ok=True)
     runs = exp.runs(folder)
     records: Dict[str, Dict[str, Any]] = {}

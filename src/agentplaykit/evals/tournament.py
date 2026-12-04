@@ -34,6 +34,11 @@ def safe_name(name: str) -> str:
 def _tournament(scenario: Scenario) -> Tournament:
     if scenario.tournament is None:
         raise ValueError(f"{scenario.source} is not a tournament (it has no 'tournament:')")
+    if any(e.use == "human" for e in scenario.tournament.entrants):  # SPEC-027 HUM-014
+        from agentplaykit.agents.human import human_problem
+        from agentplaykit.scenario import ScenarioError
+
+        raise ScenarioError([human_problem(scenario.source, "tournament", "a tournament")])
     return scenario.tournament
 
 

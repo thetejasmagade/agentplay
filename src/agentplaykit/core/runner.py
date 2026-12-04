@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
 from agentplaykit import __version__
-from agentplaykit.core.agent import Agent, AgentError, ProviderError
+from agentplaykit.core.agent import Agent, AgentError, ProviderError, Resigned
 from agentplaykit.core.bus import MessageBus
 from agentplaykit.core.environment import Environment
 from agentplaykit.core.errors import CATALOG, record
@@ -142,6 +142,7 @@ class _Episode:
         self.total_cost = 0.0
         self.total_tokens = 0
         self.cost_unknown: Set[str] = set()
+        self.resigned: Optional[str] = None  # an agent that gave up (SPEC-027 HUM-005)
         self.illegal: Dict[str, int] = {}
         self.last_error: Dict[str, Optional[str]] = {}
         # The request each wrapped agent will see, or the wrapper error to report (SPEC-016)
@@ -377,6 +378,10 @@ class _Episode:
                         error=f"provider failed for {aid}: {exc}",
                         explanation=explanation,
                     )
+                except Resigned:  # SPEC-027 HUM-005: a forfeit by choice (RUN-009)
+                    self.resigned = aid
+                    self.log.write("forfeit", {"agent": aid, "reason": "resigned"})
+                    return self.finish("forfeit", self.call("forfeit", aid), start)
                 except AgentError as exc:
                     code = exc.code if exc.code in CATALOG else "agent.format"
                     self.log.write(
@@ -457,7 +462,7 @@ class _Episode:
                 reply = agent.answer(seen if seen is not None else agent.prepare(request))
             else:
                 reply = agent.act(copy_plain(request))
-        except (AgentError, ProviderError):
+        except (AgentError, ProviderError, Resigned):
             raise
         except Exception as exc:  # a crashing agent is a model failure, not a world bug
             raise AgentError(f"the agent's code failed: {exc}", code="agent.crashed") from exc
@@ -528,6 +533,8 @@ class _Episode:
     ) -> Dict[str, Any]:
         """Why the run ended, as an error record or a note (SPEC-023 ERR-008)."""
         lim = self.limits
+        if reason == "forfeit" and self.resigned:
+            return {"what": f"{self.resigned} resigned"}
         if reason == "forfeit":
             aid = next((a for a, n in self.illegal.items() if n >= lim.max_illegal), "?")
             streak = self.rejections.get(aid, [])

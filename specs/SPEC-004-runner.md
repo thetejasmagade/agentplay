@@ -19,13 +19,13 @@ Define how an episode runs: turn order, limits, illegal moves, forfeits and erro
 - **RUN-004** Seeds: the run seed MUST derive per-agent seeds deterministically (agent id and run seed), recorded in the log.
 
 ### Limits (on by default)
-- **RUN-005** Limits `max_steps` (default 200), `max_seconds` (default 600) and `max_cost_usd` (default 1.00) MUST apply unless explicitly set otherwise; a scenario MAY set a limit to `null` only with an explicit value.
+- **RUN-005** Limits `max_steps` (default 200), `max_seconds` (default 600) and `max_cost_usd` (default 1.00) MUST apply unless explicitly set otherwise; a scenario MAY set a limit to `null` only with an explicit value. A run with a human agent has no default `max_seconds` (SPEC-027 HUM-013).
 - **RUN-006** When a limit is reached the runner MUST stop before the next agent call, write `limit_hit`, and end with the matching reason (`step_limit`, `time_limit`, `budget_exceeded`).
 - **RUN-007** Cost MUST be checked before each call against cumulative cost; a call whose reported cost pushes the total over the cap ends the run after that call.
 
 ### Illegal moves and forfeits
 - **RUN-008** On an illegal move the runner MUST send the error back to the agent in its next Request and let it retry; the world state is unchanged.
-- **RUN-009** After `max_illegal` consecutive illegal moves by one agent (default 3), the runner MUST log `forfeit` and end the run with reason `forfeit` (two-agent worlds: the other agent wins in `outcome`; the world decides scores).
+- **RUN-009** After `max_illegal` consecutive illegal moves by one agent (default 3), the runner MUST log `forfeit` and end the run with reason `forfeit` (two-agent worlds: the other agent wins in `outcome`; the world decides scores). A person who resigns (SPEC-027 HUM-005) forfeits the same way, with the `forfeit` reason `"resigned"`.
 - **RUN-010** A model failure (`AgentError`) MUST count as an illegal move.
 
 ### Errors
@@ -68,3 +68,4 @@ Define how an episode runs: turn order, limits, illegal moves, forfeits and erro
 - 2026-11-30: The reference world `ox` is renamed `tic-tac-toe` (ADR-0006); no alias.
 - 2026-12-01: RUN-021 covers the world's `close()`; added RUN-022 (`outcome_on_limit`), with SPEC-014.
 - 2026-12-01: Added RUN-023 (`count_rejected_steps`), with SPEC-017.
+- 2026-12-04: RUN-005 and RUN-009 cover human agents (no default time limit, resigning), with SPEC-027.
