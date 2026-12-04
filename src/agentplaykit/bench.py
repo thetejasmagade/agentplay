@@ -27,6 +27,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
 import yaml
 
 from agentplaykit import __version__
+from agentplaykit.agents.human import human_problem, seats_human
 from agentplaykit.core import load_schema
 from agentplaykit.core.evaluator import eval_path
 from agentplaykit.core.log import redact
@@ -335,6 +336,8 @@ def task_cell(task: Task, tested: Dict[str, Any]) -> Cell:
 
 def check_cells(suite: Suite, tested: Dict[str, Any]) -> List[Problem]:
     """Every problem in the generated scenarios, without running anything."""
+    if seats_human(tested):  # SPEC-027 HUM-014
+        return [human_problem("--agent", "use", "a benchmark run")]
     problems = []
     for task in suite.tasks:
         cell = task_cell(task, tested)

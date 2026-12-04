@@ -39,6 +39,11 @@ class ProviderError(Exception):
         self.fix = fix
 
 
+class Resigned(Exception):  # noqa: N818 (a decision, not an error)
+    """The agent gives up the game (SPEC-027 HUM-005): the runner logs a `forfeit` with the
+    reason "resigned" and ends the run, as RUN-009 does."""
+
+
 class Agent(abc.ABC):
     """Anything that can act: a scripted bot, a hosted or local model, a program.
 

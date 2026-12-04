@@ -241,11 +241,20 @@
     if (value === null || value === undefined) return "";
     return brief(value);
   }
+  // The first observation shown in this frame; while a person plays, another agent's is hidden,
+  // so fall back to the last one they saw (SPEC-027 HUM-009).
+  function visibleObs(index) {
+    for (var i = index; i >= 0; i--) {
+      var f = model.frames[i];
+      for (var j = 0; f && j < f.obs.length; j++) if (!f.obs[j].hidden) return f.obs[j].data;
+    }
+    return null;
+  }
   function renderBoard(frame) {
     var board = byId("board");
     clear(board);
     var view = (model.start && model.start.world && model.start.world.view) || null;
-    var obs = frame.obs.length ? frame.obs[0].data : null;
+    var obs = visibleObs(current);
     if (!view || view.type !== "grid" || !obs || !Array.isArray(obs[view.key])) { show(board, false); return false; }
     var cells = obs[view.key];
     var rows = view.rows | 0, cols = view.cols | 0;
@@ -256,9 +265,11 @@
     frame.actions.forEach(function (a) {
       if (typeof a.action === "number" && a.action % 1 === 0 && a.action >= 0 && a.action < cells.length) marks[a.action] = a.agent;
     });
+    var clicks = boardClicks(rows, cols);
     cells.forEach(function (value, i) {
       var cell = el("div", "cell" + (i in marks ? " highlight" : "") + (best[i] ? " best" : ""), cellText(value) || (i in marks ? marks[i] : ""));
       cell.title = "cell " + i + (best[i] ? " (a best move)" : "");
+      if (clicks) clicks(cell, i);
       board.appendChild(cell);
     });
     show(board, true);
@@ -350,7 +361,7 @@
     var obs = frame.obs;
     byId("observation-title").textContent = obs.length > 1 ? "What they saw" : obs.length ? "What " + obs[0].agent + " saw" : "What they saw";
     byId("observation").textContent = obs.map(function (o) {
-      var text = (obs.length > 1 ? o.agent + ":\n" : "") + json(o.data);
+      var text = (obs.length > 1 ? o.agent + ":\n" : "") + (o.hidden ? "(hidden while you play)" : json(o.data));
       // SPEC-016 WRP-010: what the agent actually got after its wrappers changed the request
       if (o.seen) text += "\n\nAfter wrappers, " + o.agent + " also got:\n" + json(o.seen);
       return text;
@@ -451,7 +462,150 @@
     show(byId("summary"), false);
     show(byId("banner"), false);
   }
+  // ---------- playing yourself (SPEC-027 HUM-008..011) ----------
+  var pending = null;   // the person's turn the server is waiting for
+  var picked = null;    // chess: the square clicked first
+  var seats = [];
+  var FILES = "abcdefgh";
+  function turnKey(t) { return t ? t.agent + "@" + t.step : ""; }
+  function squareName(i) { return FILES.charAt(i % 8) + String(8 - Math.floor(i / 8)); }
+  function playable() { return pending && following && current === model.frames.length - 1; }
+  // How a board cell takes a click on the person's turn: a cell number, or chess squares.
+  function boardClicks(rows, cols) {
+    if (!playable()) return null;
+    var legal = pending.actions;
+    if (!Array.isArray(legal)) return null;
+    var indexed = legal.length && legal.every(function (a) { return typeof a === "number" && a % 1 === 0 && a >= 0 && a < rows * cols; });
+    if (indexed) {
+      return function (cell, i) {
+        if (legal.indexOf(i) < 0) return;
+        cell.className += " legal";
+        cell.setAttribute("role", "button");
+        cell.title = "play " + i;
+        cell.addEventListener("click", function () { send({ action: i }); });
+      };
+    }
+    var squares = pending.squares;
+    if (!squares || rows !== 8 || cols !== 8) return null;
+    return function (cell, i) {
+      var name = squareName(i);
+      var from = Object.keys(squares).filter(function (k) { return k.slice(0, 2) === name; });
+      var to = picked === null ? [] : Object.keys(squares).filter(function (k) { return k.slice(0, 4) === squareName(picked) + name; });
+      if (picked === i) cell.className += " picked";
+      if (from.length || to.length) { cell.className += " legal"; cell.setAttribute("role", "button"); }
+      cell.addEventListener("click", function () {
+        if (to.length === 1) { send({ action: squares[to[0]] }); return; }
+        if (to.length > 1) { choosePromotion(to.map(function (k) { return squares[k]; })); return; }
+        picked = from.length ? (picked === i ? null : i) : null;
+        renderFrame();
+      });
+    };
+  }
+  function choosePromotion(moves) {
+    var hint = byId("play-hint");
+    hint.textContent = "Promote to which piece?";
+    var box = byId("play-moves");
+    clear(box);
+    moves.forEach(function (m) {
+      var b = el("button", null, m);
+      b.type = "button";
+      b.addEventListener("click", function () { send({ action: m }); });
+      box.appendChild(b);
+    });
+  }
+  function shown(action) { return typeof action === "string" ? action : JSON.stringify(action); }
+  function renderPlay() {
+    var box = byId("play-box");
+    if (!pending || liveDone) { show(box, false); return; }
+    byId("play-title").textContent = "Your move (" + pending.agent + ")";
+    var legal = pending.actions;
+    byId("play-hint").textContent = Array.isArray(legal)
+      ? (pending.squares ? "Click a piece, then its square, or pick a move:" : "Pick a move" + (legal.some(function (a) { return typeof a === "number"; }) ? " or click a cell on the board:" : ":"))
+      : "Type your move as JSON:";
+    var error = byId("play-error");
+    show(error, !!pending.last_error);
+    if (pending.last_error) error.textContent = "Rejected: " + pending.last_error;
+    var moves = byId("play-moves");
+    clear(moves);
+    if (Array.isArray(legal)) {
+      legal.forEach(function (a) {
+        var b = el("button", null, shown(a));
+        b.type = "button";
+        b.addEventListener("click", function () { send({ action: a }); });
+        moves.appendChild(b);
+      });
+    } else {
+      var input = el("input");
+      input.type = "text";
+      input.setAttribute("aria-label", "Your move as JSON");
+      var go = el("button", null, "Play");
+      go.type = "button";
+      go.addEventListener("click", function () {
+        var value;
+        try { value = JSON.parse(input.value); } catch (err) { value = input.value; }
+        send({ action: value });
+      });
+      moves.appendChild(input);
+      moves.appendChild(go);
+    }
+    var to = byId("play-to");
+    clear(to);
+    var everyone = el("option", null, "to everyone");
+    everyone.value = "*";
+    to.appendChild(everyone);
+    ((model.start && model.start.agents) || []).forEach(function (a) {
+      if (seats.indexOf(a.id) >= 0) return;
+      var o = el("option", null, "to " + a.id);
+      o.value = a.id;
+      to.appendChild(o);
+    });
+    show(box, true);
+  }
+  function post(body) {
+    return fetch("move", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, reason: j.reason }; }); });
+  }
+  function send(move) {
+    if (!pending) return;
+    var body = { agent: pending.agent, step: pending.step, action: move.action };
+    var text = byId("play-say").value.trim();
+    if (text) body.say = [{ to: byId("play-to").value || "*", text: text }];
+    post(body).then(function (r) {
+      if (!r.ok) {
+        byId("play-error").textContent = r.reason;
+        show(byId("play-error"), true);
+        return;
+      }
+      byId("play-say").value = "";
+      pending = null;
+      picked = null;
+      renderPlay();
+      renderFrame();
+    }, function () {});
+  }
+  function pollTurn() {
+    if (liveDone) { pending = null; renderPlay(); return; }
+    fetch("turn", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (t) {
+      if (t && Array.isArray(t.human)) {
+        seats = t.human;
+        var next = t.turn || null;
+        if (turnKey(next) !== turnKey(pending)) {
+          pending = next;
+          picked = null;
+          if (pending) { following = true; current = Math.max(model.frames.length - 1, 0); }
+          renderPlay();
+          renderFrame();
+        }
+        setTimeout(pollTurn, 400);
+      }
+    }, function () { setTimeout(pollTurn, 1000); });
+  }
   function startLive() {
+    pollTurn();
+    byId("play-resign").addEventListener("click", function () {
+      if (!pending || !window.confirm("Resign this game?")) return;
+      post({ agent: pending.agent, step: pending.step, resign: true }).then(function () { pending = null; renderPlay(); }, function () {});
+    });
     if (typeof EventSource === "undefined") {
       byId("banner").textContent = "This browser cannot follow a live run (no EventSource).";
       show(byId("banner"), true);

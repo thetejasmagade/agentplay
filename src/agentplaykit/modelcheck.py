@@ -19,6 +19,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 import yaml
 
+from agentplaykit.agents.human import human_problem, seats_human
 from agentplaykit.core.log import PathLike
 
 SCENARIOS = Path(__file__).parent / "scenarios" / "model-check"
@@ -287,6 +288,10 @@ def check_model(
     """Play the check and print the table and recommendation; return (exit code, rows)."""
     from agentplaykit.experiments import load_experiment, plan, run_experiment
 
+    if seats_human(ref):  # SPEC-027 HUM-014
+        from agentplaykit.bench import BenchError
+
+        raise BenchError([human_problem("--agent", "use", "the model check")])
     unknown = [w for w in worlds if w not in WORLDS]
     if unknown or not worlds:
         raise ModelCheckError(

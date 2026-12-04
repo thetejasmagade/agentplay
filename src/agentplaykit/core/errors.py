@@ -16,7 +16,7 @@ MAX_WHAT = 300  # ERR-003
 
 
 class Code(NamedTuple):
-    kind: str  # config, environment, provider, agent, world, evaluator, limit, run, internal
+    kind: str  # config, environment, provider, agent, human, world, evaluator, limit, run, internal
     title: str  # a short description, used as the Troubleshooting heading
     fix: str  # the default fix
 
@@ -139,6 +139,17 @@ CATALOG: Dict[str, Code] = {
         "limit",
         "The run reached max_tokens",
         "set the agent's price so the cost limit applies, or raise limits.max_tokens",
+    ),
+    # human: a person playing (SPEC-027)
+    "human.no_terminal": Code(
+        "human",
+        "A human player has no terminal to type moves in",
+        "run it in a terminal, or add --live to play in the browser",
+    ),
+    "human.not_here": Code(
+        "human",
+        "A human player cannot be seated here",
+        "use `agentplaykit play <scenario> --human` to play a game yourself",
     ),
     # run: how a run ended without an error
     "run.interrupted": Code("run", "The run was stopped", "run it again to play it to the end"),
