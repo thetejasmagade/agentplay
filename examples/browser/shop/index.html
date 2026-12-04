@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Corner Shop</title><link rel="stylesheet" href="shop.css"></head>
+<body>
+  <header><h1>Corner Shop</h1><a href="cart.html" id="cart-link">Cart (<span id="count">0</span>)</a></header>
+  <main>
+    <label>Search products <input id="search" placeholder="apple, bread, milk"></label>
+    <ul id="products"></ul>
+    <p id="empty" hidden>No products match your search.</p>
+  </main>
+  <script src="shop.js"></script>
+  <script>
+    const list = document.getElementById("products");
+    function show(term) {
+      list.innerHTML = "";
+      // Planted bug: the search is case-sensitive, so "apple" does not find "Apple".
+      const found = PRODUCTS.filter((p) => p.name.includes(term));
+      for (const p of found) {
+        const li = document.createElement("li");
+        li.innerHTML = `<span class="name">${p.name}</span> <span class="price">$${p.price.toFixed(2)}</span>
+          <button data-id="${p.id}">Add ${p.name} to cart</button>`;
+        li.querySelector("button").onclick = () => { addToCart(p.id); };
+        list.appendChild(li);
+      }
+      document.getElementById("empty").hidden = found.length > 0;
+    }
+    document.getElementById("search").addEventListener("input", (e) => show(e.target.value));
+    show("");
+    updateCount();
+  </script>
+</body>
+</html>
