@@ -1,6 +1,6 @@
 # SPEC-030: Shared workspace
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Milestone:** v0.19 "Shared workspace"
 - **Owners:** lead maintainer
 
@@ -83,6 +83,8 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
 - **WSP-008** `ports` MAY list ports of the workspace to open on the host, bound to
   `127.0.0.1` only, so a person can open what the members are building (a dev server) in their
   own browser while the run goes on. The terminal and the live page MUST print each address.
+  Ports need `network: on` (cutting the network after setup closes them) and `mode: together`;
+  `check` MUST report them otherwise.
 - **WSP-009** A person MUST be able to give the workspace commands themselves:
   `agentplaykit workspace exec RUN -- COMMAND` runs one command in a running workspace and
   `agentplaykit workspace shell RUN` opens an interactive shell in it, where `RUN` is the run's
@@ -201,7 +203,7 @@ world:
     members:
       ui: {role: frontend, brief: You own index.html and style.css.}
       logic: {role: logic, brief: You own app.js. Make 2 + 3 * 4 give 14.}
-    network: setup              # online to install, offline while they work
+    network: on                 # ports need the network on (network: setup cuts it)
     setup:
       - pip install --quiet pytest
     start:
@@ -221,7 +223,7 @@ agents:
   - {id: ui, use: ollama, config: {model: "qwen2.5-coder:7b"}}
   - {id: logic, use: anthropic, config: {model: claude-sonnet-5-5}}
 evaluators:
-  - {use: judge, config: {model: "qwen2.5:7b"}}
+  - {use: judge, config: {agent: {use: ollama, config: {model: "qwen2.5:7b"}}}}
 ```
 
 ```yaml
@@ -279,6 +281,9 @@ logic        23      1   +104/-31             0         9  yes
 - 2026-12-04: The computer (WSP-004..009): network off, setup-only or on; setup commands as
   root; services; root for members; ports; exec, shell and keep.
 - 2026-12-04: Accepted by the lead maintainer.
+- 2026-12-04: WSP-008 states that ports need `network: on` and `mode: together`; the first
+  example uses `network: on` and the judge evaluator's real config.
+- 2026-12-04: Implemented in v0.19.0; every requirement has a test.
 
 ## Changes to other specs on acceptance
 - **SPEC-014:** the sandbox's container, isolation and check machinery are shared with
