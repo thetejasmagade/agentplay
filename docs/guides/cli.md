@@ -18,11 +18,14 @@
 | `agentplaykit model check --agent <agent>` | Play short games three ways (as configured, `+format_hints`, `+constrained`) and recommend a setting (`--games N`, `--worlds`, `--out DIR`, `--workers N`, `--budget USD`); exits 1 if none plays reliably. See [Small models](small-models.md) |
 | `agentplaykit sandbox prune` | Remove leftover sandbox containers (only AgentPlay's) |
 | `agentplaykit check s.yaml` | Report every problem in a scenario without running or importing code |
+| `agentplaykit check my-world.yaml` | Report every problem in a world file, with the field and a hint ([worlds without code](worlds-without-code.md)) |
 | `agentplaykit env list` | List available worlds |
 | `agentplaykit env list openspiel` | List every OpenSpiel game, featured ones marked (needs the `openspiel` extra); see [Game library](game-library.md) |
 | `agentplaykit test file.py [--world tic-tac-toe]` | Check a world or agent against the specs |
+| `agentplaykit test my-world.yaml` | Check a world file against the specs |
 | `agentplaykit test world.py --sloppy` | Play a world against models that make small-model mistakes, and report how it copes |
 | `agentplaykit new world\|agent\|wrapper NAME [--dir DIR]` | Create a working starter: code, a scenario and a test |
+| `agentplaykit new world NAME --kind matrix\|quiz\|conversation` | Create a world file with no code, and a scenario that plays it |
 | `agentplaykit doctor` | Check the installation (never prints key values) |
 
 `play` options: `--seed N`, `--out PATH` (a directory with `--runs`), `--max-steps N`,

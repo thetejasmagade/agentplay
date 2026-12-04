@@ -30,11 +30,12 @@ evaluators:
 
 In this order; the first match wins:
 
-1. A file next to the scenario, such as `my_world.py` or `my_world.py:Maze`.
+1. A file next to the scenario, such as `my_world.py`, `my_world.py:Maze`, or a world file
+   such as `prisoners.yaml` ([worlds without code](worlds-without-code.md)).
 2. A local name from `@register` or the nearest `agentplaykit.yaml`.
 3. An installed plugin (entry points `agentplaykit.envs`, `agentplaykit.agents`,
    `agentplaykit.evaluators`).
-4. A built-in: worlds `tic-tac-toe`, `blank`, `rps`, `chess`; agents `scripted/random`, `scripted/minimax`, `scripted/biased`,
+4. A built-in: worlds `tic-tac-toe`, `blank`, `rps`, `chess`; agents `scripted/random`, `scripted/minimax`, `scripted/biased`, `scripted/lines`,
    `chat_api`, `openai`, `openrouter`, `groq`, `deepseek`, `gemini`, `mistral`, `together`,
    `ollama`, `huggingface`, `transformers`, `anthropic`, `command`, `http`, `mcp`; evaluators `outcome`, `judge`.
 

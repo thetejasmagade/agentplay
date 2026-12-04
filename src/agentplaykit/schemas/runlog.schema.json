@@ -147,6 +147,17 @@
               "additionalProperties": {
                 "type": "string"
               }
+            },
+            "kind": {
+              "type": "string",
+              "description": "For a world file: matrix, quiz or conversation (SPEC-029 NCW-005, LOG-022)."
+            },
+            "files": {
+              "type": "object",
+              "description": "For a world file: each file read, with its SHA-256 (SPEC-029 NCW-005, LOG-022).",
+              "additionalProperties": {
+                "type": "string"
+              }
             }
           }
         },
@@ -297,7 +308,15 @@
           "description": "the wrapper that changed the action (LOG-025)"
         },
         "read": {
-          "enum": ["json", "tool", "text", "bare", "other_key", "list", "prose"],
+          "enum": [
+            "json",
+            "tool",
+            "text",
+            "bare",
+            "other_key",
+            "list",
+            "prose"
+          ],
           "description": "how the reply parser found the action (LOG-027)"
         }
       },

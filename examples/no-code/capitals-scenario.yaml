@@ -1,0 +1,11 @@
+# Two scripted players take the capitals quiz: free, with no key. `scripted/lines` types its
+# lines in turn, so it gets some right by luck; a model does much better.
+#   agentplaykit play examples/no-code/capitals-scenario.yaml
+#   agentplaykit play examples/no-code/capitals-scenario.yaml --human you   # take it yourself
+agentplay: 1
+name: capitals
+seed: 1
+world: {use: capitals.yaml}
+agents:
+  - {id: you, use: scripted/lines, config: {lines: [Paris, Tokyo, Canberra, Ottawa, Cairo]}}
+  - {id: rival, use: scripted/lines, config: {lines: [London]}}

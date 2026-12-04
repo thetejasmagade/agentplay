@@ -358,6 +358,11 @@
       }
       actions.appendChild(li);
     });
+    // SPEC-029 NCW-017: a world's one-line account of what happened (a round's payoffs, a
+    // quiz question with each answer marked right or wrong)
+    frame.results.forEach(function (r) {
+      if (r.ok && r.info && typeof r.info.summary === "string") events.appendChild(el("li", "summary", r.info.summary));
+    });
     frame.other.forEach(function (e) { var d = describeEvent(e); events.appendChild(el("li", d[0], d[1])); });
     frameMarks(current).forEach(function (x) {
       var def = marked && marked.definitions[x.label] ? ": " + marked.definitions[x.label] : "";
@@ -382,6 +387,15 @@
     var count = 0;
     for (var i = 0; i <= current && i < model.frames.length; i++) {
       var f = model.frames[i];
+      // SPEC-029 NCW-017: a message that is the move itself (a conversation world) is chat too
+      f.results.forEach(function (r) {
+        if (!r.ok || !r.info || typeof r.info.chat !== "string") return;
+        var li = el("li");
+        li.appendChild(el("span", "who", r.agent));
+        li.appendChild(el("span", "to", " (turn " + (i + 1) + "): "));
+        li.appendChild(el("span", null, r.info.chat));
+        chat.appendChild(li); count += 1;
+      });
       f.messages.forEach(function (m) {
         var li = el("li");
         li.appendChild(el("span", "who", m.from));

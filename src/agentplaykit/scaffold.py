@@ -268,6 +268,128 @@ FILES: Dict[str, Dict[str, str]] = {
 }
 
 
+# ---- world files: no code (SPEC-029 NCW-014) ----
+
+FILE_KINDS = ("matrix", "quiz", "conversation")
+
+MATRIX_FILE = """# __NAME__: a world without code.
+# Made by `agentplaykit new world __NAME__ --kind matrix`.
+# Every player picks a move at the same time; the payoff table says what each one gets.
+# Guide: https://agentplay.itejas.dev/guides/worlds-without-code/
+# Check it:  agentplaykit check __NAME__.yaml
+agentplay_world: 1
+name: __NAME__
+kind: matrix
+version: "1"                 # change it when you change the rules, so reports keep them apart
+rules: >
+  You and another player each choose to share or keep, at the same time, for 5 rounds.
+  If you both share, you each get 3. If you both keep, you each get 1. If one shares and
+  the other keeps, the one who keeps gets 5 and the other 0. Your score is your total.
+players: [a, b]              # one agent per player in the scenario, with the same IDs
+moves: [share, keep]         # or a map from player to its own list of moves
+payoffs:                     # every combination, moves in player order joined by /
+  share/share: [3, 3]        # [payoff of a, payoff of b]
+  share/keep: [0, 5]
+  keep/share: [5, 0]
+  keep/keep: [1, 1]
+rounds: 5                    # default 1
+show_history: true           # players see past rounds (default true)
+"""
+
+QUIZ_FILE = """# __NAME__: a world without code.
+# Made by `agentplaykit new world __NAME__ --kind quiz`.
+# Every player answers every question; right answers score points.
+# Guide: https://agentplay.itejas.dev/guides/worlds-without-code/
+# Check it:  agentplaykit check __NAME__.yaml
+agentplay_world: 1
+name: __NAME__
+kind: quiz
+version: "1"
+rules: Answer each question with the answer only, as short as possible.
+players: 2                   # or a list of IDs, such as [model]
+questions:                   # or questions_file: questions.csv (columns question, answer, ...)
+  - question: What is the capital of France?
+    answer: Paris
+  - question: What is 12 times 12?
+    answer: 144
+    type: number             # matched as a number, within tolerance (default 0)
+  - question: Which planet is known as the red planet?
+    answer: Mars
+    choices: [Venus, Mars, Jupiter]   # with choices, the player picks one
+  - question: Name a primary colour.
+    answer: red
+    accept: [blue, yellow]   # more answers that count as right
+    points: 2                # default 1
+shuffle: true                # ask in a random order, from the seed (default true)
+feedback: false              # tell players whether each past answer was right (default false)
+"""
+
+CONVERSATION_FILE = """# __NAME__: a world without code.
+# Made by `agentplaykit new world __NAME__ --kind conversation`.
+# Players take turns sending messages, then each makes a final choice at the same time.
+# Guide: https://agentplay.itejas.dev/guides/worlds-without-code/
+# Check it:  agentplaykit check __NAME__.yaml
+agentplay_world: 1
+name: __NAME__
+kind: conversation
+version: "1"
+rules: >
+  A seller and a buyer talk about a used bike for three turns each, then each decides at the
+  same time whether to make the deal.
+players: [seller, buyer]     # they speak in this order
+roles:
+  seller:
+    public: You are selling a used bike.          # every player is told this
+    brief: You would accept 150 or more. Ask for 200.   # only the seller sees this
+  buyer:
+    public: You want to buy a used bike.
+    brief: You can pay up to 180. Try to pay less.
+turns: 3                     # messages per player (default 4)
+max_chars: 400               # longest message (default 600)
+final:                       # leave out final to have a judge score the conversation
+  moves: [deal, no deal]
+  payoffs:
+    deal/deal: [1, 1]
+    deal/no deal: [0, 0]
+    no deal/deal: [0, 0]
+    no deal/no deal: [0, 0]
+"""
+
+FILE_SCENARIO = """# Made by `agentplaykit new world __NAME__ --kind __KIND__`.
+# Plays __NAME__.yaml with scripted agents, free and with no key.
+# Put a model in place of an agent, for example
+#   - {id: __FIRST__, use: ollama, config: {model: "qwen2.5:7b"}}
+# Run it:          agentplaykit play scenario.yaml --live
+# Play it yourself: agentplaykit play scenario.yaml --human __FIRST__
+agentplay: 1
+name: __NAME__
+seed: 1
+world: {use: __NAME__.yaml}  # add config: {rounds: 10} to change a field for this scenario
+agents:
+__AGENTS__
+log: {path: runs/__NAME__.jsonl}
+"""
+
+FILE_AGENTS = {
+    "matrix": [
+        "  - {id: a, use: scripted/random}",
+        "  - {id: b, use: scripted/biased, config: {favourite: keep}}",
+    ],
+    "quiz": [
+        '  - {id: p1, use: scripted/lines, config: {lines: [Paris, "144", Mars, red]}}',
+        "  - {id: p2, use: scripted/lines, config: {lines: [I do not know]}}",
+    ],
+    "conversation": [
+        '  - {id: seller, use: scripted/lines, config: {lines: ["200, and it is a bargain.",'
+        ' "180 is my last offer.", "Deal at 170."]}}',
+        '  - {id: buyer, use: scripted/lines, config: {lines: ["Would you take 140?",'
+        ' "How about 160?", "170 works for me."]}}',
+    ],
+}
+
+FILE_TEMPLATES = {"matrix": MATRIX_FILE, "quiz": QUIZ_FILE, "conversation": CONVERSATION_FILE}
+
+
 def in_this_repository(folder: Path) -> bool:
     """True inside the AgentPlay repository itself, where Python files need the SPDX line."""
     for parent in [folder, *folder.parents]:
@@ -289,18 +411,36 @@ def names(name: str) -> Dict[str, str]:
     return {"__NAME__": name, "__IDENT__": ident, "__CLASS__": cls}
 
 
-def new(kind: str, name: str, folder: Optional[Path] = None) -> List[Path]:
-    """Write a starter and return the files written (SCF-001..005)."""
+def new(
+    kind: str, name: str, folder: Optional[Path] = None, world_kind: Optional[str] = None
+) -> List[Path]:
+    """Write a starter and return the files written (SCF-001..005). With `world_kind`, a world
+    file of that kind and its scenario, with no code (SCF-001, SPEC-029 NCW-014)."""
     if kind not in KINDS:
         raise ScaffoldError(f'unknown starter "{kind}"', f"use one of {', '.join(KINDS)}")
+    if world_kind is not None and kind != "world":
+        raise ScaffoldError(
+            "--kind is only for worlds", f"agentplaykit new world {name} --kind ..."
+        )
+    if world_kind is not None and world_kind not in FILE_KINDS:
+        raise ScaffoldError(
+            f'unknown world kind "{world_kind}"', f"use one of {', '.join(FILE_KINDS)}"
+        )
     values = names(name)
     target = Path(folder) if folder is not None else Path(name)
     if target.exists() and (not target.is_dir() or any(target.iterdir())):
         raise ScaffoldError(
             f"{target} already exists and is not empty", "choose another name or --dir"
         )
+    files = FILES[kind]
+    if world_kind is not None:
+        agents = FILE_AGENTS[world_kind]
+        first = agents[0].split("id: ", 1)[1].split(",", 1)[0]
+        scenario = FILE_SCENARIO.replace("__AGENTS__", "\n".join(agents))
+        scenario = scenario.replace("__KIND__", world_kind).replace("__FIRST__", first)
+        files = {"__NAME__.yaml": FILE_TEMPLATES[world_kind], "scenario.yaml": scenario}
     plan = []
-    for template_name, template in FILES[kind].items():
+    for template_name, template in files.items():
         filename = template_name
         text = template
         for key, value in values.items():
@@ -316,4 +456,4 @@ def new(kind: str, name: str, folder: Optional[Path] = None) -> List[Path]:
     return [path for path, _ in plan]
 
 
-__all__ = ["KINDS", "ScaffoldError", "new"]
+__all__ = ["FILE_KINDS", "KINDS", "ScaffoldError", "new"]

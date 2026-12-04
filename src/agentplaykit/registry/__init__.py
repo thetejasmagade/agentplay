@@ -73,6 +73,10 @@ BUILTINS: Dict[str, Dict[str, Tuple[str, str]]] = {
             "agentplaykit.agents.scripted:BiasedAgent",
             "Plays a favourite move with probability p, else a random one; free",
         ),
+        "scripted/lines": (
+            "agentplaykit.agents.scripted:LinesAgent",
+            "Types its config lines in turn for text moves (quizzes, conversations); free",
+        ),
         "scripted/chess": (
             "agentplaykit.agents.scripted:ChessOpponent",
             "A chess opponent at level 1, 2 or 3 (half-moves it looks ahead); free",
@@ -321,6 +325,8 @@ class Registry:
         m = FILE_REF_RE.match(target)
         if m:
             return FileTarget(base / m.group("path"), m.group("attr"))
+        if target.lower().endswith((".yaml", ".yml")):  # a world file (SPEC-029)
+            return FileTarget(base / target)
         return target
 
     def file_entry(self, kind: str, ref: str, base_dir: Optional[Path] = None) -> Entry:
@@ -418,6 +424,10 @@ class Registry:
         path = target.path.resolve()
         if not path.is_file():
             raise RegistryError(f"file not found: {path}")
+        if kind == "env" and path.suffix.lower() in (".yaml", ".yml"):  # SPEC-029: no code runs
+            from agentplaykit.worlds.files import world_class
+
+            return world_class(path)
         mod_name = "agentplaykit_user_" + hashlib.sha1(str(path).encode()).hexdigest()[:12]
         module = sys.modules.get(mod_name)
         if module is None:

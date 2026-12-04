@@ -1,0 +1,419 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/agentplaykit/world.schema.json",
+  "title": "AgentPlay world file (agentplay_world: 1)",
+  "description": "A world without code (SPEC-029). `agentplaykit check` reports the same problems with more detail, such as missing payoffs.",
+  "type": "object",
+  "required": [
+    "agentplay_world",
+    "name",
+    "kind",
+    "rules",
+    "players"
+  ],
+  "properties": {
+    "agentplay_world": {
+      "const": 1,
+      "description": "The world file format; always 1."
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$",
+      "description": "The world's name in reports."
+    },
+    "kind": {
+      "enum": [
+        "matrix",
+        "quiz",
+        "conversation"
+      ]
+    },
+    "rules": {
+      "type": "string",
+      "description": "The text every agent gets."
+    },
+    "players": {
+      "description": "Player IDs; a quiz may give a number of players instead.",
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        {
+          "type": "integer",
+          "minimum": 1
+        }
+      ]
+    },
+    "version": {
+      "type": [
+        "string",
+        "number"
+      ],
+      "default": "1"
+    },
+    "description": {
+      "type": "string"
+    },
+    "chat": {
+      "type": "boolean",
+      "default": true,
+      "description": "False turns off messages between players."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "matrix"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "moves",
+          "payoffs"
+        ],
+        "properties": {
+          "moves": {
+            "description": "A list of moves shared by all players, or a map from player to its own list.",
+            "oneOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                },
+                "minItems": 1
+              },
+              {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  },
+                  "minItems": 1
+                }
+              }
+            ]
+          },
+          "payoffs": {
+            "type": "object",
+            "description": "From a joint move (the players' moves in player order, joined by /) to each player's payoff: a list in player order, or a map by player.",
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "number"
+                  }
+                }
+              ]
+            }
+          },
+          "rounds": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 1
+          },
+          "show_history": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "propertyNames": {
+          "enum": [
+            "agentplay_world",
+            "chat",
+            "description",
+            "kind",
+            "moves",
+            "name",
+            "payoffs",
+            "players",
+            "rounds",
+            "rules",
+            "show_history",
+            "version"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "quiz"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "required": [],
+        "properties": {
+          "questions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "question",
+                "answer"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "question": {
+                  "type": "string"
+                },
+                "answer": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                },
+                "choices": {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  },
+                  "minItems": 2
+                },
+                "accept": {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ]
+                  }
+                },
+                "type": {
+                  "enum": [
+                    "text",
+                    "number"
+                  ],
+                  "default": "text"
+                },
+                "tolerance": {
+                  "type": "number",
+                  "minimum": 0,
+                  "default": 0
+                },
+                "points": {
+                  "type": "number",
+                  "default": 1
+                }
+              }
+            },
+            "minItems": 1
+          },
+          "questions_file": {
+            "type": "string",
+            "pattern": "\\.(ya?ml|json|jsonl|csv)$",
+            "description": "A data file in the world file's folder or below."
+          },
+          "ask": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "shuffle": {
+            "type": "boolean",
+            "default": true
+          },
+          "feedback": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "propertyNames": {
+          "enum": [
+            "agentplay_world",
+            "ask",
+            "chat",
+            "description",
+            "feedback",
+            "kind",
+            "name",
+            "players",
+            "questions",
+            "questions_file",
+            "rules",
+            "shuffle",
+            "version"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "conversation"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "roles"
+        ],
+        "properties": {
+          "roles": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "public": {
+                  "type": "string"
+                },
+                "brief": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "turns": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 4
+          },
+          "max_chars": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 600
+          },
+          "final": {
+            "type": "object",
+            "required": [
+              "moves",
+              "payoffs"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "moves": {
+                "description": "A list of moves shared by all players, or a map from player to its own list.",
+                "oneOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": [
+                        "string",
+                        "number"
+                      ]
+                    },
+                    "minItems": 1
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "array",
+                      "items": {
+                        "type": [
+                          "string",
+                          "number"
+                        ]
+                      },
+                      "minItems": 1
+                    }
+                  }
+                ]
+              },
+              "payoffs": {
+                "type": "object",
+                "description": "From a joint move (the players' moves in player order, joined by /) to each player's payoff: a list in player order, or a map by player.",
+                "additionalProperties": {
+                  "oneOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "number"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "propertyNames": {
+          "enum": [
+            "agentplay_world",
+            "chat",
+            "description",
+            "final",
+            "kind",
+            "max_chars",
+            "name",
+            "players",
+            "roles",
+            "rules",
+            "turns",
+            "version"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "quiz"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "oneOf": [
+          {
+            "required": [
+              "questions"
+            ]
+          },
+          {
+            "required": [
+              "questions_file"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

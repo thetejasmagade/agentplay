@@ -19,7 +19,7 @@ Commands users run: `play`, `check`, `env list`, `doctor` (and `--runs N` in M5)
 - **CLI-006** Exit codes MUST follow the Terms above and be documented in `--help`.
 - **CLI-007** An error MUST print on stderr as `error: <what> (<file>:<field>) -> <fix> [<code>]` (SPEC-023); stack traces appear only with `--debug`, and an unexpected crash prints an `internal.bug` record (ERR-013).
 - **CLI-008** Flags MUST override scenario values and the log MUST record the effective values.
-- **CLI-009** `agentplaykit test <plugin.py> [--world NAME] [--seeds N]` SHOULD check every public `Environment` and `Agent` subclass in the file without changing it: worlds against the SPEC-001 rules, determinism under seeds and log validity; agents for reply shape, capabilities and determinism while playing `--world` (default `blank`). It prints one line per check, `ok` or `FAIL`, with the requirement ID, and exits 0 only if every check passes. For text-move worlds (an action schema of `type: string`) it MUST sample texts and probe with a value the schema rejects (SPEC-017 WLD-009, WLD-010).
+- **CLI-009** `agentplaykit test <plugin.py | world.yaml> [--world NAME] [--seeds N]` SHOULD check every public `Environment` and `Agent` subclass in the file without changing it: worlds against the SPEC-001 rules, determinism under seeds and log validity; agents for reply shape, capabilities and determinism while playing `--world` (default `blank`). It prints one line per check, `ok` or `FAIL`, with the requirement ID, and exits 0 only if every check passes. For text-move worlds (an action schema of `type: string`) it MUST sample texts and probe with a value the schema rejects (SPEC-017 WLD-009, WLD-010).
 - **CLI-011** With `--runs N` (N > 1), `--out` MUST name a directory for the logs and summary (default `runs/`), and `play` MUST print the summary table (EVL-007, EVL-014).
 - **CLI-012** When its output is piped into a program that stops reading early (for example `head`), a command MUST exit with code 1 and no traceback.
 - **CLI-013** `agentplaykit view <log.jsonl | summary.json> [--out PATH] [--no-open] [--live]` MUST behave as SPEC-012 VWR-001 to VWR-003 and VWR-019; `agentplaykit play` MUST accept `--live` and `--no-open` (VWR-019, VWR-022).
@@ -65,3 +65,4 @@ error: unknown world "tic-tac-tow" (scenario.yaml:world.use) -> did you mean "ti
 - 2026-12-03: Added CLI-020 (`model check`), with SPEC-025.
 - 2026-12-04: Added CLI-021 (`play --human`), with SPEC-027.
 - 2026-12-04: CLI-004 adds `env list openspiel`, with SPEC-028.
+- 2026-12-04: CLI-009 takes a world file, and `check` validates one, with SPEC-029 (NCW-004, NCW-015).

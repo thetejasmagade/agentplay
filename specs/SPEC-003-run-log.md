@@ -31,7 +31,7 @@ The log is the product. Everything a viewer, evaluator or report needs MUST be i
 - **LOG-019** `message_dropped` MUST contain `from`, `to`, `text`, `step` and `reason` (SPEC-008 MSG-011).
 - **LOG-020** `warning` MUST contain `message` and MAY contain `agent`; it records conditions a reader should know about, such as an agent whose cost is unknown.
 - **LOG-021** `usage` MAY also contain `mode` (`"tool"` or `"text"`, how the action was obtained) and `estimated` (true when token counts were estimated). `limit_hit.limit` MAY also be `"tokens"`.
-- **LOG-022** `run_start.world` MUST carry the world's `view` when its `describe()` declares one (SPEC-012). Additive; readers MUST treat a missing `view` as "no hint".
+- **LOG-022** `run_start.world` MUST carry the world's `view` when its `describe()` declares one (SPEC-012). Additive; readers MUST treat a missing `view` as "no hint". For a world file it MUST also carry `kind` and `files`, a map from each file read to its SHA-256 (SPEC-029 NCW-005).
 - **LOG-014** `run_end` MUST contain `reason` (`finished`, `step_limit`, `time_limit`, `budget_exceeded`, `forfeit`, `world_error`, `aborted`), `outcome` (winners, scores, or null), `steps`, `total_cost_usd` and `duration_s`.
 
 ### Integrity and safety
@@ -77,3 +77,4 @@ The log is the product. Everything a viewer, evaluator or report needs MUST be i
 - 2026-12-01: Added LOG-025 (`wrap`, `seen`, `changed_by`), with SPEC-016.
 - 2026-12-01: Added LOG-026 (error codes and `run_end.explanation`), with SPEC-023.
 - 2026-12-03: Added LOG-027 (`read` on `action` events), with SPEC-025.
+- 2026-12-04: LOG-022 adds `kind` and `files` for world files, with SPEC-029.

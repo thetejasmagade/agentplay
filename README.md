@@ -127,12 +127,19 @@ agentplaykit test my_world.py
 agentplaykit test my_agent.py --world tic-tac-toe
 ```
 
+No Python needed for games of choices, quizzes and conversations: write the world in one YAML
+file ([worlds without code](https://agentplay.itejas.dev/guides/worlds-without-code/)).
+
+```bash
+agentplaykit new world pricing --kind matrix
+```
+
 ## Vision and roadmap
 AgentPlay is built around four pillars: **build environments**, **connect AI agents**, **run experiments** and **evaluate intelligence, strategies and behaviour**, all model-agnostic.
 
 | Pillar | Available now | Next |
 | --- | --- | --- |
-| Environments | World interface and helpers, `agentplaykit new`, plugins, test kit with sloppy models; tic-tac-toe, rock-paper-scissors, chess with scripted opponents at three levels, debate, negotiation, sandbox (Docker); 120+ OpenSpiel games (poker, Liar's Dice, Hanabi, ...) | No-code world templates; hidden-information and cooperation worlds of our own |
+| Environments | World interface and helpers, `agentplaykit new`, plugins, test kit with sloppy models; tic-tac-toe, rock-paper-scissors, chess with scripted opponents at three levels, debate, negotiation, sandbox (Docker); 120+ OpenSpiel games (poker, Liar's Dice, Hanabi, ...); worlds without code: games of choices, quizzes and conversations in YAML | Formulas in world files; hidden-information and cooperation worlds of our own |
 | Agents | Any OpenAI-compatible API, 9 presets, Anthropic, Hugging Face (hosted and local), any program; wrappers for memory, instructions and format hints; constrained output and `model check` for small models | Images for vision models; adapters for agent frameworks |
 | Experiments | Seeds, `--runs`, tournaments, budgets, live view, replays; experiment files: sweeps in parallel, resumable, one report | Workers on other machines |
 | Evaluation | Outcomes, pass rates, Bradley–Terry ratings, judge behaviour tags; versioned benchmark suites with a combined score, verification and leaderboards; behaviour metrics; move-by-move strategy analysis with blunders (tic-tac-toe, chess) | Analysts for more worlds; strategy summaries in words |
