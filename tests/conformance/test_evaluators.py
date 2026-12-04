@@ -181,7 +181,10 @@ def test_EVL_013_judge_bad_verdict_and_config(tmp_path: Path) -> None:
     (result,) = run_evaluators(path, [JudgeEvaluator({"rubric": "?"}, agent=bad)])
     assert result["passed"] is None and "verdict" in result["error"]
     with pytest.raises(ValueError, match="rubric"):
-        JudgeEvaluator({"agent": {"use": "scripted/random"}})
+        JudgeEvaluator({"rubric": "  ", "agent": {"use": "scripted/random"}})
+    # a rubric is optional only for a workspace run with judge checks (SPEC-030)
+    (missing,) = run_evaluators(path, [JudgeEvaluator({}, agent=bad)])
+    assert missing["passed"] is None and "rubric" in missing["error"]
 
 
 def test_EVL_007_014_multi_run_summary(tmp_path: Path, reg: Registry) -> None:
