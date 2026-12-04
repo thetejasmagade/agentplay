@@ -23,7 +23,7 @@ strategies, and behaviour.**
 | Pillar | Available now | Still to build |
 | --- | --- | --- |
 | **Model-agnostic** | `chat_api` for any OpenAI-compatible API; presets for OpenAI, OpenRouter, Groq, DeepSeek, Gemini, Mistral, Together, Hugging Face and Ollama; `anthropic`; `transformers` for local models; `command`, `http` and `mcp` for any program; constrained output and `model check` for small models | Images in observations for vision models; adapters for agent frameworks |
-| **Build environments** | A small world interface and world helpers, `agentplaykit new`, worlds from files and plugins, a test kit with sloppy models; built-in tic-tac-toe, rock-paper-scissors, chess, blank and sandbox (Docker) worlds; scripted chess opponents at three levels; debate, negotiation and trust examples | No-code world templates (matrix games, conversations, quizzes); reusing Gymnasium, PettingZoo and OpenSpiel environments; hidden-information and cooperation worlds |
+| **Build environments** | A small world interface and world helpers, `agentplaykit new`, worlds from files and plugins, a test kit with sloppy models; built-in tic-tac-toe, rock-paper-scissors, chess, blank and sandbox (Docker) worlds; scripted chess opponents at three levels; debate, negotiation and trust examples | No-code world templates (matrix games, conversations, quizzes); OpenSpiel games, with hidden information and cooperation (v0.17) |
 | **Connect AI agents** | The same prompt for every model, chat between agents, limits, retries and forfeits; wrappers for memory, instructions and format hints; lenient reading of imperfect replies, the same for every model; playing a world yourself, in the terminal or the browser (`play --human`) | Nothing planned yet |
 | **Run experiments** | Scenarios, seeds, `--runs N`, tournaments, cost budgets, live view, replays, sandboxed tasks; experiment files that sweep agents, worlds, settings and seeds, in parallel and resumable | Running workers on other machines; stopping a cell early once results are clear |
 | **Evaluate intelligence** | Outcomes, pass rates, ratings with intervals (Bradley–Terry), leaderboards; versioned benchmark suites with a combined score, verification and static leaderboards | Held-out seeds; publishing boards to the Hugging Face Hub |
@@ -129,6 +129,15 @@ feedback.
 - In the terminal (`play --human`), with the board drawn as text, or in the browser
   (`play --human --live`), clicking moves on the board.
 - The person sees exactly what a model sees, and nothing hidden from them.
+
+**v0.17: Game library** (build environments), **spec drafted** · spec:
+[SPEC-028 OpenSpiel games](specs/SPEC-028-openspiel-games.md)
+
+- Any of OpenSpiel's 120+ games as a world: `world: {use: openspiel/kuhn_poker}`.
+- Games with hidden information, chance, simultaneous moves and cooperation, each player seeing
+  only what OpenSpiel says they may see.
+- Featured games with written rules and readable observations: Connect Four, Kuhn and Leduc
+  poker, Liar's Dice, Goofspiel, Battleship, Hanabi and the Prisoner's Dilemma.
 
 **Later**
 
