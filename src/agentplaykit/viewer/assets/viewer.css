@@ -75,6 +75,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .marks { display: flex; flex-wrap: wrap; gap: 6px; }
 .marks .label { width: 100%; margin: 6px 0 0; font-weight: 600; }
 .marks button.current { border-color: var(--accent); background: var(--accent-soft); }
+.summary { font-weight: 600; }
 .mark-note { border-left: 3px solid var(--warn); padding-left: 8px; }
 .play { border-color: var(--accent); }
 .play h2 { margin-top: 0; }

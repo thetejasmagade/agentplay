@@ -266,6 +266,8 @@ class _Episode:
         info: Dict[str, Any] = {"name": desc.get("name"), "version": str(desc.get("version"))}
         if isinstance(desc.get("view"), dict):
             info["view"] = desc["view"]
+        if isinstance(desc.get("kind"), str) and isinstance(desc.get("files"), dict):
+            info["kind"], info["files"] = desc["kind"], dict(desc["files"])  # LOG-022, NCW-005
         for key in ("behaviours", "analysis", "best_responses"):  # ENV-021, ENV-022
             if isinstance(desc.get(key), dict):
                 info[key] = desc[key]

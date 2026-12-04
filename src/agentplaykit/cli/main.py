@@ -310,15 +310,27 @@ def cmd_report(args: argparse.Namespace) -> int:
 
 
 def cmd_test(args: argparse.Namespace) -> int:
+    from agentplaykit.scenario import Problem
     from agentplaykit.testkit import check_agent, check_world, load_classes, resolve_world
+    from agentplaykit.worlds import files as world_files
 
     path = Path(args.plugin)
     if not path.is_file():
         _fail(
-            "file not found", "give the path to a .py file with a world or agent", where=str(path)
+            "file not found",
+            "give the path to a .py file with a world or agent, or a world file (.yaml)",
+            where=str(path),
         )
         return EXIT_USAGE
-    classes = load_classes(path)
+    if world_files.is_world_file(path):  # NCW-015
+        problems = world_files.check_file(path)
+        for field, what, fix in problems:
+            _err(str(Problem(path.name, field, what, fix)))
+        if problems:
+            return EXIT_USAGE
+        classes: List[Any] = [(world_files.world_class(path), "world")]
+    else:
+        classes = load_classes(path)
     if not classes:
         _err(
             f"error: no Environment or Agent classes ({path}) -> "
@@ -365,7 +377,12 @@ def cmd_new(args: argparse.Namespace) -> int:
     from agentplaykit.scaffold import ScaffoldError, new
 
     try:
-        files = new(args.kind, args.name, Path(args.dir) if args.dir else None)
+        files = new(
+            args.kind,
+            args.name,
+            Path(args.dir) if args.dir else None,
+            world_kind=getattr(args, "world_kind", None),
+        )
     except ScaffoldError as exc:
         _fail(exc.what, exc.fix)
         return EXIT_USAGE
@@ -374,6 +391,11 @@ def cmd_new(args: argparse.Namespace) -> int:
     folder = files[0].parent
     print("next:")
     print(f"  cd {folder}")
+    if getattr(args, "world_kind", None):  # a world file (NCW-014)
+        print(f"  agentplaykit check {files[0].name}")
+        print("  agentplaykit play scenario.yaml")
+        print(f"  agentplaykit test {files[0].name}")
+        return EXIT_OK
     print("  agentplaykit play scenario.yaml")
     print("  pytest")
     return EXIT_OK
@@ -504,7 +526,10 @@ def cmd_model(args: argparse.Namespace) -> int:
 def cmd_check(args: argparse.Namespace) -> int:
     from agentplaykit.experiments import check_experiment, is_experiment_file, load_experiment
     from agentplaykit.scenario import check_scenario, load_scenario
+    from agentplaykit.worlds import files as world_files
 
+    if world_files.is_world_file(args.scenario):  # NCW-004
+        return _check_world_file(Path(args.scenario))
     if is_experiment_file(args.scenario):  # EXP-002
         problems = check_experiment(args.scenario)
         for p in problems:
@@ -526,6 +551,23 @@ def cmd_check(args: argparse.Namespace) -> int:
         print(f"ok: {s.name} (world {s.world.use}; tournament: {entrants})")
         return EXIT_OK
     print(f"ok: {s.name} (world {s.world.use}; agents {', '.join(str(a.id) for a in s.agents)})")
+    return EXIT_OK
+
+
+def _check_world_file(path: Path) -> int:
+    """`agentplaykit check my-world.yaml`: every problem with its field path (NCW-004)."""
+    from agentplaykit.scenario import Problem
+    from agentplaykit.worlds import files as world_files
+
+    problems = world_files.check_file(path)
+    for field, what, fix in problems:
+        _err(str(Problem(path.name, field, what, fix)))
+    if problems:
+        return EXIT_USAGE
+    cls = world_files.world_class(path)
+    world = cls()
+    players = ", ".join(world.agents())
+    print(f"ok: {world.name} ({world.kind} world from {path.name}; players {players})")
     return EXIT_OK
 
 
@@ -820,7 +862,9 @@ def build_parser() -> argparse.ArgumentParser:
     env_list.set_defaults(func=cmd_env_list)
 
     test = sub.add_parser("test", help="check a world or agent file against the specs")
-    test.add_argument("plugin", help=".py file defining Environment or Agent subclasses")
+    test.add_argument(
+        "plugin", help=".py file defining Environment or Agent subclasses, or a world file (.yaml)"
+    )
     test.add_argument("--world", default="blank", help="world for agent checks (name or .py file)")
     test.add_argument("--seeds", type=int, default=5, help="seeds to try (default 5)")
     test.add_argument(
@@ -901,6 +945,12 @@ def build_parser() -> argparse.ArgumentParser:
     new.add_argument("kind", choices=["world", "agent", "wrapper"], help="what to create")
     new.add_argument("name", help="a lowercase name, such as auction")
     new.add_argument("--dir", help="folder to create (default: the name)")
+    new.add_argument(
+        "--kind",
+        dest="world_kind",
+        choices=["matrix", "quiz", "conversation"],
+        help="a world file with no code: a game of choices, a quiz or a conversation",
+    )
     new.set_defaults(func=cmd_new)
 
     sandbox = sub.add_parser("sandbox", help="sandbox containers")

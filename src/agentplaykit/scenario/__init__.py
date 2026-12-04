@@ -30,7 +30,15 @@ from agentplaykit.core import (
     run_episode,
     run_evaluators,
 )
-from agentplaykit.registry import REGISTRY, RENAMED, Entry, Project, Registry, RegistryError
+from agentplaykit.registry import (
+    REGISTRY,
+    RENAMED,
+    Entry,
+    FileTarget,
+    Project,
+    Registry,
+    RegistryError,
+)
 
 SECRET_KEY = re.compile(r"(api[_-]?key|token|secret|password|passwd|access[_-]?key)$", re.I)
 OPENSPIEL_PREFIX = "openspiel/"  # `use: openspiel/<game>` (SPEC-028 OSP-001)
@@ -313,6 +321,8 @@ class _Loader:
         """The entry for `ref`, or a problem reported at `fld` + `at`."""
         if self.base_dir is not None:
             m = re.match(r"^(.+\.py)(?::[A-Za-z_][\w.]*)?$", ref)
+            if m is None and kind == "env":  # a world file (SPEC-029 NCW-002)
+                m = re.match(r"^(.+\.ya?ml)$", ref, re.I)
             path_part = m.group(1) if m else ref
             if (self.base_dir / path_part).is_file():
                 return self.registry.file_entry(kind, ref, self.base_dir)
@@ -420,14 +430,30 @@ def _load(
         return comp
 
     world = component("world", doc.get("world"), "env")
+    target = world.entry.target if world.entry is not None else None
+    if isinstance(target, FileTarget) and target.path.suffix.lower() in (".yaml", ".yml"):
+        from agentplaykit.worlds.files import check_file  # NCW-004: the world file's own problems
+
+        tour = doc.get("tournament")
+        roles = (tour.get("roles") or []) if isinstance(tour, dict) else []
+        ids = [str(a.get("id")) for a in doc.get("agents") or [] if isinstance(a, dict)]
+        seats = [str(r) for r in roles] or ids or None
+        shown = world.use
+        for fld, what, fix in check_file(target.path, world.config, seats):
+            if fld.startswith("config."):
+                loader.add(f"world.{fld}", what, fix)
+            elif fld == "players" and "scenario lists" in what:
+                loader.add("agents", what, fix)
+            else:
+                loader.problems.append(Problem(shown, fld, what, fix))
     if world.entry is not None and world.entry.target == OPENSPIEL_TARGET:
         from agentplaykit.envs.openspiel import config_problems  # OSP-003: OpenSpiel's own check
 
         tour = doc.get("tournament")
-        seats = len(doc.get("agents") or []) or len(
+        count = len(doc.get("agents") or []) or len(
             (tour.get("roles") or []) if isinstance(tour, dict) else []
         )
-        for fld, message, fix, code in config_problems(world.config, seats):
+        for fld, message, fix, code in config_problems(world.config, count):
             loader.add("agents" if fld == "agents" else f"world.{fld}", message, fix, code)
     agents = [component(f"agents[{i}]", a, "agent") for i, a in enumerate(doc.get("agents") or [])]
     tournament: Optional[Tournament] = None
@@ -544,8 +570,10 @@ def prepare(scenario: Scenario, registry: Optional[Registry] = None) -> Prepared
                 ]
             )
         config = comp.config
-        if kind == "env" and getattr(cls, "seats_from_scenario", False):  # OSP-005
-            config = {"players": [str(a.id) for a in scenario.agents], **config}
+        seats = getattr(cls, "seats_from_scenario", False) if kind == "env" else False
+        if seats:  # OSP-005, NCW-008: the world takes the scenario's agent IDs
+            key = seats if isinstance(seats, str) else "players"
+            config = {key: [str(a.id) for a in scenario.agents], **config}
         try:
             return cls(config)
         except Exception as exc:  # bad config, missing key or missing extra

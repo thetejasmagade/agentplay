@@ -64,6 +64,36 @@ LINES = [(0, 1, 2), (3, 4, 5), (6, 7, 8), (0, 3, 6), (1, 4, 7), (2, 5, 8), (0, 4
 Board = Tuple[Optional[str], ...]
 
 
+class LinesAgent(Agent):
+    """Types its config `lines` in turn, cycling, when a move is free text; picks a random
+    legal move when the moves are listed (ADP-004, SPEC-029 NCW-018).
+
+    A key-free stand-in for quizzes with typed answers and for conversations. Without `lines`
+    it sends "ok"."""
+
+    kind = "scripted"
+
+    def reset(self, seed: int, agent_id: str) -> None:
+        self.rng = random.Random(seed)
+        self.sent = 0
+
+    def act(self, request: Dict[str, Any]) -> Dict[str, Any]:
+        if not hasattr(self, "rng"):
+            self.reset(0, request.get("agent_id", ""))
+        actions = request.get("actions")
+        if isinstance(actions, list):
+            if not actions:
+                raise AgentError("lines agent got an empty list of actions")
+            return {"action": self.rng.choice(actions)}
+        lines = [str(x) for x in (self.config.get("lines") or ["ok"])]
+        line = lines[self.sent % len(lines)]
+        self.sent += 1
+        limit = actions.get("maxLength") if isinstance(actions, dict) else None
+        if isinstance(limit, int) and limit > 0:
+            line = line[:limit]
+        return {"action": line}
+
+
 def _winner(b: Board) -> Optional[str]:
     for x, y, z in LINES:
         if b[x] is not None and b[x] == b[y] == b[z]:
