@@ -6,6 +6,34 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-04
+
+"Worlds without code": write a world in one YAML file, with no Python, and test agents on your
+own situation.
+
+### Added
+- **World files** (SPEC-029): `agentplay_world: 1` with `kind: matrix` (every player picks a
+  move at the same time and a payoff table scores it, over any number of rounds), `kind: quiz`
+  (questions in the file or in a CSV, JSON, JSONL or YAML file, with text, number and
+  multiple-choice answers, sampled and shuffled by the seed) or `kind: conversation` (roles with
+  private briefs, turns of free-text messages, and an optional final choice scored by a table,
+  or a judge). Use one as `world: {use: my-world.yaml}`; `config` overrides its fields.
+- Loading a world file never runs code: a safe YAML loader, and data files only from the world
+  file's folder, read when the scenario loads.
+- `agentplaykit check my-world.yaml` reports every problem with its field path and a "did you
+  mean" hint, including missing payoffs; `agentplaykit test my-world.yaml` runs the conformance
+  kit. The format is published as `specs/schemas/world.schema.json` for editors.
+- `agentplaykit new world NAME --kind matrix|quiz|conversation` writes a commented world file
+  and a scenario that plays it with no key.
+- `run_start.world` records a world file's `kind` and the SHA-256 of each file it read.
+- `scripted/lines`: a free scripted agent that types its `lines` in turn when a move is free
+  text, for quizzes and conversations without a model.
+- The viewer shows a step's `info.summary` with the turn's moves, and `info.chat` in the chat
+  panel.
+- `examples/no-code/`: the Prisoner's Dilemma over 10 rounds, a capitals quiz from a CSV file,
+  and a job-offer negotiation with private briefs and a final choice.
+- A "Worlds without code" guide.
+
 ## [0.17.0] - 2026-12-04
 
 "Game library": OpenSpiel's 120+ games as worlds, with hidden information, chance,

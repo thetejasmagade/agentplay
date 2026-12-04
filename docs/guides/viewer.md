@@ -70,6 +70,12 @@ is, in a fixed-width font, with the rest of the observation below it:
     view = {"type": "text", "key": "view"}
 ```
 
+A world can also describe each step in words: a step's `info.summary` (a line of text) is
+shown with that turn's moves, and `info.chat` (a message that is the move itself) appears in the
+chat panel. [Worlds without code](worlds-without-code.md) use both: each matrix round's moves
+and payoffs, each quiz question with every answer marked right or wrong, and a conversation's
+messages.
+
 Worlds without a `view` show what
 each agent saw as formatted JSON, and simultaneous worlds (like rock-paper-scissors) show both
 choices of a round together.
