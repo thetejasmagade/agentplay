@@ -74,8 +74,8 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
   `ask` (how many questions to ask, sampled with the run's seed; default all) and `shuffle`
   (default true, by the seed). With `feedback: true` a player sees whether each past answer was
   right; by default it does not.
-- **NCW-010** Every player answers every question, at the same time, without seeing the others'
-  answers. The score is the points for right answers; the outcome MUST also give each player's
+- **NCW-010** Every player MUST answer every question, at the same time, without seeing the
+  others' answers. The score is the points for right answers; the outcome MUST also give each player's
   correct count and the list of questions it got wrong, so a report can show accuracy.
 
 ### A conversation (`kind: conversation`)
