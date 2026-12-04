@@ -83,10 +83,12 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
   equal (a draw, or a cooperative game). Intermediate rewards MUST be passed on as step
   `rewards`. The outcome MAY reveal hidden information once the game is over, such as the
   cards dealt.
-- **OSP-014** `describe()` MUST include `name` (`openspiel/<game>`), `version` (the AgentPlay
-  adapter version and the OpenSpiel version), `params`, and `utility` (`zero_sum`,
-  `constant_sum`, `general_sum` or `identical`). Reports MUST treat each game and set of
-  params as its own world, so ratings never mix `goofspiel` with 6 and with 13 cards.
+- **OSP-014** `describe()` MUST include `name` (`openspiel/<game>`, followed by the params the
+  scenario sets in OpenSpiel's own notation, such as `openspiel/goofspiel(num_cards=6)`),
+  `version` (the AgentPlay adapter version and the OpenSpiel version), `params` (all of them,
+  defaults included), and `utility` (`zero_sum`, `constant_sum`, `general_sum` or
+  `identical`). Reports MUST treat each game and set of params as its own world, so ratings
+  never mix `goofspiel` with 6 and with 13 cards.
 - **OSP-015** A game with no limit of its own MUST still end at `limits.max_steps`; worlds
   with a maximum length SHOULD say so in the rules.
 
@@ -161,6 +163,7 @@ agentplaykit play examples/openspiel/liars-dice.yaml --human bob
 ## 7. Change log
 - 2026-12-04: Initial draft.
 - 2026-12-04: Accepted by the lead maintainer; the text view names its field with `key`, as the grid view does.
+- 2026-12-04: OSP-014 puts the params a scenario sets in the world's name, found while implementing.
 
 ## Changes to other specs on acceptance
 - **SPEC-006, REG-008:** the built-in world `openspiel`, and `openspiel/<game>` names.
