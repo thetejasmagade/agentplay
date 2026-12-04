@@ -922,7 +922,12 @@ def test_WSP_006_services_run_and_an_early_exit_is_reported(tmp_path: Path) -> N
         tmp_path,
         {
             "agent": ShellAgent(
-                {"actions": [{"tool": "run", "command": fetch}, {"tool": "run", "command": "true"}]}
+                {
+                    "actions": [
+                        {"tool": "run", "command": fetch},
+                        {"tool": "run", "command": "sleep 3"},
+                    ]
+                }
             )
         },
         start=[
