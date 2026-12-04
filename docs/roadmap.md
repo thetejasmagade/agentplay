@@ -158,6 +158,8 @@ feedback.
   agent alone on the same task, to compare them.
 - Who changed what, turn by turn; the files they made kept, and the page they built viewable in
   the replay.
+- You control the computer: offline or online, install and start anything before they begin,
+  root or not, ports to watch their work, and a shell into it during or after the run.
 
 **Later**
 
