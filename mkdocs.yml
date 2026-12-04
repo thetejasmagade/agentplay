@@ -56,6 +56,7 @@ nav:
       - World helpers: guides/world-helpers.md
       - Wrappers: guides/wrappers.md
       - Sandbox tasks: guides/sandbox.md
+      - Workspaces: guides/workspaces.md
       - The run log: guides/run-log.md
       - Command line: guides/cli.md
       - Security: security-review.md
