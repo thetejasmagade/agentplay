@@ -46,7 +46,8 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
   think before it chooses) and `say`, both optional. The prompt text MUST NOT change (ADP-003):
   only the response format does.
 - **REL-003** With `tool_calls: true`, the restriction MUST go in the `act` tool's parameters
-  instead, and the tool call MUST be required (`tool_choice` names `act`).
+  instead, and the tool call MUST be required (`tool_choice` names `act`), except for a
+  preset whose server rejects a forced tool call (the `claude` preset, SPEC-009 ADP-028).
 - **REL-004** `run_start` MUST record `capabilities.constrained: true` for a constrained agent,
   and the competitor key (RPT-002) MUST end with `+constrained`, so reports never pool
   constrained and unconstrained runs of one model.
@@ -159,6 +160,8 @@ A reply read leniently, in the log:
   the world allows messages, and the prompt offers `say` in every world (the bus drops messages
   a world does not allow); REL-015 names the built-in agent `testkit/sloppy`.
 - 2026-12-04: Implemented in v0.15.0; every requirement has a test.
+- 2026-12-05: REL-003 allows an unforced tool call for a preset whose server rejects forced ones
+  (the `claude` preset, SPEC-009 ADP-028, ADR-0014).
 
 ## Changes to other specs on acceptance
 - **SPEC-003, new LOG-027:** the optional `read` field of `action` events (REL-009), in the run
