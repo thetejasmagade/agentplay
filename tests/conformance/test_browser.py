@@ -920,8 +920,8 @@ def test_BRW_016_evidence_per_action_and_the_kept_files(tmp_path: Path) -> None:
     assert kept == ["a/0001-a.png", "a/final-tab0.html", "b/0001-b.png", "b/final-tab0.html"]
     shot = folder / "a" / "0001-a.png"
     assert hashlib.sha256(shot.read_bytes()).hexdigest() == info["screenshot"]["sha256"]
-    assert not any(
-        p.is_symlink() or os.access(p, os.X_OK) for p in folder.rglob("*") if p.is_file()
+    assert not any(  # mode bits, not os.access: Windows grants X_OK to every file
+        p.is_symlink() or p.stat().st_mode & 0o111 for p in folder.rglob("*") if p.is_file()
     )
     for setting, expected in (("none", 0), ("findings", 1), ("end", 1)):
         r = play(
