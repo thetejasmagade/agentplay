@@ -481,7 +481,7 @@ def _check_problems(check: Any, at: str) -> List[Problem]:
                     out.append((w, "needs a name and match", "{name: wrong total, match: total}"))
                     continue
                 match = item.get("match")
-                words = match if isinstance(match, list) else [match]
+                words: List[Any] = match if isinstance(match, list) else [match]
                 if not words or not all(isinstance(x, str) and x for x in words):
                     out.append(
                         (
