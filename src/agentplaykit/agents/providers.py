@@ -36,6 +36,21 @@ def huggingface_hint(status: int, text: str) -> Optional[str]:
     return None
 
 
+def claude_hint(status: int, text: str) -> Optional[str]:
+    """The fix for an error from Anthropic's OpenAI-compatible endpoint (ADP-028)."""
+    if status in (401, 403):
+        return (
+            "create an API key in the Claude Console (https://platform.claude.com) and put it "
+            "in ANTHROPIC_API_KEY"
+        )
+    lowered = text.lower()
+    if status == 400:
+        for name in ("temperature", "top_p"):
+            if name in lowered:
+                return f"remove {name} from the agent's config: this Claude model rejects it"
+    return None
+
+
 PRESETS: Dict[str, Preset] = {
     "openai": Preset("https://api.openai.com/v1", "OPENAI_API_KEY"),
     "openrouter": Preset(
@@ -51,6 +66,14 @@ PRESETS: Dict[str, Preset] = {
     "together": Preset("https://api.together.xyz/v1", "TOGETHER_API_KEY"),
     "huggingface": Preset(
         "https://router.huggingface.co/v1", "HF_TOKEN", status_hint=huggingface_hint
+    ),
+    "claude": Preset(  # ADP-028: the compatible endpoint's limits
+        "https://api.anthropic.com/v1",
+        "ANTHROPIC_API_KEY",
+        status_hint=claude_hint,
+        forced_tool=False,
+        strict_schema=True,
+        json_mode=False,
     ),
     "ollama": Preset(
         "http://localhost:11434/v1",
@@ -120,6 +143,19 @@ class HuggingFaceAgent(ChatApiAgent):
     """
 
     kind = "huggingface"
+    preset = PRESETS[kind]
+
+
+class ClaudeAgent(ChatApiAgent):
+    """Claude through Anthropic's OpenAI-compatible endpoint; key from ANTHROPIC_API_KEY.
+
+    For comparing Claude with other models over one API. Anthropic describes this endpoint as
+    meant for testing, so `use: anthropic` (the SDK, installed with agentplaykit) is the
+    recommended way to run Claude. With `constrain`, tool calls are not forced and the schema
+    is strict; `json_mode` is refused (ADP-028).
+    """
+
+    kind = "claude"
     preset = PRESETS[kind]
 
 
