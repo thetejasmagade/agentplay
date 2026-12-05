@@ -86,7 +86,8 @@ Any model can play, hosted or local. Change the agent's `use` line:
 | `huggingface` | Open models on the Hugging Face Hub through Inference Providers (key: `HF_TOKEN`) |
 | `transformers` | Hugging Face models running on your own CPU or GPU, no server (`pip install "agentplaykit[hf]"` plus PyTorch) |
 | `chat_api` | Any other chat API in the OpenAI-compatible format (DigitalOcean, Cloudflare AI Gateway, LM Studio, vLLM, llama.cpp, proxies) via `base_url` |
-| `anthropic` | Claude via the Anthropic SDK (`pip install "agentplaykit[anthropic]"`) |
+| `anthropic` | Claude via the Anthropic SDK, installed with AgentPlay (key: `ANTHROPIC_API_KEY`) |
+| `claude` | Claude through Anthropic's OpenAI-compatible endpoint, for side-by-side comparisons (key: `ANTHROPIC_API_KEY`) |
 | `command` | Any program, in any language, reading and writing JSON lines |
 | `http` | Any agent behind a URL |
 | `mcp` | A tool on an MCP server (`pip install "agentplaykit[mcp]"`, Python 3.10+) |

@@ -25,8 +25,8 @@ agents:
 
   # 3) OpenAI: same as 2 with base_url "https://api.openai.com/v1" and api_key_env OPENAI_API_KEY.
 
-  # 4) Claude via the Anthropic SDK. First: pip install "agentplaykit[anthropic]" and
-  #    export ANTHROPIC_API_KEY=...
+  # 4) Claude via the Anthropic SDK (installed with agentplaykit). First:
+  #    export ANTHROPIC_API_KEY=...   (or use: claude, the OpenAI-compatible preset)
   # - id: x
   #   use: anthropic
   #   config:

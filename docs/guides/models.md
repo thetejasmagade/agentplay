@@ -10,9 +10,10 @@ into the core, and every model gets the same prompt.
 | `groq`, `deepseek`, `gemini`, `mistral`, `together` | That hosted service | included |
 | `ollama` | A local [Ollama](https://ollama.com) server | included |
 | `huggingface` | Open models on the Hugging Face Hub, hosted by Inference Providers | included |
+| `claude` | Claude, through Anthropic's OpenAI-compatible endpoint | included |
 | `transformers` | Hugging Face models running in this Python process (CPU or GPU) | `pip install "agentplaykit[hf]"` plus PyTorch (Python 3.9+) |
 | `chat_api` | Any other chat API in the OpenAI-compatible format: DigitalOcean, Cloudflare AI Gateway, LM Studio, vLLM, llama.cpp, proxies | included |
-| `anthropic` | Claude, through the official SDK | `pip install "agentplaykit[anthropic]"` |
+| `anthropic` | Claude, through the official SDK (recommended for Claude) | included |
 | `command` | Any program speaking JSON lines | included |
 | `http` | Any agent behind a URL | included |
 | `mcp` | A tool on an MCP server | `pip install "agentplaykit[mcp]"` (Python 3.10+) |
@@ -32,6 +33,7 @@ all you need ([ADR-0005](../adr/0005-provider-presets.md)).
 | `mistral` | `https://api.mistral.ai/v1` | `MISTRAL_API_KEY` |
 | `together` | `https://api.together.xyz/v1` | `TOGETHER_API_KEY` |
 | `huggingface` | `https://router.huggingface.co/v1` | `HF_TOKEN` |
+| `claude` | `https://api.anthropic.com/v1` | `ANTHROPIC_API_KEY` |
 | `ollama` | `http://localhost:11434/v1` | none |
 
 ```yaml
@@ -184,6 +186,10 @@ not talk to OpenAI unless you point `base_url` there.
 
 ## `anthropic`
 
+The recommended way to run Claude. The Anthropic SDK is installed with AgentPlay
+([ADR-0014](../adr/0014-anthropic-by-default.md)); earlier versions needed
+`pip install "agentplaykit[anthropic]"`, which still works and adds nothing.
+
 ```yaml
 - id: x
   use: anthropic
@@ -195,6 +201,36 @@ not talk to OpenAI unless you point `base_url` there.
 
 It lets the model choose to call the `act` tool (`tool_choice: auto`), sends no sampling
 parameters unless you set them, and reports a refusal as an agent error.
+
+Get a key in the [Claude Console](https://platform.claude.com) and put it in
+`ANTHROPIC_API_KEY`.
+
+## `claude`
+
+Claude through Anthropic's [OpenAI-compatible endpoint](https://platform.claude.com/docs/en/api/openai-sdk),
+as one more row in the preset table. Use it to compare Claude with other models over the same
+chat API. Anthropic describes that endpoint as meant for testing and comparing models, not for
+production, so `use: anthropic` is the recommended way to run Claude; both read the same
+`ANTHROPIC_API_KEY`.
+
+```yaml
+- id: x
+  use: claude
+  config:
+    model: claude-opus-5-5
+    price: {input_per_mtok: 4.0, output_per_mtok: 20.0}
+```
+
+The preset follows the endpoint's limits:
+
+- With `constrain: true` and `tool_calls: true`, the `act` call is not forced (`tool_choice:
+  "auto"`), because newer Claude models reject a forced tool call. The legal moves still limit
+  the tool's arguments.
+- With `constrain: true` alone, the reply schema is sent as `strict`, the only form the endpoint
+  accepts.
+- `json_mode: true` is refused when the agent is created; use `constrain: true`.
+- Newer Claude models reject `temperature` below 1 and any `top_p`; the error says to remove
+  it. Leave both unset.
 
 ## Costs and budgets
 

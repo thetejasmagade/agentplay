@@ -6,6 +6,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+### Changed
+- **The Anthropic SDK is installed by default** (ADR-0014, SPEC-009 ADP-005): a plain
+  `pip install agentplaykit` runs `use: anthropic`. `pip install "agentplaykit[anthropic]"`
+  still works and adds nothing. `doctor` reports the SDK instead of an optional extra.
+
+### Added
+- **The `claude` preset** (ADP-020, ADP-028): Claude through Anthropic's OpenAI-compatible
+  endpoint, key `ANTHROPIC_API_KEY`, for comparing Claude with other models over one chat API.
+  It never forces a tool call, sends constrained schemas as `strict`, refuses `json_mode`, and
+  names the fix for key, `temperature` and `top_p` errors. `use: anthropic` stays the
+  recommended way to run Claude.
+
 ## [0.19.0] - 2026-12-04
 
 "Shared workspace": put one or more agents in one isolated computer, on any task, and see how
