@@ -607,6 +607,10 @@ def test_ERR_016_doctor_uses_codes(
         'optional extra mcp: not installed -> pip install "agentplaykit[mcp]" [config.missing_extra]'
         in out
     )
+    assert (  # installed by default (ADR-0014), so its fix is not the extra
+        "Anthropic SDK: not installed (only the anthropic agent needs it) -> pip install anthropic"
+        in out
+    )
     assert "no Docker or Podman" in out and "[environment.runtime_missing]" in out
 
 

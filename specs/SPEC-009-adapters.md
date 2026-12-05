@@ -27,11 +27,11 @@ AgentPlay is **model-neutral**: any AI agent can play, hosted or local, from any
   - `http`: POSTs the Request as JSON to any URL and reads the Reply, for agents served by other processes or machines.
   - `scripted/random`, `scripted/minimax`, `scripted/biased` (plays a `favourite` move with probability `p`, else a random legal move) `scripted/chess` (a chess opponent at `level` 1 to 3, SPEC-026) and `scripted/lines` (sends its config `lines` in turn, cycling, when a move is free text, and a random legal move when the moves are listed; for quizzes and conversations, SPEC-029): deterministic from the seed, free (ADP-013).
   - `human`: asks a person for each move, in the terminal or the browser (SPEC-027); free.
-- **ADP-005** The framework MUST ship these SDK-based adapters as optional extras, each one equal to any third-party adapter: `anthropic` (`agentplaykit[anthropic]`) `mcp` (`agentplaykit[mcp]`) and `transformers` (`agentplaykit[hf]`, SPEC-015). Further vendors whose API is not OpenAI-compatible (for example Bedrock) SHOULD be added as separate plugins through the `agentplaykit.agents` entry point (REG-002); OpenAI-compatible services MAY instead be added as presets (ADP-020).
+- **ADP-005** The framework MUST ship these SDK-based adapters, each one equal to any third-party adapter: `anthropic`, whose SDK is a core dependency installed with the package (ADR-0014; the extra `agentplaykit[anthropic]` MUST still be accepted and adds nothing), and, as optional extras, `mcp` (`agentplaykit[mcp]`) and `transformers` (`agentplaykit[hf]`, SPEC-015). Further vendors whose API is not OpenAI-compatible (for example Bedrock) SHOULD be added as separate plugins through the `agentplaykit.agents` entry point (REG-002); OpenAI-compatible services MAY instead be added as presets (ADP-020).
 - **ADP-006** A user MUST be able to write their own agent as a Python class or function (SPEC-002, AGT-011) and use it with no framework changes.
 
 ### Packaging
-- **ADP-007** Provider SDKs MUST be imported only inside their own adapter module and installed as optional extras; a missing extra MUST produce an error naming the extra to install. Core and the generic adapters MUST work with no extras installed.
+- **ADP-007** Provider SDKs MUST be imported only inside their own adapter module and, except the Anthropic SDK (ADP-005), installed as optional extras; a missing extra MUST produce an error naming the extra to install, and a missing Anthropic SDK an error naming `pip install anthropic`. Core and the generic adapters MUST work with no extras installed and without the Anthropic SDK.
 
 ### Config, capabilities, cost
 - **ADP-008** Adapter config MUST accept, where meaningful: `model`, `base_url`, `api_key_env` (env var name; optional, since local servers often need no key), `temperature`, `max_output_tokens`, `timeout_s`, `retries`, `command` / `url`.
@@ -55,12 +55,21 @@ AgentPlay is **model-neutral**: any AI agent can play, hosted or local, from any
   | `together` | `https://api.together.xyz/v1` | `TOGETHER_API_KEY` |
   | `ollama` | `http://localhost:11434/v1` | none |
   | `huggingface` | `https://router.huggingface.co/v1` | `HF_TOKEN` |
+  | `claude` | `https://api.anthropic.com/v1` | `ANTHROPIC_API_KEY` |
 
   A preset only fills in missing config: any key, including `base_url` and `api_key_env`, MAY be overridden, and `api_key_env: null` sends no key. `model` stays required. Replies MUST record the preset name as `meta.provider` unless config sets `provider`. A hosted preset MUST NOT count as a local endpoint for cost (ADP-011), even when `base_url` points at the local machine (for example a proxy), unless config sets `local: true`.
 - **ADP-021** A hosted preset MUST check its key when the agent is created: if the variable is not set, it MUST raise a config error naming the variable and the service, before any request is sent. The suggested fix MUST say how to send no key (`api_key_env: null`), since removing `api_key_env` restores the default.
 - **ADP-022** The `openrouter` preset MUST ask the service to report usage (`"usage": {"include": true}`) and, when config sets no `price`, MUST use the cost the response reports (`usage.cost`, USD) as `cost_usd`. A missing, non-numeric, negative or non-finite reported cost MUST be ignored, and ADP-011 applies.
 - **ADP-023** The `openrouter` preset MUST NOT send attribution headers by default; config `app_url` sends `HTTP-Referer` and `app_name` sends `X-Title`.
 - **ADP-024** The `ollama` preset MUST need no key, cost 0 by default (ADP-011), and when the server cannot be reached (connection refused, or host not found) its error MUST name the fix: start Ollama with `ollama serve`. A timeout is reported as a timeout, since a running Ollama can be slow to load a model.
+- **ADP-028** The `claude` preset (Anthropic's OpenAI-compatible endpoint, ADR-0014) MUST
+  follow that endpoint's limits: with `constrain: true` and `tool_calls: true` it MUST send
+  `tool_choice: "auto"` instead of forcing the `act` call (REL-003 then relies on the reply
+  parser); with `constrain: true` alone it MUST mark the JSON schema `"strict": true`; and
+  `json_mode: true` MUST fail when the agent is created, with a fix naming `constrain`. An
+  authentication error MUST name `ANTHROPIC_API_KEY` and the Claude Console, and a request
+  rejected for `temperature` or `top_p` MUST say to remove it. Its docs MUST say that the
+  `anthropic` adapter is the recommended way to run Claude.
 - **ADP-025** The generic adapter MUST be named only `chat_api`; the old name `openai_compat` MUST NOT
   resolve to any built-in. A scenario or judge that uses `openai_compat` (and has no local or
   installed agent by that name) MUST fail validation with an error saying it was renamed, and the
@@ -124,3 +133,4 @@ agents:
 - 2026-12-03: Added ADP-026 (lenient reading) and ADP-027 (`constrain`), and `scripted/chess` (ADP-004), with SPEC-025 and SPEC-026.
 - 2026-12-04: Added `human` (ADP-004), with SPEC-027.
 - 2026-12-04: Added `scripted/lines` (ADP-004), with SPEC-029.
+- 2026-12-05: The Anthropic SDK is a core dependency (ADP-005, ADP-007) and the `claude` preset is added (ADP-020, ADP-028), with ADR-0014.

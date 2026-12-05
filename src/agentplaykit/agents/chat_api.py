@@ -20,8 +20,8 @@ proxy, and the base of the named presets. Standard library only. Config:
     allow_insecure_http    allow sending the key over plain http to a remote host (SEC-009)
     provider               name to record in the log (default: the preset name or the URL's host)
 
-Named presets for common services (`openai`, `openrouter`, `ollama`, ...) are subclasses that
-only fill in defaults; see providers.py (ADP-020, ADR-0005).
+Named presets for common services (`openai`, `openrouter`, `claude`, `ollama`, ...) are
+subclasses that only fill in defaults; see providers.py (ADP-020, ADR-0005).
 """
 
 from __future__ import annotations
@@ -73,6 +73,9 @@ class Preset:
     down_hint: Optional[str] = None  # fix shown when the server cannot be reached (ADP-024)
     # A fix for an HTTP error, from (status, error text); None keeps the generic text (HFM-003)
     status_hint: Optional[Callable[[int, str], Optional[str]]] = None
+    forced_tool: bool = True  # REL-003 forces the act call; False sends "auto" (ADP-028)
+    strict_schema: bool = False  # mark constrained output's schema "strict" (ADP-028)
+    json_mode: bool = True  # False: the server rejects json_object; config error (ADP-028)
 
     @property
     def named(self) -> bool:
@@ -129,6 +132,11 @@ class ChatApiAgent(Agent):
                 f'the {self.kind} adapter cannot use both "constrain" and "json_mode"',
                 "use one: constrain already asks for JSON (remove json_mode)",
             )
+        if c.get("json_mode") and not self.preset.json_mode:
+            raise ConfigError(
+                f'the {self.kind} adapter cannot use "json_mode": the server accepts only a schema',
+                "use constrain: true instead (remove json_mode)",
+            )
 
     def capabilities(self) -> Dict[str, bool]:
         return {
@@ -163,14 +171,15 @@ class ChatApiAgent(Agent):
                     },
                 }
             ]
-            payload["tool_choice"] = (  # REL-003: the act call is required
-                {"type": "function", "function": {"name": "act"}} if self.constrain else "auto"
+            forced = self.constrain and self.preset.forced_tool
+            payload["tool_choice"] = (  # REL-003: the act call is required (not ADP-028)
+                {"type": "function", "function": {"name": "act"}} if forced else "auto"
             )
         elif self.constrain:  # REL-001, REL-002
-            payload["response_format"] = {
-                "type": "json_schema",
-                "json_schema": {"name": "reply", "schema": reply_schema(actions)},
-            }
+            schema: Dict[str, Any] = {"name": "reply", "schema": reply_schema(actions)}
+            if self.preset.strict_schema:
+                schema["strict"] = True
+            payload["response_format"] = {"type": "json_schema", "json_schema": schema}
         if c.get("json_mode"):
             payload["response_format"] = {"type": "json_object"}
         preset = self.preset
