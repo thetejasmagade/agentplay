@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""SPEC-009 provider presets (ADP-020..024, ADR-0005).
+"""SPEC-009 provider presets (ADP-020..024, ADP-028, ADR-0005, ADR-0014).
 
 Every preset runs against a local fake server by overriding `base_url`, so CI needs no keys or
 network (ADP-016).
@@ -42,6 +42,7 @@ PRESETS = {
     "mistral": ("https://api.mistral.ai/v1", "MISTRAL_API_KEY"),
     "together": ("https://api.together.xyz/v1", "TOGETHER_API_KEY"),
     "huggingface": ("https://router.huggingface.co/v1", "HF_TOKEN"),
+    "claude": ("https://api.anthropic.com/v1", "ANTHROPIC_API_KEY"),
     "ollama": ("http://localhost:11434/v1", None),
 }
 HOSTED = [name for name, (_, key) in PRESETS.items() if key]
@@ -238,6 +239,96 @@ def test_ADP_024_ollama_unreachable_names_the_fix(url: str) -> None:
     agent = preset("ollama", base_url=url)
     with pytest.raises(ProviderError, match="ollama serve"):
         agent.act(dict(REQUEST))
+
+
+# ---------------- ADP-028: the claude preset follows the endpoint's limits ----------------
+
+
+def claude(srv: FakeServer, **config: Any) -> Any:
+    return preset("claude", base_url=srv.url + "/v1", **config)
+
+
+def test_ADP_028_constrained_tool_call_is_not_forced(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test")
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    with FakeServer(OK) as srv:
+        claude(srv, constrain=True, tool_calls=True).act(dict(REQUEST))
+        preset("openai", base_url=srv.url + "/v1", constrain=True, tool_calls=True).act(
+            dict(REQUEST)
+        )
+        mine, other = (r["json"] for r in srv.requests)
+    assert mine["tool_choice"] == "auto"
+    assert mine["tools"][0]["function"]["parameters"]["properties"]["action"]["enum"] == list(
+        range(9)
+    )  # the legal moves still limit the tool's arguments (REL-003)
+    assert other["tool_choice"] == {"type": "function", "function": {"name": "act"}}
+
+
+def test_ADP_028_constrained_schema_is_strict(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test")
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    with FakeServer(OK) as srv:
+        claude(srv, constrain=True).act(dict(REQUEST))
+        claude(srv).act(dict(REQUEST))
+        preset("openai", base_url=srv.url + "/v1", constrain=True).act(dict(REQUEST))
+        strict, plain, other = (r["json"] for r in srv.requests)
+    fmt = strict["response_format"]
+    assert fmt["type"] == "json_schema" and fmt["json_schema"]["strict"] is True
+    assert fmt["json_schema"]["schema"]["additionalProperties"] is False
+    assert "response_format" not in plain and "tool_choice" not in plain
+    assert "strict" not in other["response_format"]["json_schema"]  # only this preset
+
+
+def test_ADP_028_json_mode_is_refused_with_the_fix(monkeypatch: pytest.MonkeyPatch) -> None:
+    from agentplaykit.agents.config import ConfigError
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test")
+    with pytest.raises(ConfigError) as info:
+        preset("claude", json_mode=True)
+    assert "json_mode" in str(info.value) and "constrain" in str(info.value.fix)
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    assert preset("openai", json_mode=True).capabilities()["json_mode"] is True
+
+
+@pytest.mark.parametrize(
+    "status, body, expected",
+    [
+        (401, {"error": {"message": "invalid x-api-key"}}, "ANTHROPIC_API_KEY"),
+        (403, {"error": {"message": "forbidden"}}, "Claude Console"),
+        (
+            400,
+            {"error": {"message": "temperature: may only be set to 1 for this model"}},
+            "remove temperature",
+        ),
+        (400, {"error": {"message": "top_p is not supported"}}, "remove top_p"),
+    ],
+)
+def test_ADP_028_errors_name_the_fix(
+    status: int, body: Dict[str, Any], expected: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-secret-value")
+    with FakeServer((status, {}, body)) as srv:
+        with pytest.raises(ProviderError) as info:
+            claude(srv, temperature=0.2).act(dict(REQUEST))
+        assert srv.requests[0]["json"]["temperature"] == 0.2  # sent only because it was set
+    assert expected in str(info.value)
+    assert "sk-ant-secret-value" not in str(info.value)
+
+
+def test_ADP_028_other_bad_requests_keep_the_generic_text(monkeypatch: pytest.MonkeyPatch) -> None:
+    from agentplaykit.agents.providers import claude_hint
+
+    assert claude_hint(400, "messages: n must be 1") is None
+    assert claude_hint(500, "overloaded") is None
+
+
+def test_ADP_028_docs_recommend_the_anthropic_adapter() -> None:
+    from agentplaykit.agents.providers import ClaudeAgent
+
+    guide = (SRC.parents[1] / "docs" / "guides" / "models.md").read_text(encoding="utf-8")
+    section = guide.split("## `claude`", 1)[1].split("\n## ", 1)[0]
+    assert "use: anthropic" in section and "recommended" in section
+    assert "use: anthropic" in (ClaudeAgent.__doc__ or "")
 
 
 # ---------------- packaging (ADP-007) ----------------
