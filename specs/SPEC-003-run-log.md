@@ -39,7 +39,7 @@ The log is the product. Everything a viewer, evaluator or report needs MUST be i
 - **LOG-016** Secrets MUST be redacted before writing (SEC-002). Redaction replaces the value with `"[REDACTED]"`.
 - **LOG-017** Given the same config, seed and recorded agent replies, the log MUST be byte-identical apart from `ts`, `run_id`, `duration_s` and `versions`; golden tests pin the format with these fields normalized.
 - **LOG-023** Each `run_start.agents[]` entry MUST carry `use` (the scenario reference as written) when the run comes from a scenario, and `name` when the scenario gives one (SPEC-013 RPT-001). Additive; readers MUST treat both as optional.
-- **LOG-024** `run_end.outcome` MAY carry extra world data such as `checks` and `sandbox` (SPEC-014), and `members` and `outputs` with their SHA-256 (SPEC-030 WSP-015, WSP-018). `run_end` MUST carry `error` (redacted, SEC-002) when the run ended `world_error` or `aborted`. Additive; readers MUST treat both as optional.
+- **LOG-024** `run_end.outcome` MAY carry extra world data such as `checks` and `sandbox` (SPEC-014), `members` and `outputs` with their SHA-256 (SPEC-030 WSP-015, WSP-018), and `findings` and `evidence` (SPEC-031 BRW-015, BRW-016, BRW-019); an `action`'s `step_result` MAY carry the browser evidence of BRW-016 in `info`. `run_end` MUST carry `error` (redacted, SEC-002) when the run ended `world_error` or `aborted`. Additive; readers MUST treat both as optional.
 - **LOG-018** A schema change that breaks readers MUST bump `log_version` and add a migration note.
 - **LOG-025** `run_start.agents[]` MAY carry `wrap` (the agent's wrapper stack: names and redacted config), an `observation` event MAY carry `seen` (the request fields wrappers changed, SPEC-016 WRP-010), and an `action` event MAY carry `changed_by` (the wrapper that changed the action). Additive; `log_version` stays 1.
 - **LOG-026** `agent_error` and `provider_error` events MUST carry `code` and `fix`, a rejecting `step_result` MUST carry `code`, and `run_end` MUST carry `explanation` (SPEC-023 ERR-008, ERR-010). Additive; `log_version` stays 1.
@@ -79,3 +79,4 @@ The log is the product. Everything a viewer, evaluator or report needs MUST be i
 - 2026-12-03: Added LOG-027 (`read` on `action` events), with SPEC-025.
 - 2026-12-04: LOG-022 adds `kind` and `files` for world files, with SPEC-029.
 - 2026-12-04: LOG-024 adds `members` and `outputs` for workspaces, with SPEC-030.
+- 2026-12-04: LOG-024 adds browser `findings` and `evidence`, with SPEC-031.

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Your cart</title><link rel="stylesheet" href="shop.css"></head>
+<body>
+  <header><h1>Your cart</h1><a href="index.html">Keep shopping</a></header>
+  <main>
+    <table id="lines"></table>
+    <p>Total: <strong id="total">$0.00</strong></p>
+    <a href="checkout.html" id="checkout">Go to checkout</a>
+  </main>
+  <script src="shop.js"></script>
+  <script>
+    function render() {
+      const c = cart();
+      const table = document.getElementById("lines");
+      table.innerHTML = "<tr><th>Product</th><th>Price</th><th>Quantity</th></tr>";
+      let total = 0;
+      for (const p of PRODUCTS) {
+        if (!(p.id in c)) continue;
+        const row = document.createElement("tr");
+        // Planted bug: the quantity field takes negative numbers.
+        row.innerHTML = `<td>${p.name}</td><td>$${p.price.toFixed(2)}</td>
+          <td><input type="number" aria-label="Quantity of ${p.name}" value="${c[p.id]}"></td>`;
+        row.querySelector("input").onchange = (e) => {
+          const next = cart();
+          next[p.id] = parseInt(e.target.value, 10) || 0;
+          save(next);
+          render();
+        };
+        table.appendChild(row);
+        // Planted bug: the total adds each price once, whatever the quantity.
+        total += p.price;
+      }
+      document.getElementById("total").textContent = "$" + total.toFixed(2);
+    }
+    render();
+  </script>
+</body>
+</html>

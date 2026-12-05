@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Checkout</title><link rel="stylesheet" href="shop.css"></head>
+<body>
+  <header><h1>Checkout</h1><a href="cart.html">Back to the cart</a></header>
+  <main>
+    <label>Name on card <input id="name"></label>
+    <button id="pay">Pay now</button>
+    <p id="paid" hidden>Thank you! This is a demo shop: nothing was charged.</p>
+  </main>
+  <script>
+    document.getElementById("pay").onclick = () => { document.getElementById("paid").hidden = false; };
+  </script>
+</body>
+</html>

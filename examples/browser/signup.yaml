@@ -1,0 +1,51 @@
+# Sign up on a local site (SPEC-031). The site in signup/ is a small Python server that keeps
+# accounts in a file; a hidden `run` check reads that file after the work ends, so the result
+# is checked through the site's own data, not only through what the page says.
+#
+#   agentplaykit play examples/browser/signup.yaml
+#   agentplaykit view runs/signup-1.jsonl
+#
+# The scripted agent below is a stand-in: its first try is refused (the password is too short),
+# then it fixes it. Runs offline with no key; it needs Docker or Podman.
+agentplay: 1
+name: signup
+seed: 1
+world:
+  use: browser
+  config:
+    task: >
+      Create an account on the site at http://localhost:8000/ with the username "alice", the
+      email alice@example.com and a password of your choice. Then say done.
+    site:
+      files: signup/
+      start:
+        - name: app
+          run: python3 server.py
+          ready: python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/')"
+    turns: {rounds: 4, actions: 5}
+    checks:
+      - name: the account exists
+        run: python3 -c "import json; a = json.load(open('/work/accounts.json')); assert any(x['username'] == 'alice' and x['email'] == 'alice@example.com' for x in a)"
+      - name: the welcome page greets alice
+        page:
+          open: http://localhost:8000/welcome?name=alice
+          expect: {text: {selector: "#hello", contains: "alice"}}
+      - name: ended on the welcome page
+        page:
+          expect: {url: {contains: "/welcome"}}
+agents:
+  - id: agent
+    use: scripted/shell
+    config:
+      actions:
+        - {tool: type, target: "input[name=username]", text: "alice"}
+        - {tool: type, target: "input[name=email]", text: "alice@example.com"}
+        - {tool: type, target: "input[name=password]", text: "short"}
+        - {tool: click, target: "input[name=terms]"}
+        - {tool: click, target: "text=Create account"}
+        - {tool: type, target: "input[name=username]", text: "alice"}
+        - {tool: type, target: "input[name=email]", text: "alice@example.com"}
+        - {tool: type, target: "input[name=password]", text: "a-long-password"}
+        - {tool: click, target: "input[name=terms]"}
+        - {tool: click, target: "text=Create account"}
+        - {tool: done}

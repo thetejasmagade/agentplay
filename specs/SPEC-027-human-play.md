@@ -35,7 +35,7 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
   `4`, `e4` and `I play e4` all work. When the legal moves are a JSON Schema instead of a list,
   the reply MUST be checked against the schema the same way. In a workspace (SPEC-030 WSP-020)
   the person MAY type its tools as short commands: `run <command>`, `read <path>`,
-  `write <path>` followed by the text and a line with only `.`, `pass` and `done`.
+  `write <path>` followed by the text and a line with only `.`, `pass` and `done`; in a browser world (SPEC-031 BRW-021), `goto <url>`, `click <target>`, `type <target> <text>`, `select <target> <option>`, `press <key>`, `scroll up|down`, `back`, `forward`, `report <title>`, `answer <text>`, `pass` and `done`.
 - **HUM-004** The person MAY send messages with a move when the world allows chat (MSG-001):
   one or more lines starting with `>` (terminal) or the message box (browser) are sent as
   public messages with the next move; `>@id text` sends to one agent.
@@ -142,6 +142,7 @@ agents:
 - 2026-12-04: HUM-006 prints a `text` view as text, with SPEC-028.
 - 2026-12-04: HUM-003 adds short commands for workspace tools, with SPEC-030.
 - 2026-12-04: Implemented in v0.16.0; every requirement has a test.
+- 2026-12-04: HUM-003 adds short commands for browser tools, with SPEC-031.
 
 ## Changes to other specs on acceptance
 - **SPEC-007:** `play --human [ID]` (HUM-012).
