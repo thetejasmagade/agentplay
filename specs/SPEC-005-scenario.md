@@ -28,7 +28,7 @@ A scenario is one YAML file that names a world, its agents and limits, so a run 
 - **SCN-012** Changing only an agent's `use` line (for example `scripted/random` to `chat_api` with a `base_url` and `model`) MUST be sufficient to swap agents, with no other edits.
 
 ### Validation
-- **SCN-013** The loader MUST NOT import plugin code (SEC-003); `check` validates structure and reference existence only, and for a built-in world with fixed agents (such as `sandbox`) or members (`workspace`, SPEC-030 WSP-002) it MUST report agents that do not match.
+- **SCN-013** The loader MUST NOT import plugin code (SEC-003); `check` validates structure and reference existence only, and for a built-in world with fixed agents (such as `sandbox`) or members (`workspace` and `browser`, SPEC-030 WSP-002, SPEC-031 BRW-002) it MUST report agents that do not match.
 - **SCN-015** An agent MAY have `name`, a display name for reports (SPEC-013 RPT-002); it is logged in `run_start` (LOG-023).
 - **SCN-016** A scenario MUST have exactly one of `agents` and `tournament` (SPEC-013 RPT-003). A tournament's entrant names MUST be unique and it MUST have at least as many entrants as roles.
 - **SCN-014** Loading MUST compute `scenario_sha256` of the resolved content for the log.
@@ -70,3 +70,4 @@ limits: {max_steps: 50}
 - 2026-12-01: SCN-005 gains `count_rejected_steps`, with SPEC-017.
 - 2026-12-04: SCN-003 allows a world file (`agentplay_world: 1`) as `world.use`, with SPEC-029.
 - 2026-12-04: SCN-013: `check` reports agents that do not match a built-in world's fixed agents, with SPEC-030.
+- 2026-12-04: SCN-013 covers the `browser` world's members, with SPEC-031.

@@ -1,0 +1,65 @@
+# Two testers, each with their own browser and their own copy of a small shop, hunt for bugs
+# (SPEC-031). The shop in shop/ has three planted bugs; a hidden findings check counts how many
+# each tester reports, and a page check makes sure checkout still works.
+#
+#   agentplaykit play examples/browser/shop-bugs.yaml
+#   agentplaykit view runs/shop-bugs-1.jsonl        # every action with its screenshot
+#
+# The scripted agents below are stand-ins (a careful tester and a quick one), so this runs
+# offline with no key; it needs Docker or Podman, and downloads a browser image the first time.
+# Put models in their place to see which one finds more.
+agentplay: 1
+name: shop-bugs
+seed: 1
+world:
+  use: browser
+  config:
+    task: >
+      You are testing an online shop at http://localhost:8000/. Use it like a customer:
+      search, add things to the cart, change quantities, go to checkout. Report every bug you
+      find with report (one report per bug), then say done.
+    site:
+      files: shop/                # served at http://localhost:8000/, with no network
+    mode: apart                   # the default: each tester has their own browser and shop
+    turns: {rounds: 6, actions: 5}
+    checks:
+      - name: planted bugs
+        findings:
+          - {name: search ignores lower case, match: "search|case|lower"}
+          - {name: negative quantity, match: "negative|minus|below zero"}
+          - {name: wrong total, match: "total"}
+      - name: checkout still works
+        page:
+          open: http://localhost:8000/checkout.html
+          expect: {visible: "#pay"}
+    evidence: {screenshots: every}
+agents:
+  - id: careful
+    use: scripted/shell
+    config:
+      actions:
+        - {tool: type, target: "#search", text: "apple"}
+        - {tool: report, title: "Search is case-sensitive",
+           details: "Searching for 'apple' (lower case) finds nothing; 'Apple' works.",
+           severity: medium}
+        - {tool: type, target: "#search", text: ""}
+        - {tool: click, target: "text=Add Bread to cart"}
+        - {tool: click, target: "text=Add Bread to cart"}
+        - {tool: click, target: "#cart-link"}
+        - {tool: report, title: "Cart total ignores the quantity",
+           details: "Two loaves of bread at $2.50 show a total of $2.50 instead of $5.00.",
+           severity: high}
+        - {tool: type, target: "input[type=number]", text: "-3", submit: true}
+        - {tool: report, title: "Quantity accepts negative numbers",
+           details: "The quantity field takes -3 and keeps it.", severity: medium}
+        - {tool: click, target: "#checkout"}
+        - {tool: done}
+  - id: quick
+    use: scripted/shell
+    config:
+      actions:
+        - {tool: click, target: "text=Add Milk to cart"}
+        - {tool: click, target: "#cart-link"}
+        - {tool: report, title: "Checkout link is small", details: "Hard to find.",
+           severity: low}
+        - {tool: done}

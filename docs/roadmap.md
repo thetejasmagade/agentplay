@@ -162,8 +162,20 @@ feedback.
 - You control the computer: offline or online, install and start anything before they begin,
   root or not, ports to watch their work, and a shell into it during or after the run.
 
+**v0.20: The browser world** (build environments, evaluate behaviour), **released** · spec:
+[SPEC-031 browser world](specs/SPEC-031-browser-world.md)
+
+- Agents use a real headless browser on a task: test a site and report its bugs, fill in a
+  form, or find a fact; each alone on its own copy of the site, or together on one.
+- A local site, served offline from a folder or by its own server; or real sites, limited to
+  an allow-list and read-only by default.
+- Hidden checks: what a page shows, the answer given, the bugs reported, the site's own data,
+  or a judge.
+- Every action with its screenshot and the element it touched, every finding with steps to
+  reproduce, and a person can take a seat.
+
 **Later**
 
-- A browser world for testing websites, with an allow-list of sites.
+- Benchmark suites of browser tasks.
 - External worlds over HTTP, and Minecraft.
 - Training data from logs, and publishing results to the Hugging Face Hub.

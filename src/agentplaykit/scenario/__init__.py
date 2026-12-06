@@ -45,6 +45,7 @@ OPENSPIEL_PREFIX = "openspiel/"  # `use: openspiel/<game>` (SPEC-028 OSP-001)
 OPENSPIEL_TARGET = "agentplaykit.envs.openspiel:OpenSpiel"
 SANDBOX_TARGET = "agentplaykit.envs.sandbox:Sandbox"
 WORKSPACE_TARGET = "agentplaykit.envs.workspace:Workspace"
+BROWSER_TARGET = "agentplaykit.envs.browser:Browser"
 KIND_WORD = {"env": "world", "agent": "agent", "evaluator": "evaluator", "wrapper": "wrapper"}
 MISSING_FIX = {
     "agentplay": 'add "agentplay: 1" as the first line',
@@ -457,6 +458,14 @@ def _load(
         )
         for fld, message, fix, code in config_problems(world.config, count):
             loader.add("agents" if fld == "agents" else f"world.{fld}", message, fix, code)
+    if world.entry is not None and world.entry.target == BROWSER_TARGET:
+        from agentplaykit.envs.browser import config_problems as browser_problems
+
+        tour = doc.get("tournament")
+        ids = [str(a.get("id")) for a in doc.get("agents") or [] if isinstance(a, dict)]
+        ids = [str(r) for r in ((tour.get("roles") or []) if isinstance(tour, dict) else [])] or ids
+        for fld, what, fix in browser_problems(world.config, ids or None, base_dir):  # BRW-002
+            loader.add("agents" if fld == "agents" else f"world.config.{fld}", what, fix)
     if world.entry is not None and world.entry.target in (SANDBOX_TARGET, WORKSPACE_TARGET):
         tour = doc.get("tournament")
         ids = [str(a.get("id")) for a in doc.get("agents") or [] if isinstance(a, dict)]
@@ -666,7 +675,15 @@ def prepare(scenario: Scenario, registry: Optional[Registry] = None) -> Prepared
         for aid, agent in agents.items():  # the world's name and view, to draw the board, and
             hook = getattr(_inner(agent), "see_world", None)  # its own final position (HUM-006)
             if callable(hook) and agent in humans:
-                hook(description, lambda aid=aid: world.observe(aid))
+                look = getattr(world, "human_view", None)  # a browser's page now (BRW-021)
+                if callable(look):
+                    hook(
+                        description,
+                        lambda aid=aid: world.observe(aid),
+                        lambda aid=aid, look=look: look(aid),
+                    )
+                else:
+                    hook(description, lambda aid=aid: world.observe(aid))
         if "max_seconds" not in scenario.limits:
             limits.max_seconds = None  # HUM-013: a person may take their time
     evaluators: List[Evaluator] = [build(e, "evaluator") for e in scenario.evaluators]

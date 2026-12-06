@@ -79,6 +79,7 @@ def cmd_play(args: argparse.Namespace) -> int:
         scenario.limits["max_cost_usd"] = args.max_cost
     _seat_humans(scenario, human, args)
     _announce_workspace(scenario)
+    _announce_browser(scenario)
     if scenario.tournament is not None:
         return _play_tournament(scenario, args)
     many = args.runs is not None and args.runs > 1
@@ -231,21 +232,59 @@ def _announce_workspace(scenario: Any) -> None:
         print("workspace: kept after the run (agentplaykit workspace list)", flush=True)
 
 
+def _announce_browser(scenario: Any) -> None:
+    """Say before a browser run which sites it can reach (BRW-005, BRW-007, SEC-014)."""
+    from agentplaykit.scenario import BROWSER_TARGET
+
+    entry = scenario.world.entry
+    if entry is None or entry.target != BROWSER_TARGET:
+        return
+    from agentplaykit.envs.workspace import network_word
+
+    c = scenario.world.config
+    network = network_word(c.get("network", "off"))
+    site = c.get("site") if isinstance(c.get("site"), dict) else {}
+    if site.get("files") is not None or site.get("start"):
+        port = site.get("port", 8000)
+        print(f"browser: local site on http://localhost:{port}/ (network {network})", flush=True)
+    if network == "on":
+        print("browser: the browser can reach ANY site; real sites change between runs", flush=True)
+    elif network == "allow":
+        hosts = ", ".join(str(h) for h in c.get("allow") or [])
+        print(f"browser: the browser can reach only: {hosts}", flush=True)
+    if network in ("allow", "on"):
+        if c.get("read_only", True):
+            print("browser: read-only - forms cannot be sent to real sites", flush=True)
+        else:
+            print(
+                "browser: read_only is OFF - members can post, buy or sign up on real sites",
+                flush=True,
+            )
+
+
 def _print_checks(outcome: Dict[str, Any], log_path: Any) -> None:
-    """Each workspace check and where the kept files are (WSP-016, WSP-018)."""
+    """Each workspace or browser check, findings, and where the kept files are (WSP-016,
+    WSP-018, BRW-016, BRW-017)."""
     checks = outcome.get("checks")
-    if not isinstance(outcome.get("workspace"), dict) or not checks:
+    is_browser = isinstance(outcome.get("browser"), dict)
+    if not (isinstance(outcome.get("workspace"), dict) or is_browser) or not checks:
         return
     groups = checks.items() if isinstance(checks, dict) else [("", checks)]
     for member, found in groups:
         for c in found if isinstance(found, list) else []:
             state = {True: "passed", False: "FAILED", None: "for the judge"}.get(c.get("passed"))
             whose = f"{member}: " if member else ""
-            print(f"  check {whose}{c.get('name')}: {state}")
+            extra = f" ({c['output']})" if c.get("kind") == "findings" and c.get("output") else ""
+            print(f"  check {whose}{c.get('name')}: {state}{extra}")
+    findings = [f for f in outcome.get("findings") or [] if isinstance(f, dict)]
+    for f in findings[:20]:
+        who = f"{f.get('id')} by {f.get('member')} [{f.get('severity')}]"
+        print(f"  finding {who}: {f.get('title')}")
     kept = [o for o in outcome.get("outputs") or [] if isinstance(o, dict) and "sha256" in o]
     if kept:
         folder = Path(log_path).with_name(Path(log_path).stem + "-files")
-        print(f"  {len(kept)} file(s) kept -> {folder}")
+        what = "evidence file(s)" if is_browser else "file(s)"
+        print(f"  {len(kept)} {what} kept -> {folder}")
 
 
 def _play(scenario: Any, args: argparse.Namespace, many: bool, out_dir: Path) -> int:
@@ -439,7 +478,7 @@ def cmd_new(args: argparse.Namespace) -> int:
         print("  agentplaykit play scenario.yaml")
         print(f"  agentplaykit test {files[0].name}")
         return EXIT_OK
-    if args.kind == "workspace":  # WSP-022: needs Docker or Podman
+    if args.kind in ("workspace", "browser"):  # WSP-022, BRW-023: need Docker or Podman
         print("  agentplaykit check scenario.yaml")
         print("  agentplaykit play scenario.yaml")
         print(f"  agentplaykit view runs/{args.name}-1.jsonl")
@@ -999,10 +1038,12 @@ def build_parser() -> argparse.ArgumentParser:
     model.set_defaults(func=cmd_model)
 
     new = sub.add_parser(
-        "new", help="create a working world, agent, wrapper or workspace to start from"
+        "new", help="create a working world, agent, wrapper, workspace or browser task"
     )
     new.add_argument(
-        "kind", choices=["world", "agent", "wrapper", "workspace"], help="what to create"
+        "kind",
+        choices=["world", "agent", "wrapper", "workspace", "browser"],
+        help="what to create",
     )
     new.add_argument("name", help="a lowercase name, such as auction")
     new.add_argument("--dir", help="folder to create (default: the name)")

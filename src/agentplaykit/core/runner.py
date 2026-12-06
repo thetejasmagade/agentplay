@@ -270,6 +270,8 @@ class _Episode:
             info["kind"], info["files"] = desc["kind"], dict(desc["files"])  # LOG-022, NCW-005
         if isinstance(desc.get("workspace"), dict):  # WSP-004, WSP-009: network, root, its id
             info["workspace"] = desc["workspace"]
+        if isinstance(desc.get("browser"), dict):  # BRW-005, BRW-009: sites, browser, image
+            info["browser"] = desc["browser"]
         for key in ("behaviours", "analysis", "best_responses"):  # ENV-021, ENV-022
             if isinstance(desc.get(key), dict):
                 info[key] = desc[key]
@@ -591,7 +593,7 @@ class _Episode:
 
     def save_outputs(self, outcome: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
         """Files the world keeps go next to the log, with hashes in the outcome (ENV-018,
-        WSP-018). Only the workspace world does this."""
+        WSP-018, BRW-016). Only the workspace and browser worlds do this."""
         write = getattr(self.world, "write_outputs", None)
         if not callable(write) or not isinstance(outcome, dict):
             return outcome

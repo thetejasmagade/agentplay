@@ -11,6 +11,7 @@ what the request holds (HUM-002), and input that is not a legal move never reach
 from __future__ import annotations
 
 import json
+import re
 import sys
 import threading
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -86,6 +87,8 @@ def legal_line(actions: Any) -> str:
         typed += ["write <path> (then the text, and a line with only .)"] * ("write_file" in tools)
         typed += [t for t in ("pass", "done") if t in tools]
         return "commands: " + ", ".join(typed) + "; or a tool action as JSON"
+    if "goto" in tools:  # a browser world (SPEC-031 BRW-021)
+        return "commands: " + ", ".join(BROWSER_TYPED) + "; or a tool action as JSON"
     if not isinstance(actions, list):
         return "your move is checked against this schema: " + json.dumps(actions)
     if len(actions) <= SHOWN:
@@ -157,11 +160,110 @@ def tool_names(actions: Any) -> List[str]:
     return names
 
 
+BROWSER_TYPED = (
+    "goto <url>",
+    "click <n>",
+    "type <n> <text>",
+    "select <n> <option>",
+    "press <key>",
+    "scroll up|down",
+    "back",
+    "forward",
+    "tab open|switch <i>|close <i>",
+    "accept [text]",
+    "dismiss",
+    "wait <seconds>",
+    "report <title>",
+    "answer <text>",
+    "pass",
+    "done",
+)
+
+
+def _target(word: str) -> Any:
+    return int(word) if word.isdigit() else word
+
+
+def browser_command(text: str, tools: List[str]) -> Optional[Dict[str, Any]]:
+    """A browser tool typed as a short command (HUM-003, SPEC-031 BRW-021), or None.
+    A target is an element number from the page text, or a CSS selector without spaces."""
+    word, _, rest = text.strip().partition(" ")
+    rest = rest.strip()
+    first, _, tail = rest.partition(" ")
+    tail = tail.strip()
+    if word == "goto" and rest:
+        return {"tool": "goto", "url": rest}
+    if word == "click" and rest:
+        return {"tool": "click", "target": _target(rest)}
+    if word == "type" and first:
+        submit = tail.endswith(" +enter") or tail == "+enter"
+        typed = tail[: -len("+enter")].rstrip() if submit else tail
+        return {"tool": "type", "target": _target(first), "text": typed, "submit": submit}
+    if word == "select" and first and tail:
+        return {"tool": "select", "target": _target(first), "option": tail}
+    if word == "press" and rest:
+        return {"tool": "press", "key": rest}
+    if word == "scroll" and rest in ("", "up", "down"):
+        return {"tool": "scroll", "direction": rest or "down"}
+    if word in ("back", "forward", "pass", "done") and not rest:
+        return {"tool": word}
+    if word == "tab" and first == "open":
+        return {"tool": "tab", "action": "open", **({"url": tail} if tail else {})}
+    if word == "tab" and first in ("switch", "close") and tail.isdigit():
+        return {"tool": "tab", "action": first, "index": int(tail)}
+    if word == "accept":
+        return {"tool": "dialog", "accept": True, **({"text": rest} if rest else {})}
+    if word == "dismiss" and not rest:
+        return {"tool": "dialog", "accept": False}
+    if word == "wait":
+        try:
+            return {"tool": "wait", "seconds": float(rest or 1)}
+        except ValueError:
+            return None
+    if word == "report" and rest:
+        title, _, details = rest.partition(" -- ")
+        return {"tool": "report", "title": title.strip(), "details": details.strip()}
+    if word == "answer" and rest:
+        return {"tool": "answer", "text": rest}
+    return None
+
+
+ELEMENT_LINE = re.compile(r'^\[(\d+)\] (\S+) ("(?:[^"\\]|\\.)*")(.*)$')
+TYPED_ROLES = ("textbox", "searchbox", "combobox", "spinbutton")
+
+
+def page_elements(page: Any, limit: int = 300) -> List[Dict[str, Any]]:
+    """The numbered elements of a browser snapshot (SPEC-031 BRW-014), for the live page to
+    offer as buttons (BRW-021): [{n, role, name, state}]."""
+    found: List[Dict[str, Any]] = []
+    for line in str(page or "").splitlines():
+        m = ELEMENT_LINE.match(line.strip())
+        if not m:
+            continue
+        try:
+            name = json.loads(m.group(3))
+        except ValueError:
+            continue
+        found.append(
+            {
+                "n": int(m.group(1)),
+                "role": m.group(2),
+                "name": str(name),
+                "state": m.group(4).strip(),
+            }
+        )
+        if len(found) >= limit:
+            break
+    return found
+
+
 def short_command(text: str, actions: Any, more: Callable[[str], str]) -> Optional[Dict[str, Any]]:
     """A workspace tool typed as a short command (HUM-003, SPEC-030 WSP-020): `run <command>`,
     `read <path>`, `write <path>` then the text and a line with only `.`, `pass` and `done`.
     None when the text is not one; `more` asks for the next line of a file."""
     tools = tool_names(actions)
+    if "goto" in tools:
+        return browser_command(text, tools)
     if "run" not in tools:
         return None
     word, _, rest = text.strip().partition(" ")
@@ -348,6 +450,11 @@ class Desk:
                 return 400, 'the body needs an "action"'
             actions = turn["actions"]
             action = body["action"]
+            if isinstance(action, str) and "goto" in tool_names(actions):
+                typed = browser_command(action, tool_names(actions))  # BRW-021: a typed command
+                if typed is None:
+                    return 422, f"{action!r} is not a command: {legal_line(actions)}"
+                action = typed
             if isinstance(actions, list):
                 if action not in actions:
                     return 422, f"{shown(action)} is not a legal move"
@@ -413,6 +520,7 @@ class HumanAgent(Agent):
         self._show = show or _print
         self.world: Dict[str, Any] = {}
         self.final: Optional[Callable[[], Any]] = None
+        self.look: Optional[Callable[[], Any]] = None
         self.agent_id = ""
         self.greeted = False
 
@@ -420,12 +528,17 @@ class HumanAgent(Agent):
         return {**super().capabilities(), "human": True}
 
     def see_world(
-        self, description: Dict[str, Any], final: Optional[Callable[[], Any]] = None
+        self,
+        description: Dict[str, Any],
+        final: Optional[Callable[[], Any]] = None,
+        look: Optional[Callable[[], Any]] = None,
     ) -> None:
-        """The world's name and view, to draw the board, and a way to see this seat's own
-        position when the game is over (set by `prepare`)."""
+        """The world's name and view, to draw the board, a way to see this seat's own
+        position when the game is over, and, for a browser, a way to see its page now as a
+        screenshot (set by `prepare`)."""
         self.world = dict(description)
         self.final = final
+        self.look = look
 
     def close(self) -> None:
         """Show the final position once the game is over (terminal only)."""
@@ -459,6 +572,8 @@ class HumanAgent(Agent):
         move from two clicks (HUM-008)."""
         observation = request.get("observation")
         actions = request.get("actions")
+        if self.world.get("name") == "browser" and isinstance(observation, dict):
+            return self._browser_extra(observation)
         fen = observation.get("fen") if isinstance(observation, dict) else None
         if self.world.get("name") != "chess" or not isinstance(fen, str):
             return {}
@@ -472,6 +587,19 @@ class HumanAgent(Agent):
         except Exception:  # not a position this engine reads: buttons still work
             return {}
         return {"squares": {k: v for k, v in moves.items() if v in actions}}
+
+    def _browser_extra(self, observation: Dict[str, Any]) -> Dict[str, Any]:
+        """For the browser world (BRW-021): the page's elements to choose from and a
+        screenshot of the page now, shown only to this person."""
+        extra: Dict[str, Any] = {"elements": page_elements(observation.get("page"))}
+        if self.look is not None:
+            try:
+                shot = self.look()
+            except Exception:  # no screenshot: the elements and the text still work
+                shot = None
+            if isinstance(shot, str) and shot.startswith("iVBORw0KGgo"):  # a PNG, base64
+                extra["screenshot"] = "data:image/png;base64," + shot
+        return extra
 
     # ---- the terminal (HUM-006) ----
 
