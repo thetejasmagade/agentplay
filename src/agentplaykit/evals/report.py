@@ -18,7 +18,12 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple, Un
 
 from agentplaykit.core import eval_path, log_lines
 from agentplaykit.core.errors import group_errors, run_problem
-from agentplaykit.evals.sections import behaviour_section, strategy_section, workspace_section
+from agentplaykit.evals.sections import (
+    behaviour_section,
+    browser_section,
+    strategy_section,
+    workspace_section,
+)
 
 PathLike = Union[str, Path]
 Interval = Dict[str, float]
@@ -536,6 +541,9 @@ def _world_report(world: Tuple[str, Any], runs: List[_Run]) -> Dict[str, Any]:
     workspace = workspace_section(runs, _rate)  # RPT-023, SPEC-030 WSP-021
     if workspace is not None:
         extra["workspace"] = workspace
+    web = browser_section(runs, _rate)  # RPT-023, SPEC-031 BRW-022
+    if web is not None:
+        extra["browser"] = web
     return {
         **extra,
         "world": {"name": world[0], "version": world[1]},
@@ -849,6 +857,33 @@ def _workspace_lines(w: Dict[str, Any]) -> List[str]:
     return out
 
 
+def _browser_lines(w: Dict[str, Any]) -> List[str]:
+    """RPT-023: browser checks, a row per competitor and the findings (SPEC-031 BRW-022)."""
+    b = w.get("browser")
+    if not b:
+        return []
+    out = ["  checks:"]
+    for c in b["checks"]:
+        rate = _rate_text(c["rate"])
+        out.append(f"    {c['name']} ({c['kind']})  passed {c['passed']}/{c['runs']}  {rate}")
+    out.append(
+        "  browser: score  actions  pages  refused (not allowed)  failed  findings "
+        "(matched/unmatched)  done (failed)"
+    )
+    for c in b["members"]:
+        score = "—" if c["mean_score"] is None else f"{c['mean_score']:.2f}"
+        out.append(
+            f"    {c['key']}  {score}  {c['actions']}  {c['pages']}  "
+            f"{c['refused']} ({c['refused_not_allowed']})  {c['failed_actions']}  "
+            f"{c['findings']} ({c['findings_matched']}/{c['findings_unmatched']})  "
+            f"{c['said_done']} ({c['done_but_failed']})"
+        )
+    for f in b["findings"][:20]:
+        matched = f" -> {', '.join(f['matches'])}" if f["matches"] else ""
+        out.append(f"    finding by {f['member']} [{f['severity']}]: {f['title']}{matched}")
+    return out
+
+
 def _strategy_lines(w: Dict[str, Any]) -> List[str]:
     """RPT-023: accuracy, regret and blunders (STR-010), learning (STR-008) and exploitation
     (STR-009), with "approximate, depth N" for approximate analysts (STR-015)."""
@@ -915,7 +950,8 @@ def format_leaderboard(report: Dict[str, Any]) -> str:
             lines.append(f"  {note}")
         if w["judge_cost_usd"]:
             lines.append(f"  judge cost (not counted above): ${w['judge_cost_usd']:.4f}")
-        lines += _workspace_lines(w) + _behaviour_lines(w) + _strategy_lines(w)
+        lines += _workspace_lines(w) + _browser_lines(w)
+        lines += _behaviour_lines(w) + _strategy_lines(w)
         lines.append("")
     for g in report.get("problems") or []:  # ERR-015
         lines.append(f"problem: {g['count']}x [{g['code']}] {g['what']}")

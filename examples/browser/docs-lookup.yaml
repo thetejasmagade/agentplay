@@ -1,0 +1,38 @@
+# Find facts in a small documentation site (SPEC-031). Each member answers with `answer`;
+# a hidden answer check compares it with the right value. Each member has its own browser.
+#
+#   agentplaykit play examples/browser/docs-lookup.yaml
+#
+# The scripted agents are stand-ins: `reader` reads the table, `guesser` answers from an old
+# version of the docs. Runs offline with no key; it needs Docker or Podman.
+agentplay: 1
+name: docs-lookup
+seed: 1
+world:
+  use: browser
+  config:
+    task: >
+      The documentation at http://localhost:8000/ describes a library called Widget. Find the
+      default value of the `limit` setting and give it with answer, then say done.
+    site:
+      files: docs/
+    mode: apart
+    turns: {rounds: 4, actions: 3}
+    checks:
+      - name: right limit
+        answer: {equals: "1000"}
+    evidence: {screenshots: end}
+agents:
+  - id: reader
+    use: scripted/shell
+    config:
+      actions:
+        - {tool: click, target: "text=Configuration"}
+        - {tool: answer, text: "1000"}
+        - {tool: done}
+  - id: guesser
+    use: scripted/shell
+    config:
+      actions:
+        - {tool: answer, text: "500"}
+        - {tool: done}

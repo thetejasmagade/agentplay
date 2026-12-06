@@ -1,0 +1,5 @@
+body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 40rem; }
+header { display: flex; justify-content: space-between; align-items: baseline; }
+li { margin: 0.4rem 0; }
+.price { color: #555; }
+td, th { padding: 0.3rem 0.8rem; text-align: left; }

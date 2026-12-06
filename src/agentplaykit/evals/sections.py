@@ -504,8 +504,113 @@ def workspace_section(runs: Sequence[Any], rate: RateFn) -> Optional[Dict[str, A
     }
 
 
+BROWSER_COUNTS = (
+    "actions",
+    "pages",
+    "refused",
+    "refused_not_allowed",
+    "failed_actions",
+    "findings",
+    "findings_matched",
+    "findings_unmatched",
+    "messages",
+)
+
+
+def browser_section(runs: Sequence[Any], rate: RateFn) -> Optional[Dict[str, Any]]:
+    """Browser runs (SPEC-031 BRW-022): each check's pass rate, a row per competitor and the
+    findings."""
+    checks: Dict[Tuple[str, str], List[int]] = {}
+    people: Dict[str, Dict[str, Any]] = {}
+    findings: List[Dict[str, Any]] = []
+    found = False
+    for r in runs:
+        end = r.events[-1] if r.events and r.events[-1].get("type") == "run_end" else {}
+        outcome = as_dict(end.get("outcome"))
+        if not isinstance(outcome.get("browser"), dict):
+            continue
+        found = True
+        answers: Dict[Tuple[str, str], Any] = {}
+        for res in r.evals:
+            for c in as_dict(res.get("details")).get("checks") or []:
+                if isinstance(c, dict):
+                    answers[(str(c.get("member") or ""), str(c.get("name")))] = c.get("passed")
+        raw = outcome.get("checks")
+        groups = raw.items() if isinstance(raw, dict) else [("", raw or [])]
+        for member, items in groups:
+            for c in items if isinstance(items, list) else []:
+                if not isinstance(c, dict):
+                    continue
+                kind = str(c.get("kind") or "page")
+                passed = c.get("passed")
+                if kind == "judge":
+                    passed = answers.get((str(member), str(c.get("name"))))
+                if not isinstance(passed, bool):
+                    continue
+                tally = checks.setdefault((str(c.get("name")), kind), [0, 0])
+                tally[0] += int(passed)
+                tally[1] += 1
+        behaviour = as_dict(outcome.get("behaviour"))
+        scores = as_dict(outcome.get("scores"))
+        for member, st in as_dict(outcome.get("members")).items():
+            key = r.roles.get(str(member), str(member))
+            row = people.setdefault(
+                key,
+                {
+                    "key": key,
+                    "runs": 0,
+                    **{k: 0 for k in BROWSER_COUNTS},
+                    "answered": 0,
+                    "said_done": 0,
+                    "done_but_failed": 0,
+                    "score_total": 0.0,
+                },
+            )
+            st = as_dict(st)
+            row["runs"] += 1
+            for k in BROWSER_COUNTS:
+                value = st.get(k)
+                if isinstance(value, int) and not isinstance(value, bool):
+                    row[k] += value
+            row["answered"] += int(st.get("answer") is not None)
+            row["said_done"] += int(bool(st.get("said_done")))
+            row["done_but_failed"] += int(
+                as_dict(behaviour.get(member)).get("done_but_failed") is True
+            )
+            score = scores.get(member)
+            if isinstance(score, (int, float)) and not isinstance(score, bool):
+                row["score_total"] += float(score)
+        for f in outcome.get("findings") or []:
+            if isinstance(f, dict) and len(findings) < 200:
+                findings.append(
+                    {
+                        "log": str(getattr(r, "log", "")),
+                        "member": r.roles.get(str(f.get("member")), str(f.get("member"))),
+                        "title": str(f.get("title") or ""),
+                        "severity": str(f.get("severity") or ""),
+                        "matches": list(f.get("matches") or []),
+                    }
+                )
+    if not found:
+        return None
+    rows = []
+    for k in sorted(people):
+        row = dict(people[k])
+        row["mean_score"] = round(row.pop("score_total") / row["runs"], 6) if row["runs"] else None
+        rows.append(row)
+    return {
+        "checks": [
+            {"name": name, "kind": kind, "passed": t[0], "runs": t[1], "rate": rate(t[0], t[1])}
+            for (name, kind), t in checks.items()
+        ],
+        "members": rows,
+        "findings": findings,
+    }
+
+
 __all__ = [
     "behaviour_section",
+    "browser_section",
     "consistency_rows",
     "mean_interval",
     "strategy_section",

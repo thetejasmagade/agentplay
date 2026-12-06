@@ -1,0 +1,33 @@
+# Find a fact on a real site, read only (SPEC-031). The browser can reach docs.python.org and
+# nothing else, and it can only read: forms that post, buy or sign up are refused.
+# This one needs the internet, so it is not run in CI.
+#
+#   agentplaykit play examples/browser/python-docs.yaml
+#
+# Replace the scripted stand-in with a model to try it for real.
+agentplay: 1
+name: python-docs
+seed: 1
+world:
+  use: browser
+  config:
+    task: >
+      Open https://docs.python.org/3/ and find which Python version added the `match`
+      statement. Give the version number with answer, then say done.
+    start: https://docs.python.org/3/
+    network: allow
+    allow: [docs.python.org]
+    read_only: true
+    turns: {rounds: 8, actions: 4}
+    checks:
+      - name: right version
+        answer: {contains: "3.10"}
+    evidence: {screenshots: end}
+agents:
+  - id: agent
+    use: scripted/shell
+    config:
+      actions:
+        - {tool: goto, url: "https://docs.python.org/3/whatsnew/3.10.html"}
+        - {tool: answer, text: "3.10"}
+        - {tool: done}

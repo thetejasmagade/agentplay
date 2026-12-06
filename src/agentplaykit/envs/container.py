@@ -6,10 +6,13 @@ Every call is an argument list run without a shell on the host. No container SDK
 
 from __future__ import annotations
 
+import contextlib
+import json
+import queue
 import shutil
 import subprocess
 import threading
-from typing import List, NamedTuple, Optional, Sequence, Tuple
+from typing import Any, Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 LABEL = "agentplaykit=sandbox"
 
@@ -165,6 +168,63 @@ class Runtime:
         return ids
 
 
+class LineSession:
+    """A long-running command spoken to in JSON lines: one request in, one reply out.
+
+    Only lines that start with `prefix` are replies; anything else the program prints is
+    ignored. Used for the browser world's driver (SPEC-031), which runs inside a container
+    through `<runtime> exec --interactive`.
+    """
+
+    def __init__(self, argv: List[str], prefix: str) -> None:
+        self.prefix = prefix.encode("utf-8")
+        try:
+            self.proc = subprocess.Popen(
+                argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
+            )
+        except OSError as exc:
+            raise ContainerError(f"cannot run {argv[0]}: {exc}", install_fix()) from exc
+        self.lines: queue.Queue[Optional[bytes]] = queue.Queue()
+        threading.Thread(target=self._read, daemon=True).start()
+
+    def _read(self) -> None:
+        assert self.proc.stdout is not None
+        for line in self.proc.stdout:
+            if line.startswith(self.prefix):
+                self.lines.put(line[len(self.prefix) :])
+        self.lines.put(None)
+
+    def receive(self, timeout: float) -> Dict[str, Any]:
+        try:
+            line = self.lines.get(timeout=timeout)
+        except queue.Empty:
+            raise ContainerError(
+                f"the program did not answer within {timeout:.0f} s", "see the run log"
+            ) from None
+        if line is None:
+            raise ContainerError("the program stopped (it may have run out of memory)", "")
+        reply: Dict[str, Any] = json.loads(line.decode("utf-8", "replace"))
+        return reply
+
+    def call(self, request: Dict[str, Any], timeout: float) -> Dict[str, Any]:
+        assert self.proc.stdin is not None
+        try:
+            self.proc.stdin.write((json.dumps(request) + "\n").encode("utf-8"))
+            self.proc.stdin.flush()
+        except OSError:
+            raise ContainerError(
+                "the program stopped (it may have run out of memory)", ""
+            ) from None
+        return self.receive(timeout)
+
+    def stop(self) -> None:
+        with contextlib.suppress(Exception):  # stopping must not fail
+            self.call({"op": "quit"}, timeout=10)
+        with contextlib.suppress(Exception):
+            self.proc.kill()
+            self.proc.wait(timeout=10)
+
+
 def install_fix() -> str:
     return (
         "install Docker (https://docs.docker.com/get-docker/) or Podman and start it; "
@@ -186,4 +246,13 @@ def find_runtime(choice: str = "auto") -> Runtime:
     )
 
 
-__all__ = ["LABEL", "ContainerError", "Result", "Runtime", "Streamed", "cut_text", "find_runtime"]
+__all__ = [
+    "LABEL",
+    "ContainerError",
+    "LineSession",
+    "Result",
+    "Runtime",
+    "Streamed",
+    "cut_text",
+    "find_runtime",
+]

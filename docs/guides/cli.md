@@ -31,6 +31,7 @@
 | `agentplaykit new world\|agent\|wrapper NAME [--dir DIR]` | Create a working starter: code, a scenario and a test |
 | `agentplaykit new world NAME --kind matrix\|quiz\|conversation` | Create a world file with no code, and a scenario that plays it |
 | `agentplaykit new workspace NAME` | Create a scenario where agents share a computer for a task, with each kind of check ([Workspaces](workspaces.md)) |
+| `agentplaykit new browser NAME` | Create a scenario where agents use a headless browser on a local site, with each kind of check ([The browser world](browser.md)) |
 | `agentplaykit doctor` | Check the installation (never prints key values) |
 
 `play` options: `--seed N`, `--out PATH` (a directory with `--runs`), `--max-steps N`,

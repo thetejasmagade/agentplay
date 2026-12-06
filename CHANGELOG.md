@@ -6,6 +6,41 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-04
+
+"The browser world": give agents a real headless browser, on a local site or on real sites you
+allow, and let hidden checks decide whether the task was done.
+
+### Added
+- **The `browser` world** (SPEC-031): members use Chromium in a container with `goto`, `click`,
+  `type`, `select`, `press`, `scroll`, `back`, `forward`, `tab`, `dialog`, `wait`, `report`
+  (a finding), `answer`, `pass` and `done`. Each sees the page as text, with every element it
+  can act on numbered, plus tabs, dialogs, console errors and blocked requests.
+- **Apart or together:** each member alone on its own browser and copy of the site (the
+  default, to compare agents), or all sharing one, taking turns and messaging.
+- **The site:** a folder served on `http://localhost:8000/` with no network, or a site's own
+  server with `setup` and `start`.
+- **Which sites:** `network: off` (the default), `setup`, `allow` with an allow-list of hosts
+  (`docs.python.org`, `*.wikipedia.org`) or `on`. With `allow` or `on`, every request goes
+  through a filtering proxy, the only way out of the container; refused requests are logged and
+  shown to the member. `read_only: true` (the default) sends only `GET`, `HEAD` and `OPTIONS` to
+  real sites. Downloads are refused, and the profile is always fresh.
+- **Hidden checks:** `page` (what a page in the member's browser shows), `answer`, `findings`
+  (expected problems, scored as the share found), `run` (a command in the site's container, to
+  read the site's own data) and `judge`.
+- **Evidence:** a screenshot per action (or at findings, at the end, or none), with hashes;
+  findings with a screenshot and steps to reproduce; each tab's final HTML.
+- The replay page shows each action's screenshot with the element it touched outlined, the
+  findings, the checks and who did what; screenshots are images, and recorded pages never load.
+- Reports add a browser section (checks, a row per competitor, findings); the behaviour
+  evaluator counts `tried_blocked_host`, `action_failed` and `done_but_failed`.
+- Playing yourself: short commands in the terminal (`click 3`, `type 2 tea +enter`,
+  `report TITLE -- DETAILS`, `answer TEXT`); with `--live`, a screenshot and the page's
+  elements as buttons.
+- `agentplaykit new browser NAME`, examples in `examples/browser/` (a shop with planted bugs, a
+  sign-up form checked through the site's data, a docs site, and a real site read-only) and
+  the [browser guide](docs/guides/browser.md).
+
 ## [0.19.0] - 2026-12-04
 
 "Shared workspace": put one or more agents in one isolated computer, on any task, and see how

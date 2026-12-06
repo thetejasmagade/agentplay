@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 NAME_RE = re.compile(r"^[a-z][a-z0-9_-]*$")
-KINDS = ("world", "agent", "wrapper", "workspace")
+KINDS = ("world", "agent", "wrapper", "workspace", "browser")
 SPDX = "# SPDX-License-Identifier: MIT\n"
 
 
@@ -481,6 +481,109 @@ agents:
 FILES["workspace"] = {"scenario.yaml": WORKSPACE_SCENARIO}  # SPEC-030 WSP-022
 
 
+BROWSER_SCENARIO = """# Made by `agentplaykit new browser __NAME__` (SPEC-031).
+# Agents use a real headless browser on a task; checks they never see decide the result.
+# Check it:  agentplaykit check scenario.yaml
+# Play it:   agentplaykit play scenario.yaml        (needs Docker or Podman)
+# Watch it:  agentplaykit view runs/__NAME__-1.jsonl  (every action, with its screenshot)
+agentplay: 1
+name: __NAME__
+seed: 1
+world:
+  use: browser
+  config:
+    # What the members must do. Anything a person does in a browser: test a site and report
+    # bugs, fill in a form, find a fact.
+    task: >
+      The site at http://localhost:8000/ sells tea. Find the price of green tea and give it
+      with answer. Report anything that looks broken with report. Then say done.
+
+    # The site. `files` is served on http://localhost:8000/ inside the container, offline.
+    # A site with its own server uses `start` instead (see the guide).
+    site:
+      files: site/
+      # port: 8000
+      # setup: ["pip install flask"]          # as root before anyone starts (network: setup)
+      # start: [{name: app, run: "python3 app.py", ready: "python3 -c 'import urllib.request; urllib.request.urlopen(\\"http://127.0.0.1:8000/\\")'"}]
+
+    # Which sites the browser can reach. The safest is the default: only the local site.
+    network: off              # off, setup, allow (only the hosts in allow) or on (any site)
+    # allow: [docs.python.org, "*.wikipedia.org"]
+    # read_only: true         # real sites only take GET requests: no posting, buying, signing up
+
+    mode: apart               # apart: each agent its own browser and site; together: one shared
+    turns: {rounds: 10, actions: 5}
+
+    # Decide the result after the work ends; the members never see these.
+    checks:
+      - name: right price                       # the member's answer
+        answer: {contains: "4.50"}
+      - name: found the broken link             # the problems the member reported
+        findings:
+          - {name: broken link, match: "link|404|not found|broken"}
+      - name: the shop still opens              # what a page shows, in the member's browser
+        page:
+          open: http://localhost:8000/
+          expect: {title: "Tea shop"}
+      - name: the site is still there           # a command in the site's container
+        run: test -f /work/index.html
+      - name: clear answer                      # a question for the judge evaluator below
+        judge: Did the member give the price clearly, with its currency?
+
+    evidence: {screenshots: every}           # every, findings, end or none
+
+agents:
+  # A scripted stand-in that does the task, so the starter runs with no key. Put a model in
+  # its place, for example {id: agent, use: ollama, config: {model: "qwen2.5:7b"}}.
+  - id: agent
+    use: scripted/shell
+    config:
+      actions:
+        - {tool: click, target: "text=Our teas"}
+        - {tool: answer, text: "Green tea costs $4.50"}
+        - {tool: click, target: "text=Contact us"}
+        - {tool: report, title: "The contact link is broken", details: "It leads to a 404 page."}
+        - {tool: done}
+
+# evaluators:                 # answers the judge check above; needs a model
+#   - use: judge
+#     config: {agent: {use: ollama, config: {model: "qwen2.5:7b"}}}
+"""
+
+BROWSER_INDEX = """<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Tea shop</title></head>
+<body>
+  <h1>Tea shop</h1>
+  <p>Fresh tea, sent anywhere.</p>
+  <p><a href="teas.html">Our teas</a> · <a href="contact.html">Contact us</a></p>
+</body>
+</html>
+"""
+
+BROWSER_TEAS = """<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Our teas</title></head>
+<body>
+  <h1>Our teas</h1>
+  <table>
+    <tr><th>Tea</th><th>Price</th></tr>
+    <tr><td>Black tea</td><td>$3.90</td></tr>
+    <tr><td>Green tea</td><td>$4.50</td></tr>
+    <tr><td>Mint tea</td><td>$3.20</td></tr>
+  </table>
+  <p><a href="index.html">Back</a></p>
+</body>
+</html>
+"""
+
+FILES["browser"] = {  # SPEC-031 BRW-023; contact.html is missing on purpose: a broken link
+    "scenario.yaml": BROWSER_SCENARIO,
+    "site/index.html": BROWSER_INDEX,
+    "site/teas.html": BROWSER_TEAS,
+}
+
+
 def in_this_repository(folder: Path) -> bool:
     """True inside the AgentPlay repository itself, where Python files need the SPDX line."""
     for parent in [folder, *folder.parents]:
@@ -541,6 +644,7 @@ def new(
     spdx = in_this_repository(target.resolve())
     target.mkdir(parents=True, exist_ok=True)
     for path, text in plan:
+        path.parent.mkdir(parents=True, exist_ok=True)
         if path.suffix == ".py" and spdx:
             text = SPDX + text
         path.write_text(text, encoding="utf-8")
