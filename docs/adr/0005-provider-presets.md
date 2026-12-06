@@ -35,3 +35,5 @@ OpenAI-compatible still ship as plugins (ADP-005).
 ## Note
 - 2026-12-01: the generic adapter `openai_compat` named here was renamed `chat_api` in v0.7.0
   (SPEC-009 ADP-025). The decision is unchanged.
+- 2026-12-05: the `claude` preset (Anthropic's OpenAI-compatible endpoint) was added by
+  ADR-0014.

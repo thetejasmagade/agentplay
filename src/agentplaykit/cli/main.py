@@ -740,7 +740,16 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     except Exception:
         failed = True
         line("FAIL", "schemas missing", "reinstall agentplaykit", "internal.bug")
-    for extra in ("anthropic", "mcp"):
+    try:  # installed with agentplaykit (ADR-0014); missing only after --no-deps
+        line("info", f"Anthropic SDK: installed ({metadata.version('anthropic')})")
+    except metadata.PackageNotFoundError:
+        line(
+            "info",
+            "Anthropic SDK: not installed (only the anthropic agent needs it)",
+            "pip install anthropic",
+            "config.missing_extra",
+        )
+    for extra in ("mcp",):
         try:
             metadata.version(extra)
             line("info", f"optional extra {extra}: installed")

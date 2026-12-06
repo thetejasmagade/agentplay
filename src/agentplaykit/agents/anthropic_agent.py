@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Claude models through the official Anthropic SDK (ADP-005, ADP-018).
 
-Install with: pip install "agentplaykit[anthropic]". Config:
+The SDK is installed with agentplaykit (ADR-0014). Config:
 
     model (required)       a Claude model id
     api_key_env            env var holding the key (default: the SDK's own credential lookup)
@@ -59,9 +59,8 @@ class AnthropicAgent(Agent):
             try:
                 import anthropic
             except ImportError as exc:
-                raise ImportError(
-                    "the anthropic adapter needs the Anthropic SDK: "
-                    'pip install "agentplaykit[anthropic]"'
+                raise ImportError(  # installed by default; missing only after --no-deps (ADP-007)
+                    "the anthropic adapter needs the Anthropic SDK: pip install anthropic"
                 ) from exc
             kwargs: Dict[str, Any] = {"max_retries": 0, "timeout": float(c.get("timeout_s", 600))}
             if self.key:

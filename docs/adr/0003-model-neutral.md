@@ -1,5 +1,6 @@
 # ADR-0003: Model-neutral by design
-- Status: Accepted; amended by [ADR-0005](0005-provider-presets.md) (provider presets)
+- Status: Accepted; amended by [ADR-0005](0005-provider-presets.md) (provider presets) and
+  [ADR-0014](0014-anthropic-by-default.md) (the Anthropic SDK installed by default)
 - Date: 2026-11-30
 
 ## Context
@@ -17,3 +18,5 @@ Fair cross-model comparison and a small core. The generic adapters become the mo
 ## Note
 - 2026-12-01: the generic adapter `openai_compat` named here was renamed `chat_api` in v0.7.0
   (SPEC-009 ADP-025). The decision is unchanged.
+- 2026-12-05: the Anthropic SDK is now a core dependency (ADR-0014); `mcp` stays an optional
+  extra.

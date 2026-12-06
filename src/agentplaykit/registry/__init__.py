@@ -144,7 +144,11 @@ BUILTINS: Dict[str, Dict[str, Tuple[str, str]]] = {
         ),
         "anthropic": (
             "agentplaykit.agents.anthropic_agent:AnthropicAgent",
-            "Claude models via the Anthropic SDK (extra: anthropic)",
+            "Claude models via the Anthropic SDK (installed; key: ANTHROPIC_API_KEY)",
+        ),
+        "claude": (
+            "agentplaykit.agents.providers:ClaudeAgent",
+            "Claude via Anthropic's OpenAI-compatible endpoint (key: ANTHROPIC_API_KEY)",
         ),
         "command": (
             "agentplaykit.agents.command:CommandAgent",

@@ -23,10 +23,11 @@ requires-python = ">=3.8"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "AgentPlay contributors" }]
-dependencies = ["jsonschema>=4.18", "pyyaml>=6.0"]
+# The Anthropic SDK is installed by default (ADR-0014); every other vendor SDK is an extra.
+dependencies = ["jsonschema>=4.18", "pyyaml>=6.0", "anthropic>=0.40"]
 
 [project.optional-dependencies]
-anthropic = ["anthropic"]
+anthropic = ["anthropic>=0.40"]  # kept so old install lines work; adds nothing (ADP-005)
 mcp = ["mcp>=1.2; python_version >= '3.10'"]
 hf = [
     "transformers>=4.56; python_version >= '3.9'",

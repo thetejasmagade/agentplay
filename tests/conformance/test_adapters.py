@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import ast
 import json
+import re
+import subprocess
 import sys
 import textwrap
 from pathlib import Path
@@ -314,10 +316,41 @@ def test_ADP_012_anthropic_errors_classified() -> None:
     assert exc.value.retryable is True and exc.value.attempt == 2
 
 
-def test_ADP_007_missing_extra_names_the_install(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_ADP_007_missing_sdk_names_the_install(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(sys.modules, "anthropic", None)
-    with pytest.raises(ImportError, match=r'pip install "agentplaykit\[anthropic\]"'):
+    with pytest.raises(ImportError, match=r"pip install anthropic$"):
         AnthropicAgent({"model": "m"})
+
+
+def test_ADP_005_anthropic_sdk_is_a_core_dependency() -> None:
+    """ADP-005, ADR-0014: a plain install brings the SDK; the old extra still resolves."""
+    text = (SRC.parents[1] / "pyproject.toml").read_text(encoding="utf-8")
+
+    def names(key: str) -> List[str]:
+        found = re.search(rf"^{key} = \[(.*?)\]", text, re.M | re.S)
+        assert found, key
+        return [
+            re.split(r"[<>=;\[ ]", d, maxsplit=1)[0]
+            for d in re.findall(r'"([^"]+)"', found.group(1))
+        ]
+
+    core = names("dependencies")
+    assert "anthropic" in core
+    assert names("anthropic") == ["anthropic"]  # the extra adds nothing new
+    assert "mcp" not in core and "transformers" not in core  # the others stay extras
+
+
+def test_ADP_007_core_and_generic_adapters_work_without_the_sdk() -> None:
+    """ADP-007: the SDK is imported only by the anthropic adapter."""
+    code = (
+        "import sys; sys.modules['anthropic'] = None\n"
+        "import agentplaykit.core, agentplaykit.scenario, agentplaykit.cli.main\n"
+        "from agentplaykit.agents import chat_api, command, http_agent, providers\n"
+        "print('ok')"
+    )
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120)
+    assert out.returncode == 0, out.stderr
+    assert out.stdout.strip() == "ok"
 
 
 def test_ADP_007_generic_adapters_use_only_the_standard_library() -> None:
