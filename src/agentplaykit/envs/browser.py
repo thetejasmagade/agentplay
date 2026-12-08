@@ -696,13 +696,13 @@ def compare_answer(spec: Dict[str, Any], answer: Optional[str]) -> Tuple[bool, s
     )
 
 
-SITE_HASH = (  # BRW-025: every file under the served folder, by path and content, in path order
+SITE_HASH = (  # BRW-025: every served file but Python's caches, by path and content
     "import hashlib, os, sys\n"
     "root = sys.argv[1]\n"
     "lines = []\n"
     "for d, dirs, files in os.walk(root):\n"
-    "    dirs.sort()\n"
-    "    for f in sorted(files):\n"
+    "    dirs[:] = sorted(x for x in dirs if x != '__pycache__')\n"
+    "    for f in sorted(x for x in files if not x.endswith('.pyc')):\n"
     "        p = os.path.join(d, f)\n"
     "        if os.path.isfile(p) and not os.path.islink(p):\n"
     "            rel = os.path.relpath(p, root).replace(os.sep, '/')\n"

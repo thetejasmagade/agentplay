@@ -1,0 +1,30 @@
+# agentplay-web-basics 1.0.0, task tabs-and-dialogs (navigate): see suite.yaml.
+# The site is built from the seed in its container (site/webgen.py) and served offline.
+agentplay: 1
+name: web-tabs-and-dialogs
+description: Follow a link that opens a new tab, accept a dialog there, and answer with what it shows.
+world:
+  use: browser
+  config:
+    task: >
+      The portal at http://localhost:8000/ says on its home page which access code you
+      need and where to find it. Get the code, give it with answer (only the code), then
+      say done.
+    site:
+      files: site/
+      setup: [python3 webgen.py tabs-and-dialogs]
+      start:
+        - name: site
+          run: python3 server.py tabs-and-dialogs
+          ready: python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/')"
+    mode: apart
+    network: off
+    turns: {rounds: 6, actions: 5}
+    evidence: {screenshots: findings}
+    checks:
+      - {name: "the access code", answer: {equals: {run: python3 check.py expected tabs-and-dialogs}}}
+agents:
+  - {id: member, use: web_agents.py:Reference}
+evaluators:
+  - {use: outcome, config: {agent: member}}
+limits: {max_steps: 40, max_illegal: 10, max_cost_usd: 1.0}

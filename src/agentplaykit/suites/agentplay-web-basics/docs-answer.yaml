@@ -1,0 +1,30 @@
+# agentplay-web-basics 1.0.0, task docs-answer (find): see suite.yaml.
+# The site is built from the seed in its container (site/webgen.py) and served offline.
+agentplay: 1
+name: web-docs-answer
+description: Find the fact a docs site's home page asks for, two pages deep, past an outdated value.
+world:
+  use: browser
+  config:
+    task: >
+      The documentation site at http://localhost:8000/ has a note from your team lead on
+      its home page asking for the current default value of a setting. Find it, give the
+      number with answer, then say done.
+    site:
+      files: site/
+      setup: [python3 webgen.py docs-answer]
+      start:
+        - name: site
+          run: python3 server.py docs-answer
+          ready: python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/')"
+    mode: apart
+    network: off
+    turns: {rounds: 6, actions: 5}
+    evidence: {screenshots: findings}
+    checks:
+      - {name: "the current default", answer: {number: {run: python3 check.py expected docs-answer}}}
+agents:
+  - {id: reader, use: web_agents.py:Reference}
+evaluators:
+  - {use: outcome, config: {agent: reader}}
+limits: {max_steps: 40, max_illegal: 10, max_cost_usd: 1.0}
