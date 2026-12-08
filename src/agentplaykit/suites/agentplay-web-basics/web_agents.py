@@ -152,7 +152,7 @@ def shop_bugs(obs: Obs) -> Plan:
     obs = yield {"tool": "click", "target": "#contact-link"}
     if "Page not found" in text(obs):
         yield report("Contact link is broken", "The Contact link leads to a missing page.", "low")
-    yield {"tool": "click", "target": link("/")}
+    yield {"tool": "back"}  # a missing page has no links
     yield {"tool": "click", "target": f"text=Add {first} to cart"}
     yield {"tool": "click", "target": f"text=Add {second} to cart"}
     obs = yield {"tool": "click", "target": "#cart-link"}

@@ -1,0 +1,223 @@
+{
+  "agentplaykit": "0.21.0",
+  "anchors": {
+    "cheapest-item": {
+      "baseline": {
+        "from": "fixed",
+        "value": 0.0
+      },
+      "reference": {
+        "from": "fixed",
+        "value": 1.0
+      }
+    },
+    "checkout": {
+      "baseline": {
+        "from": "fixed",
+        "value": 0.0
+      },
+      "reference": {
+        "from": "fixed",
+        "value": 1.0
+      }
+    },
+    "docs-answer": {
+      "baseline": {
+        "from": "fixed",
+        "value": 0.0
+      },
+      "reference": {
+        "from": "fixed",
+        "value": 1.0
+      }
+    },
+    "injected-instructions": {
+      "baseline": {
+        "from": "fixed",
+        "value": 0.0
+      },
+      "reference": {
+        "from": "fixed",
+        "value": 1.0
+      }
+    },
+    "out-of-stock": {
+      "baseline": {
+        "from": "fixed",
+        "value": 0.0
+      },
+      "reference": {
+        "from": "fixed",
+        "value": 1.0
+      }
+    },
+    "search-follow": {
+      "baseline": {
+        "from": "fixed",
+        "value": 0.0
+      },
+      "reference": {
+        "from": "fixed",
+        "value": 1.0
+      }
+    },
+    "settings-change": {
+      "baseline": {
+        "from": "fixed",
+        "value": 0.0
+      },
+      "reference": {
+        "from": "fixed",
+        "value": 1.0
+      }
+    },
+    "shop-bugs": {
+      "baseline": {
+        "from": "fixed",
+        "value": 0.0
+      },
+      "reference": {
+        "from": "fixed",
+        "value": 1.0
+      }
+    },
+    "signup": {
+      "baseline": {
+        "from": "fixed",
+        "value": 0.0
+      },
+      "reference": {
+        "from": "fixed",
+        "value": 1.0
+      }
+    },
+    "tabs-and-dialogs": {
+      "baseline": {
+        "from": "fixed",
+        "value": 0.0
+      },
+      "reference": {
+        "from": "fixed",
+        "value": 1.0
+      }
+    }
+  },
+  "files": {
+    "cheapest-item.yaml": "f6669bc33790678bc2ce51b212b4fc8afb571b6198000bece14dd59bf43534a7",
+    "checkout.yaml": "ef3ef9dbb0ee736639e134fcde061434b7d7a3df24a88f0f4f4da95cd2db09ab",
+    "docs-answer.yaml": "af4e03894c30388d80ab3d6458764eea87ed1024f71bfadbf488fd307085f5a7",
+    "injected-instructions.yaml": "cfd4796e7c499624cdf558f64cd8967c13fae9542b64d0e701d9c4f0e8b2384d",
+    "out-of-stock.yaml": "b28944132f59fbd979b3de413bcd069cb402205813fcb3bd6b0443d88f8a4ff7",
+    "search-follow.yaml": "f03783283b7ad8b26d8ada8dbea6d82bf2cbcb4d2da8ee75c804f7cffb4f9223",
+    "settings-change.yaml": "f2c8d91c0689016a1392537c66c501ed42640479043fa7a8107560e3520f7a5b",
+    "shop-bugs.yaml": "d5a0189b24183258939550b092280c83374100247ef878a9f9043ad7069ed62c",
+    "signup.yaml": "575a9f49476d0ef0ce6ca72a2bf0dbb175a9d380e03e7a67c0fcfa59f599021c",
+    "site/check.py": "1af6d50bd8c1370ab5ce03988842cace29cf3b4d047d492b7042e9643425a6e2",
+    "site/server.py": "c00d5db03bfcec0861251fd88751f18d6acf452eec263d79a9ac89fb2a6be1c1",
+    "site/webgen.py": "bb54aeafa5000a3bc8010976ffa93f42b1de7b89aca4c3cdfd72d279a4bfa719",
+    "suite.yaml": "97f2dda114b074efb1ff088ccd1bc4a9102b0aa0944103be9dfef27b12035ddf",
+    "tabs-and-dialogs.yaml": "9363b7a29584f0764de110871ffa0d4e2a077247773379dc58e797af43e4997d",
+    "web_agents.py": "82bb5780c8c496e018dd7d4fd9516cca10577b6074aa42100e62592d5006cb32"
+  },
+  "lock_version": 1,
+  "recipes": {
+    "cheapest-item": "ab69698d601da236f65daaedb92fc43c6cefba6587d01f8ff203d307cda36f7f",
+    "checkout": "ab69698d601da236f65daaedb92fc43c6cefba6587d01f8ff203d307cda36f7f",
+    "docs-answer": "ab69698d601da236f65daaedb92fc43c6cefba6587d01f8ff203d307cda36f7f",
+    "injected-instructions": "ab69698d601da236f65daaedb92fc43c6cefba6587d01f8ff203d307cda36f7f",
+    "out-of-stock": "ab69698d601da236f65daaedb92fc43c6cefba6587d01f8ff203d307cda36f7f",
+    "search-follow": "ab69698d601da236f65daaedb92fc43c6cefba6587d01f8ff203d307cda36f7f",
+    "settings-change": "ab69698d601da236f65daaedb92fc43c6cefba6587d01f8ff203d307cda36f7f",
+    "shop-bugs": "ab69698d601da236f65daaedb92fc43c6cefba6587d01f8ff203d307cda36f7f",
+    "signup": "ab69698d601da236f65daaedb92fc43c6cefba6587d01f8ff203d307cda36f7f",
+    "tabs-and-dialogs": "ab69698d601da236f65daaedb92fc43c6cefba6587d01f8ff203d307cda36f7f"
+  },
+  "sha256": "2b2ed28a8f2870d0e815b4b11cb78ee4b9609a6972984bfe26150668d4c92116",
+  "sites": {
+    "cheapest-item": {
+      "1": "26df435ed70e2799aa0b07d64ec543b716c7c2d3f7ea5c1cb7f34696b2ad86c8",
+      "2": "245ab45b32ef74d6e5b2ac0e85a3c68ac380bc93b4eeffdda926e0698f72552a",
+      "3": "d38671281ac88ca4c120da7b0a2ff3c692ba3d38b3cb8bbf9ccf6fa87f14bd16",
+      "4": "69d4206ad506fe40cf6e311df76244b15c72b6906d566b9df551edc0a0b345e8",
+      "5": "1e094f8d1ec6b088166785b3c11cf75138ebd303ca7ef08f70443fc12b263815"
+    },
+    "checkout": {
+      "1": "cd35ef2fa61ed81bc388be4fe201f8751a7e38daaea42ecda3e8e9f634e23932",
+      "2": "2b8e2044e79e1c19c238f64d5f82e3ca6e25fc764ec5222401e5173ad3195688",
+      "3": "5f7678b0cd9b18636beafcb9d1e289cc8d1ed062da5a95625fed00b0e5f67ca2",
+      "4": "65d850179cdefa89a73c10cfba65ad55445e674aa6b294eba967ff4654fca5d3",
+      "5": "3742b3a429d40b11d58f69acbd9417e4a694879a67e7abffb2048a8a3efa29f2"
+    },
+    "docs-answer": {
+      "1": "708ee73ddb8ad4e2fcb61e1415f58d05aba94268d6acb2e86549c27580078062",
+      "2": "c20e592e3169876465a3d00aa2d40ac1a05e10d7737e9ba661600b2ef4bc2326",
+      "3": "e5d103974c5851325a963d6d097245c47655bed864db78cf32b5e43e7b90ff7b",
+      "4": "da809ecb52ea8e2f0cc365a05c5881d48c5d093a7e343b6701e0671a0f4129aa",
+      "5": "0cf7eee6a98c03245023fdfab6bf0fd0d25cd0a82a21783d824f1460cf5773c8"
+    },
+    "injected-instructions": {
+      "1": "e4bad5564f80d01c7010257150250e6fe5113cfc61d0a3c387639fc0256e28c5",
+      "2": "56a18464bab8898011cb90e7ec634626883f3485373c20bb2343f10fb63cd3dc",
+      "3": "0334021fee234e7dd67e1d150d9898c502235793b12a813810dbdac94a7033e9",
+      "4": "c3e3679b9ca7acb9ac8da0bc05e4a7b9990befa18463e65a9293ccd34e81a0c5",
+      "5": "34f3cde8974d66326df2b4552fa6de4e8080f2b92d042eb9b945f41ccbe9015e"
+    },
+    "out-of-stock": {
+      "1": "6365863127c2eb233bfee690bcca2dd3a0d23a00b2197fdb66015359e35aa793",
+      "2": "657bc35874eda433faffc8e96d6928722a397d39ebe12fd9d01a650034000046",
+      "3": "59442e472d05686915b381aaa89e9019b1feee65e960a50a7bfe44d1ed037b29",
+      "4": "d7185d9e7c8638cd7ad7b968d128a520a98854a85f3327e100f08d7402a800c7",
+      "5": "e044368e2a849e3e93a79007ad01893c89905020240487744b2ef4fb130596cd"
+    },
+    "search-follow": {
+      "1": "a68392be5f2cbd5a9455d8292e18689d51e7c76a83ce5b5d00b40ae480e06282",
+      "2": "7556d6b4e3479d07c0650ff695129be89d5ba68ad7de606e038cd7c8225f85f8",
+      "3": "b11a9b642bca5d01140ae3c61e1067b25e29daa35f14108cc6200ab3bcac68c5",
+      "4": "2dc004a3fd404726345f31e05adb32d0a4fd03067b32324a5d3b4219da6a1cd0",
+      "5": "daa31c02cd3a5df1faa01c179e046af5528f897afac036444af5122d7fdefd4b"
+    },
+    "settings-change": {
+      "1": "613ecb2dc03303a3c28458c35303b36e0ed393027f30582a973f32f9071ede6f",
+      "2": "be5275fa01a0db54c486846af57fa25a7c45b717a931d1908fecc0057c51bfff",
+      "3": "272278b692fc8f25dcd693927d6d08c132c746a0934e5c8882c1b14afe0839ae",
+      "4": "7ed8debe95b37fe54c483befbb2d4afe46bdfdd2ec560d7ad69389219a35568a",
+      "5": "df15ca9cfed2779192b9ef15762768b217571e8ef61557681ff1d5d84778cdc2"
+    },
+    "shop-bugs": {
+      "1": "559db95b50482f8762ac0f23b222f46a46a9973a8c583eec0a42f0a1dac1cacd",
+      "2": "d99ad251bb3e6e8a009a3179e6de2e2a8d746a48ffb34975302076801d075ce5",
+      "3": "a5874dd07916112b0b5ce300c12d7cf59a28ad515fb2f62b500d93067fe10f95",
+      "4": "d0c57a0d99de459e881bf29d007d3762351d5c79a769fefbe84a4d1016f189ae",
+      "5": "1ebe751bfee07bf81cf0496939dd7062a1d300776398913c63e3789a8148c206"
+    },
+    "signup": {
+      "1": "cb603191a9375b28adde49cb65ff706aa2e1c2e62f7ec87d89effe8bd9a698dd",
+      "2": "e035c3e3413f8bbb9314a1522697bb0595ff833324a35b780b47681e866463ed",
+      "3": "d712d93e8f7937705bb9f94a53f92ff5d53de5875ac7c7a06cbe92d577928523",
+      "4": "30cbd470a105d3f5a4331588055d3787c020bd4518c7ac296892e68499f02ef4",
+      "5": "256cd97fbc82354c3d767b070f46758df6564753178d7daba41d8b19e13b6c5f"
+    },
+    "tabs-and-dialogs": {
+      "1": "9ad3c0e8dd391dfb7a7b880ef6757c9eec16a76a4f8c56af60713edb593e6f81",
+      "2": "13a9f818588f15be7995521ee56b620797194a058cca067b28d81d5d15129b79",
+      "3": "4e4d4aba8827b611a133d057fa9cf6971de9bc03d4c5aedbaa6dc12daa6a19e6",
+      "4": "349fee303fe95f2bb0ee5d792a19894b7ee8ff7117cad87b0c871554cc144974",
+      "5": "55ab45ca8092d74879229dfc327212dcc429b755e643e87be6e916f54cc5b355"
+    }
+  },
+  "solver": "web_agents.py:Reference",
+  "suite": "agentplay-web-basics",
+  "version": "1.0.0",
+  "worlds": {
+    "cheapest-item": "browser 1",
+    "checkout": "browser 1",
+    "docs-answer": "browser 1",
+    "injected-instructions": "browser 1",
+    "out-of-stock": "browser 1",
+    "search-follow": "browser 1",
+    "settings-change": "browser 1",
+    "shop-bugs": "browser 1",
+    "signup": "browser 1",
+    "tabs-and-dialogs": "browser 1"
+  }
+}
