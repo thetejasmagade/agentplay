@@ -1,0 +1,20 @@
+{
+  "log": "benchmarks/agentplay-web-basics-1.0.0/web-random/cheapest-item-34b9a89e/web-cheapest-item-3.jsonl",
+  "results": [
+    {
+      "name": "outcome",
+      "passed": false,
+      "score": 0.0,
+      "details": {
+        "reason": "finished",
+        "winners": [],
+        "scores": {
+          "shopper": 0.0
+        }
+      },
+      "evidence": [
+        46
+      ]
+    }
+  ]
+}

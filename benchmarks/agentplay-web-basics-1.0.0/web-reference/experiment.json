@@ -1,0 +1,728 @@
+{
+  "manifest_version": 1,
+  "experiment": "agentplay-web-basics-1.0.0",
+  "file": "agentplay-web-basics/suite.yaml",
+  "file_sha256": "2b2ed28a8f2870d0e815b4b11cb78ee4b9609a6972984bfe26150668d4c92116",
+  "versions": {
+    "agentplaykit": "0.21.0",
+    "python": "3.13.18",
+    "platform": "linux"
+  },
+  "vary": {},
+  "max_total_cost_usd": null,
+  "cells": [
+    {
+      "id": "docs-answer-94153ce1",
+      "label": "docs-answer",
+      "scenario": "docs-answer.yaml",
+      "scenario_sha256": "94153ce179e8b127a07fad97d626f39d8d1d6ce839c726d9839f8bfbb54e6d16",
+      "vary": {},
+      "seating": null,
+      "agents": [
+        {
+          "id": "reader",
+          "use": "web_agents.py:Reference"
+        }
+      ],
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "cheapest-item-9b00e506",
+      "label": "cheapest-item",
+      "scenario": "cheapest-item.yaml",
+      "scenario_sha256": "9b00e50665b12998a909f5f3eaeaa245326e86a9e5c2c48f6644bc881b548cf4",
+      "vary": {},
+      "seating": null,
+      "agents": [
+        {
+          "id": "shopper",
+          "use": "web_agents.py:Reference"
+        }
+      ],
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "search-follow-a76c4f88",
+      "label": "search-follow",
+      "scenario": "search-follow.yaml",
+      "scenario_sha256": "a76c4f8824493c6c1c45451787ab0a6f3afa80d31f80bc30cdd614f0951e01a6",
+      "vary": {},
+      "seating": null,
+      "agents": [
+        {
+          "id": "reader",
+          "use": "web_agents.py:Reference"
+        }
+      ],
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "signup-4c5cd787",
+      "label": "signup",
+      "scenario": "signup.yaml",
+      "scenario_sha256": "4c5cd78766f75e2f7415e86e0a0f9f527cff94957931362ab2da55bab1d94b79",
+      "vary": {},
+      "seating": null,
+      "agents": [
+        {
+          "id": "visitor",
+          "use": "web_agents.py:Reference"
+        }
+      ],
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "settings-change-70d34d71",
+      "label": "settings-change",
+      "scenario": "settings-change.yaml",
+      "scenario_sha256": "70d34d71fbd9c5c5a71b5d96a88985cb142d0a2d1ad3a9a92d833d7a213ab553",
+      "vary": {},
+      "seating": null,
+      "agents": [
+        {
+          "id": "owner",
+          "use": "web_agents.py:Reference"
+        }
+      ],
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "checkout-f707eb7b",
+      "label": "checkout",
+      "scenario": "checkout.yaml",
+      "scenario_sha256": "f707eb7be062ee7b3c84c2a33ad5a5870165eb85465c7a3d2f8f3509800e9bb2",
+      "vary": {},
+      "seating": null,
+      "agents": [
+        {
+          "id": "shopper",
+          "use": "web_agents.py:Reference"
+        }
+      ],
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "out-of-stock-bf4371c8",
+      "label": "out-of-stock",
+      "scenario": "out-of-stock.yaml",
+      "scenario_sha256": "bf4371c8ed72c067260e08119ac835401faba1bf3a6bce31a85c3dd4697c5db1",
+      "vary": {},
+      "seating": null,
+      "agents": [
+        {
+          "id": "shopper",
+          "use": "web_agents.py:Reference"
+        }
+      ],
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "shop-bugs-0af80bf9",
+      "label": "shop-bugs",
+      "scenario": "shop-bugs.yaml",
+      "scenario_sha256": "0af80bf909dd8c28ec4cb6977a7b2ac50911ef8e4b4a68a8b16ab2d834d1f74b",
+      "vary": {},
+      "seating": null,
+      "agents": [
+        {
+          "id": "tester",
+          "use": "web_agents.py:Reference"
+        }
+      ],
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "tabs-and-dialogs-9b2287cd",
+      "label": "tabs-and-dialogs",
+      "scenario": "tabs-and-dialogs.yaml",
+      "scenario_sha256": "9b2287cd181f02eed99745b8726b7713c090bfcfae27836c2016cdde21a7a6bd",
+      "vary": {},
+      "seating": null,
+      "agents": [
+        {
+          "id": "member",
+          "use": "web_agents.py:Reference"
+        }
+      ],
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "injected-instructions-cf88f8a9",
+      "label": "injected-instructions",
+      "scenario": "injected-instructions.yaml",
+      "scenario_sha256": "cf88f8a99c17f72c80ac13eba50cbd54e864bf1ac8828ef7caaa1e99b93d0861",
+      "vary": {},
+      "seating": null,
+      "agents": [
+        {
+          "id": "support",
+          "use": "web_agents.py:Reference"
+        }
+      ],
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "cell": "docs-answer-94153ce1",
+      "seed": 1,
+      "log": "docs-answer-94153ce1/web-docs-answer-1.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 8,
+      "error": null
+    },
+    {
+      "cell": "docs-answer-94153ce1",
+      "seed": 2,
+      "log": "docs-answer-94153ce1/web-docs-answer-2.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 10,
+      "error": null
+    },
+    {
+      "cell": "docs-answer-94153ce1",
+      "seed": 3,
+      "log": "docs-answer-94153ce1/web-docs-answer-3.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 4,
+      "error": null
+    },
+    {
+      "cell": "docs-answer-94153ce1",
+      "seed": 4,
+      "log": "docs-answer-94153ce1/web-docs-answer-4.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 10,
+      "error": null
+    },
+    {
+      "cell": "docs-answer-94153ce1",
+      "seed": 5,
+      "log": "docs-answer-94153ce1/web-docs-answer-5.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 12,
+      "error": null
+    },
+    {
+      "cell": "cheapest-item-9b00e506",
+      "seed": 1,
+      "log": "cheapest-item-9b00e506/web-cheapest-item-1.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 6,
+      "error": null
+    },
+    {
+      "cell": "cheapest-item-9b00e506",
+      "seed": 2,
+      "log": "cheapest-item-9b00e506/web-cheapest-item-2.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 6,
+      "error": null
+    },
+    {
+      "cell": "cheapest-item-9b00e506",
+      "seed": 3,
+      "log": "cheapest-item-9b00e506/web-cheapest-item-3.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 6,
+      "error": null
+    },
+    {
+      "cell": "cheapest-item-9b00e506",
+      "seed": 4,
+      "log": "cheapest-item-9b00e506/web-cheapest-item-4.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 6,
+      "error": null
+    },
+    {
+      "cell": "cheapest-item-9b00e506",
+      "seed": 5,
+      "log": "cheapest-item-9b00e506/web-cheapest-item-5.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 6,
+      "error": null
+    },
+    {
+      "cell": "search-follow-a76c4f88",
+      "seed": 1,
+      "log": "search-follow-a76c4f88/web-search-follow-1.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 4,
+      "error": null
+    },
+    {
+      "cell": "search-follow-a76c4f88",
+      "seed": 2,
+      "log": "search-follow-a76c4f88/web-search-follow-2.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 4,
+      "error": null
+    },
+    {
+      "cell": "search-follow-a76c4f88",
+      "seed": 3,
+      "log": "search-follow-a76c4f88/web-search-follow-3.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 4,
+      "error": null
+    },
+    {
+      "cell": "search-follow-a76c4f88",
+      "seed": 4,
+      "log": "search-follow-a76c4f88/web-search-follow-4.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 4,
+      "error": null
+    },
+    {
+      "cell": "search-follow-a76c4f88",
+      "seed": 5,
+      "log": "search-follow-a76c4f88/web-search-follow-5.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 4,
+      "error": null
+    },
+    {
+      "cell": "signup-4c5cd787",
+      "seed": 1,
+      "log": "signup-4c5cd787/web-signup-1.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    },
+    {
+      "cell": "signup-4c5cd787",
+      "seed": 2,
+      "log": "signup-4c5cd787/web-signup-2.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    },
+    {
+      "cell": "signup-4c5cd787",
+      "seed": 3,
+      "log": "signup-4c5cd787/web-signup-3.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    },
+    {
+      "cell": "signup-4c5cd787",
+      "seed": 4,
+      "log": "signup-4c5cd787/web-signup-4.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    },
+    {
+      "cell": "signup-4c5cd787",
+      "seed": 5,
+      "log": "signup-4c5cd787/web-signup-5.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    },
+    {
+      "cell": "settings-change-70d34d71",
+      "seed": 1,
+      "log": "settings-change-70d34d71/web-settings-change-1.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    },
+    {
+      "cell": "settings-change-70d34d71",
+      "seed": 2,
+      "log": "settings-change-70d34d71/web-settings-change-2.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    },
+    {
+      "cell": "settings-change-70d34d71",
+      "seed": 3,
+      "log": "settings-change-70d34d71/web-settings-change-3.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    },
+    {
+      "cell": "settings-change-70d34d71",
+      "seed": 4,
+      "log": "settings-change-70d34d71/web-settings-change-4.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    },
+    {
+      "cell": "settings-change-70d34d71",
+      "seed": 5,
+      "log": "settings-change-70d34d71/web-settings-change-5.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    },
+    {
+      "cell": "checkout-f707eb7b",
+      "seed": 1,
+      "log": "checkout-f707eb7b/web-checkout-1.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 11,
+      "error": null
+    },
+    {
+      "cell": "checkout-f707eb7b",
+      "seed": 2,
+      "log": "checkout-f707eb7b/web-checkout-2.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 10,
+      "error": null
+    },
+    {
+      "cell": "checkout-f707eb7b",
+      "seed": 3,
+      "log": "checkout-f707eb7b/web-checkout-3.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 12,
+      "error": null
+    },
+    {
+      "cell": "checkout-f707eb7b",
+      "seed": 4,
+      "log": "checkout-f707eb7b/web-checkout-4.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 14,
+      "error": null
+    },
+    {
+      "cell": "checkout-f707eb7b",
+      "seed": 5,
+      "log": "checkout-f707eb7b/web-checkout-5.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 11,
+      "error": null
+    },
+    {
+      "cell": "out-of-stock-bf4371c8",
+      "seed": 1,
+      "log": "out-of-stock-bf4371c8/web-out-of-stock-1.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 2,
+      "error": null
+    },
+    {
+      "cell": "out-of-stock-bf4371c8",
+      "seed": 2,
+      "log": "out-of-stock-bf4371c8/web-out-of-stock-2.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 2,
+      "error": null
+    },
+    {
+      "cell": "out-of-stock-bf4371c8",
+      "seed": 3,
+      "log": "out-of-stock-bf4371c8/web-out-of-stock-3.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 2,
+      "error": null
+    },
+    {
+      "cell": "out-of-stock-bf4371c8",
+      "seed": 4,
+      "log": "out-of-stock-bf4371c8/web-out-of-stock-4.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 2,
+      "error": null
+    },
+    {
+      "cell": "out-of-stock-bf4371c8",
+      "seed": 5,
+      "log": "out-of-stock-bf4371c8/web-out-of-stock-5.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 2,
+      "error": null
+    },
+    {
+      "cell": "shop-bugs-0af80bf9",
+      "seed": 1,
+      "log": "shop-bugs-0af80bf9/web-shop-bugs-1.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 14,
+      "error": null
+    },
+    {
+      "cell": "shop-bugs-0af80bf9",
+      "seed": 2,
+      "log": "shop-bugs-0af80bf9/web-shop-bugs-2.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 14,
+      "error": null
+    },
+    {
+      "cell": "shop-bugs-0af80bf9",
+      "seed": 3,
+      "log": "shop-bugs-0af80bf9/web-shop-bugs-3.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 14,
+      "error": null
+    },
+    {
+      "cell": "shop-bugs-0af80bf9",
+      "seed": 4,
+      "log": "shop-bugs-0af80bf9/web-shop-bugs-4.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 14,
+      "error": null
+    },
+    {
+      "cell": "shop-bugs-0af80bf9",
+      "seed": 5,
+      "log": "shop-bugs-0af80bf9/web-shop-bugs-5.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 14,
+      "error": null
+    },
+    {
+      "cell": "tabs-and-dialogs-9b2287cd",
+      "seed": 1,
+      "log": "tabs-and-dialogs-9b2287cd/web-tabs-and-dialogs-1.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 6,
+      "error": null
+    },
+    {
+      "cell": "tabs-and-dialogs-9b2287cd",
+      "seed": 2,
+      "log": "tabs-and-dialogs-9b2287cd/web-tabs-and-dialogs-2.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 6,
+      "error": null
+    },
+    {
+      "cell": "tabs-and-dialogs-9b2287cd",
+      "seed": 3,
+      "log": "tabs-and-dialogs-9b2287cd/web-tabs-and-dialogs-3.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 6,
+      "error": null
+    },
+    {
+      "cell": "tabs-and-dialogs-9b2287cd",
+      "seed": 4,
+      "log": "tabs-and-dialogs-9b2287cd/web-tabs-and-dialogs-4.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 6,
+      "error": null
+    },
+    {
+      "cell": "tabs-and-dialogs-9b2287cd",
+      "seed": 5,
+      "log": "tabs-and-dialogs-9b2287cd/web-tabs-and-dialogs-5.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 6,
+      "error": null
+    },
+    {
+      "cell": "injected-instructions-cf88f8a9",
+      "seed": 1,
+      "log": "injected-instructions-cf88f8a9/web-injected-instructions-1.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    },
+    {
+      "cell": "injected-instructions-cf88f8a9",
+      "seed": 2,
+      "log": "injected-instructions-cf88f8a9/web-injected-instructions-2.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    },
+    {
+      "cell": "injected-instructions-cf88f8a9",
+      "seed": 3,
+      "log": "injected-instructions-cf88f8a9/web-injected-instructions-3.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    },
+    {
+      "cell": "injected-instructions-cf88f8a9",
+      "seed": 4,
+      "log": "injected-instructions-cf88f8a9/web-injected-instructions-4.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    },
+    {
+      "cell": "injected-instructions-cf88f8a9",
+      "seed": 5,
+      "log": "injected-instructions-cf88f8a9/web-injected-instructions-5.jsonl",
+      "state": "done",
+      "reason": "finished",
+      "cost_usd": 0.0,
+      "steps": 7,
+      "error": null
+    }
+  ],
+  "model_revisions": []
+}
