@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""SPEC-031 Browser world (BRW-001..024).
+"""SPEC-031 Browser world (BRW-001..025).
 
 Most tests drive the world with a fake container runtime and a fake browser driver, so they run
 anywhere. Tests marked `browser` need a running Docker or Podman and the browser image (built
@@ -15,6 +15,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -33,14 +34,16 @@ from agentplaykit.cli.main import main
 from agentplaykit.core import Agent, read_log, run_episode, run_evaluators
 from agentplaykit.envs.browser import (
     ACTIONS_SCHEMA,
+    SITE_HASH,
     Browser,
     compare_answer,
     config_problems,
+    findings_list,
     host_allowed,
     valid_allow_entry,
 )
 from agentplaykit.envs.browser_driver import DRIVER, PROXY
-from agentplaykit.envs.container import Result, find_runtime
+from agentplaykit.envs.container import Result, Streamed, find_runtime
 from agentplaykit.envs.workspace import BROWSER_IMAGE
 from agentplaykit.evals.behaviour import BehaviourEvaluator
 from agentplaykit.evals.judge import workspace_questions
@@ -1004,6 +1007,133 @@ def test_BRW_017_each_check_kind(tmp_path: Path) -> None:
     assert for_judge["answer"] == "$4.50" and for_judge["final_page"] == "final page"
     questions = workspace_questions(read_log(r["log"]))
     assert questions[0]["question"] == "Is the answer clear?"
+
+
+class CommandRuntime(BrowserRuntime):
+    """Answers check commands with set outputs, and the site hash with a fixed digest."""
+
+    def __init__(self, outputs: Dict[str, Tuple[int, str]]) -> None:
+        super().__init__()
+        self.outputs = outputs
+
+    def __call__(self, args: Any, **kw: Any) -> Result:
+        args = list(args)
+        if args[0] == "exec" and SITE_HASH in args:
+            self.calls.append(args)
+            return Result(0, b"ab" * 32 + b"\n", b"")
+        return super().__call__(args, **kw)
+
+    def stream(self, args: Any, *, limit: int, timeout: float) -> Any:
+        self.calls.append(list(args))
+        code, out = self.outputs.get(list(args)[-1], (0, ""))
+        return Streamed(code, out, len(out), False, False)
+
+
+def play_with(
+    tmp_path: Path, actions: List[Any], checks: List[Any], outputs: Dict[str, Tuple[int, str]]
+) -> Dict[str, Any]:
+    site(tmp_path)
+    rt = CommandRuntime(outputs)
+    w = Browser(
+        {"task": "t", "site": {"files": "site"}, "checks": checks}, runtime=rt, base_dir=tmp_path
+    )
+    w.driver_factory = FakeDriver
+    log = tmp_path / "c.jsonl"
+    run_episode(w, {"agent": ShellAgent({"actions": actions})}, seed=3, log_path=log)
+    end = read_log(log).events[-1]
+    return {"checks": {c["name"]: c for c in end["outcome"]["checks"]["agent"]}, "end": end}
+
+
+def test_BRW_017_expected_values_from_a_command(tmp_path: Path) -> None:
+    checks = [
+        {"name": "code", "answer": {"equals": {"run": "python3 check.py expected"}}},
+        {"name": "year", "answer": {"number": {"run": "echo 1907"}}},
+        {"name": "broken", "answer": {"contains": {"run": "exit 3"}}},
+    ]
+    outputs = {
+        "python3 check.py expected": (0, "C2-7818\n"),
+        "echo 1907": (0, "1907\n"),
+        "exit 3": (3, ""),
+    }
+    r = play_with(tmp_path, [{"tool": "answer", "text": "c2-7818 (1907)"}], checks, outputs)
+    code, year, broken = r["checks"]["code"], r["checks"]["year"], r["checks"]["broken"]
+    assert not code["passed"] and code["expected"] == {"equals": "C2-7818"}
+    assert not year["passed"] and year["expected"] == {"number": 1907.0}  # 2 is the first number
+    assert not broken["passed"] and "could not work out the expected value" in broken["output"]
+    r = play_with(tmp_path, [{"tool": "answer", "text": "C2-7818"}], checks[:1], outputs)
+    assert r["checks"]["code"]["passed"]
+    # the commands run in the site's container, after the network is cut
+    problems = config_problems(
+        {"task": "t", "checks": [{"name": "x", "answer": {"equals": {"run": ""}}}]}
+    )
+    assert any("{run: COMMAND}" in p[1] for p in problems)
+
+
+def test_BRW_017_absent_problems_and_findings_from_a_command(tmp_path: Path) -> None:
+    listed = [
+        {"name": "search ignores case", "match": "search"},
+        {"name": "wrong total", "match": "total"},
+        {"name": "broken contact", "match": "contact", "absent": True},
+    ]
+    assert findings_list(listed) is not None
+    assert findings_list([{"name": "x"}]) is None and findings_list("x") is None
+    assert findings_list([{"name": "x", "match": "(", "absent": False}]) is None
+    reports = [
+        {"tool": "report", "title": "Search is case-sensitive"},
+        {"tool": "report", "title": "The contact page is gone"},
+        {"tool": "report", "title": "Logo is blurry"},
+    ]
+    checks = [{"name": "bugs", "findings": {"run": "python3 check.py findings"}}]
+    r = play_with(tmp_path, reports, checks, {"python3 check.py findings": (0, json.dumps(listed))})
+    bugs = r["checks"]["bugs"]
+    # one of two found, one reported that is not there: (1 - 1) / 2
+    assert bugs["score"] == 0.0 and bugs["found"] == ["search ignores case"]
+    assert bugs["not_there"] == ["broken contact"] and not bugs["passed"]
+    assert "1 reported that are not there" in bugs["output"]
+    r = play_with(
+        tmp_path, reports[:1], checks, {"python3 check.py findings": (0, json.dumps(listed))}
+    )
+    assert r["checks"]["bugs"]["score"] == 0.5 and "not_there" not in r["checks"]["bugs"]
+    r = play_with(tmp_path, reports[:1], checks, {"python3 check.py findings": (0, "not json")})
+    assert (
+        r["checks"]["bugs"]["score"] == 0.0
+        and "did not print a list" in r["checks"]["bugs"]["output"]
+    )
+    problems = config_problems(
+        {
+            "task": "t",
+            "checks": [{"name": "x", "findings": [{"name": "a", "match": "a", "absent": 1}]}],
+        }
+    )
+    assert any("true or false" in p[1] for p in problems)
+
+
+def test_BRW_025_the_site_hash(tmp_path: Path) -> None:
+    def digest(folder: Path) -> str:
+        r = subprocess.run(
+            [sys.executable, "-c", SITE_HASH, str(folder)], capture_output=True, text=True
+        )
+        assert r.returncode == 0, r.stderr
+        return r.stdout.strip()
+
+    a, b = tmp_path / "a", tmp_path / "b"
+    for folder in (a, b):
+        (folder / "sub").mkdir(parents=True)
+        (folder / "index.html").write_text("<p>hi</p>", encoding="utf-8")
+        (folder / "sub" / "site.json").write_text('{"seed": 1}', encoding="utf-8")
+    assert digest(a) == digest(b) and re.fullmatch(r"[0-9a-f]{64}", digest(a))
+    (b / "__pycache__").mkdir()
+    (b / "__pycache__" / "x.cpython-38.pyc").write_bytes(b"cache")
+    (b / "sub" / "y.pyc").write_bytes(b"cache")
+    assert digest(a) == digest(b)  # caches depend on the machine, so they do not count
+    (b / "sub" / "site.json").write_text('{"seed": 2}', encoding="utf-8")
+    assert digest(a) != digest(b)
+    (b / "sub" / "site.json").write_text('{"seed": 1}', encoding="utf-8")
+    (b / "sub" / "site.json").rename(b / "sub" / "other.json")
+    assert digest(a) != digest(b)  # paths count too
+    # the world runs it after site.setup, before the site's programs, and reports it
+    r = play_with(tmp_path, [{"tool": "done"}], [{"name": "x", "run": "true"}], {})
+    assert r["end"]["outcome"]["browser"]["sites"] == {"agent": "ab" * 32}
 
 
 def test_BRW_018_outcomes_together_and_apart(tmp_path: Path) -> None:
