@@ -191,7 +191,8 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
 - **BRW-025** `run_end.outcome.browser.sites` MUST give, for each container (each member's in
   `apart` mode, else `shared`), the SHA-256 of the site's files after `site.setup` and before
   the site's programs start: every file under the served folder, by path and content, in path
-  order. The same files and setup MUST give the same hash on every machine (SPEC-032 WEB-011).
+  order, except Python's caches (`__pycache__` folders and `.pyc` files), which depend on the
+  machine. The same files and setup MUST give the same hash on every machine (SPEC-032 WEB-011).
 
 ### Starting one
 - **BRW-023** `agentplaykit new browser NAME` MUST write a commented scenario with a task, a
@@ -305,6 +306,8 @@ b            50     14        0       7                 2 (1)  no
 - 2026-12-04: Implemented in v0.20.0; every requirement has a test.
 - 2026-12-08: Added BRW-025 (the site's hash), and to BRW-017 expected values from a command and
   `absent` problems, for SPEC-032.
+- 2026-12-08: BRW-025 leaves Python's caches out of the site's hash, found while building
+  SPEC-032.
 
 ## Changes to other specs on acceptance
 - **SPEC-001, ENV-018:** the `browser` world joins `sandbox` and `workspace` as an exception (it
