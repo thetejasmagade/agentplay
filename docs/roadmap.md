@@ -174,6 +174,13 @@ feedback.
 - Every action with its screenshot and the element it touched, every finding with steps to
   reproduce, and a person can take a seat.
 
+**v0.21: Claude by default** (connect agents), **released** · decision:
+[ADR-0014](adr/0014-anthropic-by-default.md)
+
+- The Anthropic SDK is installed with AgentPlay, so `use: anthropic` needs no extra.
+- A `claude` preset over Anthropic's OpenAI-compatible endpoint, to compare Claude with other
+  models over one chat API.
+
 **Later**
 
 - Benchmark suites of browser tasks.

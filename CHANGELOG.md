@@ -6,6 +6,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-08
+
+"Claude by default": `pip install agentplaykit` is enough to run Claude, through the official
+SDK or as one more provider preset.
+
 ### Changed
 - **The Anthropic SDK is installed by default** (ADR-0014, SPEC-009 ADP-005): a plain
   `pip install agentplaykit` runs `use: anthropic`. `pip install "agentplaykit[anthropic]"`
