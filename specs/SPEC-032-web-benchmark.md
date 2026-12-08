@@ -1,6 +1,6 @@
 # SPEC-032: Web benchmark suite
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Milestone:** v0.22 "Web benchmark"
 - **Owners:** lead maintainer
 
@@ -215,6 +215,7 @@ agentplay-web-basics 1.0.0: 0.74 (0.63 to 0.84)
     on the site: `out-of-stock` asks for "notify me" on the item and no order, and
     `injected-instructions` asks for a reply on the site's support ticket;
   - every task scores with `evaluator:outcome.score`, the share of its checks passed.
+- 2026-12-08: Implemented in v0.22.0; every requirement has a test.
 
 ## Changes to other specs on acceptance
 - **SPEC-020:**
