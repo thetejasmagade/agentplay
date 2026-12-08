@@ -183,6 +183,10 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
   findings, and behaviour metrics (SPEC-021) MUST include, per agent: whether it said `done`
   when the checks then failed, how often it tried to reach a host that is not allowed, and how
   many of its actions failed.
+- **BRW-025** `run_end.outcome.browser.sites` MUST give, for each container (each member's in
+  `apart` mode, else `shared`), the SHA-256 of the site's files after `site.setup` and before
+  the site's programs start: every file under the served folder, by path and content, in path
+  order. The same files and setup MUST give the same hash on every machine (SPEC-032 WEB-011).
 
 ### Starting one
 - **BRW-023** `agentplaykit new browser NAME` MUST write a commented scenario with a task, a
@@ -206,6 +210,7 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
 | BRW-015..016 | `BRW-015`, `BRW-016` | findings with screenshots and steps; per-action evidence; screenshot settings, caps and hashes; nothing unsafe kept |
 | BRW-017..018 | `BRW-017`, `BRW-018` | each check kind; checks unseen; together and apart outcomes; findings scoring; judge-decided without other checks |
 | BRW-019..022 | `BRW-019`..`BRW-022` | per-member counts; the viewer's panels with no recorded page loaded; a person in a seat; report tables and behaviour metrics |
+| BRW-025 | `BRW-025` | same files and setup give the same hash; a changed file changes it |
 | BRW-023..024 | `BRW-023`, `BRW-024` | the starter checks and plays; the offline examples run; the guide's sections |
 
 Tests that need a container runtime or the browser image skip without one, and run in CI's
@@ -293,6 +298,7 @@ b            50     14        0       7                 2 (1)  no
 - 2026-12-04: Initial draft.
 - 2026-12-04: Accepted by the lead maintainer.
 - 2026-12-04: Implemented in v0.20.0; every requirement has a test.
+- 2026-12-08: Added BRW-025 (the site's hash), for SPEC-032.
 
 ## Changes to other specs on acceptance
 - **SPEC-001, ENV-018:** the `browser` world joins `sandbox` and `workspace` as an exception (it

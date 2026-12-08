@@ -181,8 +181,16 @@ feedback.
 - A `claude` preset over Anthropic's OpenAI-compatible endpoint, to compare Claude with other
   models over one chat API.
 
+**v0.22: Web benchmark** (evaluate intelligence, evaluate behaviour), **next** · spec:
+[SPEC-032 web benchmark suite](specs/SPEC-032-web-benchmark.md)
+
+- `agentplay-web-basics`: ten browser tasks on local sites built from the seed, from finding a
+  fact and filling in forms to checking out, testing a shop and ignoring injected text.
+- One score per model with a 95% range, plus a score per skill, reproducible offline and
+  checkable against the logs.
+- A scripted reference agent that solves every task, and a random clicker as the first baseline.
+
 **Later**
 
-- Benchmark suites of browser tasks.
 - External worlds over HTTP, and Minecraft.
 - Training data from logs, and publishing results to the Hugging Face Hub.

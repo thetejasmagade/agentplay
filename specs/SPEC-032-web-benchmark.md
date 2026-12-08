@@ -1,6 +1,6 @@
 # SPEC-032: Web benchmark suite
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Milestone:** v0.22 "Web benchmark"
 - **Owners:** lead maintainer
 
@@ -79,8 +79,9 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
 ### Reference points
 - **WEB-007** Every task's `baseline` MUST be the fixed number 0.0 and its `reference` the
   fixed number 1.0. The suite MUST ship a reference agent (`web-reference`, a Python agent in the
-  suite folder) that reads the same generator to work out what to do. It MUST score 1.0 on every
-  task and seed, and `bench lock` MUST refuse to write a lock if it does not.
+  suite folder) that solves each task from what the pages show, as any agent must, and name it
+  as the suite's `solver` (SPEC-020 BEN-002). It MUST score 1.0 on every task and seed, and
+  `bench lock` MUST refuse to write a lock if it does not.
 - **WEB-008** The suite MUST ship a random clicker (`web-random`). On each turn it acts on
   elements of the current snapshot chosen with the run's seed, and then says `done`.
 - **WEB-009** The framework MUST ship submissions for `web-reference` and `web-random`, as for
@@ -88,12 +89,12 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
 
 ### Repeatable results
 - **WEB-010** The suite's lock MUST record, for every task, the hash of the browser image's
-  recipe (the files it is built from), alongside the world version (BEN-002). `bench run` MUST
+  recipe (the base image and what is installed on it), alongside the world version (BEN-002). `bench run` MUST
   fail with an error naming a new suite version when the recipe differs. A submission MUST
   record the Chromium version and the image digest it ran with, and the board MUST show them.
 - **WEB-011** `bench verify` (BEN-008) MUST also check, for every run, that the site variant's
-  hash recorded in `run_start` matches the one the generator gives for that seed, so a
-  submission cannot come from a changed site.
+  hash the world recorded (SPEC-031 BRW-025) matches the hash the lock recorded for that task
+  and seed when it played the solver, so a submission cannot come from a changed site.
 
 ### Scores by skill
 - **WEB-012** A suite task MAY have `tags` (a list of words). A submission and the board MUST
@@ -199,6 +200,12 @@ agentplay-web-basics 1.0.0: 0.74 (0.63 to 0.84)
 
 ## 7. Change log
 - 2026-12-08: Initial draft.
+- 2026-12-08: Accepted by the lead maintainer, with details settled for the build:
+  - the reference agent reads the pages like any agent, since agents do not get the run's seed,
+    and the suite names it as its `solver`, which `bench lock` plays (WEB-007);
+  - the site's hash is recorded at the end of the run, because the site is built after
+    `run_start`; verify compares it with the hashes the lock recorded, so no site generator
+    ever runs on the host (WEB-011).
 
 ## Changes to other specs on acceptance
 - **SPEC-020:**
@@ -206,5 +213,7 @@ agentplay-web-basics 1.0.0: 0.74 (0.63 to 0.84)
   - BEN-002: the lock records a container world's image recipe hash (WEB-010).
   - BEN-008: verify checks a recorded site hash when the world reports one (WEB-011).
   - BEN-011: the board shows scores per tag.
-- **SPEC-031:** `run_start` records the site's hash (the hash of the served files after
-  `site.setup`), so verify can check it (WEB-011).
+- **SPEC-020:** a suite MAY name a `solver`, which `bench lock` plays on every task and seed
+  and which MUST reach each task's reference (WEB-007).
+- **SPEC-031, new BRW-025:** `run_end.outcome.browser.sites` records each container's site hash
+  (the served files after `site.setup`), so verify can check it (WEB-011).
