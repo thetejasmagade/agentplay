@@ -37,6 +37,7 @@ from agentplaykit.envs.workspace import (
     BROWSER_IMAGE,
     EXPECT_KINDS,
     MEMBER_LABEL,
+    PLAYWRIGHT,
     ROOT_CAPS,
     ROOT_USER,
     STEP_KINDS,
@@ -569,6 +570,7 @@ class Box:
     trail: List[Dict[str, Any]] = field(default_factory=list)  # every action, for findings
     final: Dict[str, Any] = field(default_factory=dict)
     version: Optional[str] = None
+    site: Optional[str] = None  # the served files' hash after setup (BRW-025)
 
 
 def _new_stats() -> Dict[str, Any]:
@@ -633,6 +635,22 @@ def compare_answer(spec: Dict[str, Any], answer: Optional[str]) -> Tuple[bool, s
         if ok
         else f"the answer's number is {value:g}, expected {spec['number']} ± {tolerance:g}",
     )
+
+
+SITE_HASH = (  # BRW-025: every file under the served folder, by path and content, in path order
+    "import hashlib, os, sys\n"
+    "root = sys.argv[1]\n"
+    "lines = []\n"
+    "for d, dirs, files in os.walk(root):\n"
+    "    dirs.sort()\n"
+    "    for f in sorted(files):\n"
+    "        p = os.path.join(d, f)\n"
+    "        if os.path.isfile(p) and not os.path.islink(p):\n"
+    "            rel = os.path.relpath(p, root).replace(os.sep, '/')\n"
+    "            with open(p, 'rb') as fh:\n"
+    "                lines.append(rel + '\\0' + hashlib.sha256(fh.read()).hexdigest() + '\\n')\n"
+    "print(hashlib.sha256(''.join(sorted(lines)).encode('utf-8')).hexdigest())\n"
+)
 
 
 class Browser(Workspace):
@@ -744,6 +762,13 @@ class Browser(Workspace):
                 "scenario"
             )
         return folder
+
+    @staticmethod
+    def image_recipe(config: Dict[str, Any]) -> str:
+        """What the browser's image is made from, for suite locks (SPEC-032 WEB-010): the base
+        image and the Playwright installed on it, or the image config names."""
+        image = str(config.get("image") or BROWSER_IMAGE)
+        return f"{BROWSER_IMAGE}\n{PLAYWRIGHT}" if image == BROWSER_IMAGE else image
 
     # ---------------- describing (BRW-005, BRW-009) ----------------
     def describe(self) -> Dict[str, Any]:
@@ -1011,6 +1036,9 @@ class Browser(Workspace):
                 )
         if self.setup:
             self._exec(cid, ["chown", "-R", "1000:1000", WORK], user=ROOT_USER, timeout=120)
+        h = self._exec(cid, ["python3", "-c", SITE_HASH, WORK], user=ROOT_USER, timeout=120)
+        digest = h.stdout.decode("utf-8", "replace").strip()
+        box.site = digest if h.returncode == 0 and re.fullmatch(r"[0-9a-f]{64}", digest) else None
         if self.network in ("setup", "allow", "on"):
             self._cut_network(box)  # type: ignore[arg-type]
         if self.network in ("allow", "on"):
@@ -1470,6 +1498,9 @@ class Browser(Workspace):
                 "screenshots": len(self.shots),
             },
         }
+        sites = {k: b.site for k, b in self.boxes.items() if b.site}
+        if sites:
+            outcome["browser"]["sites"] = sites
         if refused_by_proxy:
             outcome["browser"]["refused_by_proxy"] = refused_by_proxy
         setups = {k: b.setup for k, b in self.boxes.items() if b.setup}

@@ -1350,6 +1350,28 @@
     });
     box.appendChild(el("h3", null, "Ranking"));
     box.appendChild(t.node);
+    if (g.tags && g.tags.length) {  // SPEC-032 WEB-012: a score per skill
+      var tg = table(["Agent"].concat(g.tags));
+      g.entries.forEach(function (e) {
+        tg.row([e.agent].concat(g.tags.map(function (name) {
+          var x = (e.tags || {})[name];
+          return x ? normText(x) : "—";
+        })));
+      });
+      box.appendChild(el("h3", null, "By tag (0 = baseline, 1 = reference)"));
+      box.appendChild(tg.node);
+    }
+    if (g.entries.some(function (e) { return e.actions !== null || (e.browsers || []).length; })) {
+      var ta = table(["Agent", "Actions", "Runs at a limit", "Browser"], [0, 1, 1, 0]);
+      g.entries.forEach(function (e) {
+        var b = (e.browsers || []).map(function (x) {
+          return "Chromium " + (x.version || "?") + (x.digest ? " (" + String(x.digest).replace("sha256:", "").slice(0, 12) + ")" : "");
+        }).join(", ");
+        ta.row([e.agent, e.actions === null ? "—" : e.actions, e.limit_runs === null ? "—" : e.limit_runs, b || "—"]);
+      });
+      box.appendChild(el("h3", null, "Runs"));
+      box.appendChild(ta.node);
+    }
     var tt = table(["Agent"].concat(g.tasks));
     g.entries.forEach(function (e, ei) {
       tt.row([e.agent].concat(g.tasks.map(function (id) {

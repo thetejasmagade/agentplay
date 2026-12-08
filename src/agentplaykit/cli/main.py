@@ -554,7 +554,7 @@ def cmd_bench(args: argparse.Namespace) -> int:
             print(bench.format_submission(sub, path))
             return EXIT_OK
         if args.bench_command == "verify":
-            differences = bench.verify(args.submission)
+            differences = bench.verify(args.submission, args.suite)
             for difference in differences:
                 _err(f"error: {difference}")
             if differences:
@@ -1006,6 +1006,11 @@ def build_parser() -> argparse.ArgumentParser:
     b_run.add_argument("--budget", type=float, help="stop starting runs after this many USD")
     b_verify = bench_sub.add_parser("verify", help="recompute a submission's scores from its logs")
     b_verify.add_argument("submission", help="submission.json or its folder")
+    b_verify.add_argument(
+        "--suite",
+        default=None,
+        help="the suite's folder, to check site hashes when it is not built in (WEB-011)",
+    )
     b_board = bench_sub.add_parser("board", help="build a leaderboard page from submissions")
     b_board.add_argument("submissions", nargs="+", help="submission.json files or their folders")
     b_board.add_argument("--out", default="board", help="folder to write (default board)")

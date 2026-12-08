@@ -33,6 +33,10 @@
       "items": {
         "$ref": "#/$defs/task"
       }
+    },
+    "solver": {
+      "$ref": "#/$defs/agent",
+      "description": "An agent that bench lock plays on every task and seed; it must reach each task's reference (BEN-002)."
     }
   },
   "$defs": {
@@ -136,6 +140,15 @@
               "docker",
               "gpu"
             ]
+          }
+        },
+        "tags": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "maxLength": 32
           }
         }
       }

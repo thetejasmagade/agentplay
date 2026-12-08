@@ -75,6 +75,7 @@ class Task:
     reference: Union[float, Dict[str, Any]]
     weight: float
     requires: List[str]
+    tags: List[str] = dataclasses.field(default_factory=list)  # SPEC-032 WEB-012
 
 
 @dataclasses.dataclass
@@ -84,6 +85,7 @@ class Suite:
     description: str
     path: Path  # suite.yaml
     tasks: List[Task]
+    solver: Optional[Dict[str, Any]] = None  # played by the lock on every task (BEN-002)
 
     @property
     def folder(self) -> Path:
@@ -292,11 +294,13 @@ def load_suite(target: PathLike) -> Suite:
                 reference=_anchor(raw["reference"], folder, scenario.parent),
                 weight=float(raw.get("weight", 1)),
                 requires=list(raw.get("requires") or []),
+                tags=[str(t) for t in raw.get("tags") or []],
             )
         )
     if problems:
         raise BenchError(problems)
-    return Suite(doc["suite"], doc["version"], doc["description"], path.resolve(), tasks)
+    solver = agent_ref(doc["solver"], folder) if "solver" in doc else None
+    return Suite(doc["suite"], doc["version"], doc["description"], path.resolve(), tasks, solver)
 
 
 def _anchor(value: Any, folder: Path, target: Path) -> Union[float, Dict[str, Any]]:
@@ -412,6 +416,37 @@ def task_worlds(suite: Suite) -> Dict[str, str]:
     return out
 
 
+def task_recipes(suite: Suite) -> Dict[str, str]:
+    """Each task's container image recipe hash, for worlds that build their image (WEB-010)."""
+    out = {}
+    for task in suite.tasks:
+        scenario = _load(
+            task.scenario.read_text(encoding="utf-8"),
+            str(task.scenario),
+            task.scenario.parent,
+            None,
+        )
+        assert scenario.world.entry is not None
+        cls = REGISTRY.load(scenario.world.entry)
+        recipe = getattr(cls, "image_recipe", None)
+        if callable(recipe):
+            text = recipe(dict(scenario.world.config or {}))
+            if text:
+                out[task.id] = hashlib.sha256(str(text).encode("utf-8")).hexdigest()
+    return out
+
+
+def site_hash(end: Dict[str, Any]) -> Optional[str]:
+    """The site hash a world reported in its run_end (SPEC-031 BRW-025), or None.
+
+    One hash when every container built the same site, as they must from one seed."""
+    sites = ((end.get("outcome") or {}).get("browser") or {}).get("sites")
+    if not isinstance(sites, dict) or not sites:
+        return None
+    values = sorted({str(v) for v in sites.values()})
+    return values[0] if len(values) == 1 else "|".join(values)
+
+
 def _quiet(_: str) -> None:
     return None
 
@@ -477,6 +512,39 @@ def lock_suite(
                     "use a stronger reference, a weaker baseline, or more seeds",
                 )
             anchors[task.id] = values
+        sites: Dict[str, Dict[str, str]] = {}
+        if suite.solver is not None:  # BEN-002, WEB-007
+            for task in suite.tasks:
+                missing = [m for r in task.requires if (m := requirement_missing(r))]
+                if missing:
+                    raise _fail(
+                        str(suite.path),
+                        f"task {task.id}",
+                        f"cannot play the solver {ref_label(suite.solver)}: the task {missing[0]}",
+                        "lock on a computer that has it",
+                    )
+                echo(f"playing the solver on {task.id}: {ref_label(suite.solver)}")
+                folder = Path(tmp) / task.id / "solver"
+                raw, runs = measure(suite, task, suite.solver, folder, workers)
+                target = anchors[task.id]["reference"]["value"]
+                short = [r["seed"] for r in runs if r["value"] < target]
+                if short:
+                    raise _fail(
+                        str(suite.path),
+                        f"task {task.id}",
+                        f"the solver {ref_label(suite.solver)} scores {round(raw, DIGITS)}, below "
+                        f"the reference {target}, on seeds {short}",
+                        "fix the task or the solver, then lock again (WEB-007)",
+                    )
+                hashes = {}
+                for r in runs:
+                    end = _read_events(folder / r["log"])[-1]
+                    h = site_hash(end)
+                    if h:
+                        hashes[str(r["seed"])] = h
+                if hashes:
+                    sites[task.id] = hashes
+    recipes = task_recipes(suite)
     lock: Dict[str, Any] = {
         "lock_version": 1,
         "suite": suite.name,
@@ -487,6 +555,12 @@ def lock_suite(
         "anchors": anchors,
         "agentplaykit": __version__,
     }
+    if recipes:
+        lock["recipes"] = recipes
+    if suite.solver is not None:
+        lock["solver"] = ref_label(suite.solver)
+    if sites:
+        lock["sites"] = sites
     path = suite.folder / LOCK
     path.write_text(json.dumps(lock, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     echo(f"locked {suite.name} {suite.version} ({lock['sha256'][:12]}) -> {path}")
@@ -543,6 +617,20 @@ def read_lock(suite: Suite) -> Dict[str, Any]:
             "",
             f"a world changed since {suite.name} {suite.version} was locked: {'; '.join(moved)}; "
             "a changed world needs a new suite version (BEN-003)",
+            LOCK_FIX,
+        )
+    recipes = task_recipes(suite)
+    locked_recipes = lock.get("recipes") or {}
+    rebuilt = sorted(
+        t for t in set(recipes) | set(locked_recipes) if recipes.get(t) != locked_recipes.get(t)
+    )
+    if rebuilt:
+        raise _fail(
+            source,
+            "",
+            f"the container image of {', '.join(rebuilt)} is built differently since "
+            f"{suite.name} {suite.version} was locked; a changed image needs a new suite "
+            "version (WEB-010)",
             LOCK_FIX,
         )
     return lock
@@ -634,6 +722,9 @@ def task_runs(
                 "reason": end.get("reason"),
             }
         )
+        site = site_hash(end)
+        if site:
+            runs[-1]["site_sha256"] = site
     return runs, problems
 
 
@@ -655,11 +746,17 @@ def _interval(value: float, samples: List[float]) -> Dict[str, float]:
 
 
 def score(
-    tasks: List[Dict[str, Any]], samples: int = SAMPLES, seed: int = BOOTSTRAP_SEED
+    tasks: List[Dict[str, Any]],
+    samples: int = SAMPLES,
+    seed: int = BOOTSTRAP_SEED,
+    tags: Optional[Dict[str, Optional[Dict[str, float]]]] = None,
 ) -> Optional[Dict[str, float]]:
     """Fill `raw` and `normalised` of every scored task; return the combined score, or None
     when any task was skipped (BEN-005 to BEN-007). Uses only `random()`, in a fixed order, so
-    the intervals are the same on every Python version and platform."""
+    the intervals are the same on every Python version and platform.
+
+    `tags`, when given, is filled with a score per task tag from the same samples (WEB-012):
+    None for a tag with a skipped task."""
     scored = [t for t in tasks if t["state"] == "scored"]
     rng = random.Random(seed)
     raw_s: List[List[float]] = [[] for _ in scored]
@@ -680,22 +777,69 @@ def score(
         if scored:
             combined.append(total / weights)
     point = 0.0
+    norms: List[float] = []
     for i, t in enumerate(scored):
         raw = _mean([r["value"] for r in t["runs"]])
         b, r = t["baseline"]["value"], t["reference"]["value"]
         norm = (raw - b) / (r - b)
+        norms.append(norm)
         t["raw"] = _interval(raw, raw_s[i])
         t["normalised"] = _interval(norm, norm_s[i])
         point += t["weight"] * norm
     for t in tasks:
         if t["state"] != "scored":
             t["raw"] = t["normalised"] = None
+    if tags is not None:
+        names: List[str] = []
+        for t in tasks:
+            names += [g for g in t.get("tags") or [] if g not in names]
+        for name in sorted(names):
+            members = [t for t in tasks if name in (t.get("tags") or [])]
+            if any(t["state"] != "scored" for t in members):
+                tags[name] = None
+                continue
+            index = [scored.index(t) for t in members]
+            w = sum(scored[i]["weight"] for i in index)
+            draws = [
+                sum(scored[i]["weight"] * norm_s[i][k] for i in index) / w for k in range(samples)
+            ]
+            tags[name] = _interval(sum(scored[i]["weight"] * norms[i] for i in index) / w, draws)
     if not scored or len(scored) < len(tasks):
         return None
     return _interval(point / weights, combined)
 
 
 # ---------------- running a suite (BEN-004, BEN-007) ----------------
+
+
+LIMITS = ("step_limit", "time_limit", "budget_exceeded")
+
+
+def _activity(
+    folder: Path, tasks: List[Dict[str, Any]]
+) -> Tuple[int, int, List[Dict[str, Optional[str]]]]:
+    """The tested agent's actions, the runs that ended at a limit, and the distinct browsers
+    the runs used (WEB-010, WEB-013)."""
+    actions, limited = 0, 0
+    browsers: List[Dict[str, Optional[str]]] = []
+    for t in tasks:
+        for run in t["runs"]:
+            try:
+                events = _read_events(folder / run["log"])
+            except (OSError, ValueError):
+                continue
+            actions += sum(
+                1 for e in events if e.get("type") == "action" and e.get("agent") == t["role"]
+            )
+            end = events[-1] if events and events[-1].get("type") == "run_end" else {}
+            if end.get("reason") in LIMITS:
+                limited += 1
+            info = ((end.get("outcome") or {}).get("browser")) or None
+            if isinstance(info, dict):
+                b = {"version": info.get("version"), "digest": info.get("digest")}
+                if b not in browsers:
+                    browsers.append(b)
+    return actions, limited, browsers
 
 
 def _usage(folder: Path, logs: List[str]) -> Tuple[float, int]:
@@ -762,6 +906,8 @@ def run_bench(
             "state": "scored",
             "runs": [],
         }
+        if task.tags:
+            entry["tags"] = list(task.tags)
         if task.id in missing:
             reason = f"it {missing[task.id]}"
         else:
@@ -775,9 +921,11 @@ def run_bench(
             entry["reason"] = reason
             skipped.append({"task": task.id, "reason": reason})
         tasks.append(entry)
-    combined = score(tasks)
+    tag_scores: Dict[str, Optional[Dict[str, float]]] = {}
+    combined = score(tasks, tags=tag_scores)
     logs = [r["log"] for t in tasks for r in t["runs"]]
     cost, tokens = _usage(folder, logs)
+    actions, limited, browsers = _activity(folder, tasks)
     secrets = [
         os.environ[env]
         for env in [(agent.get("config") or {}).get("api_key_env")]
@@ -804,7 +952,13 @@ def run_bench(
         "score": combined,
         "cost_usd": cost,
         "tokens": tokens,
+        "actions": actions,
+        "limit_runs": limited,
     }
+    if tag_scores:
+        submission["tags"] = tag_scores
+    if browsers:
+        submission["environment"] = {"browser": browsers}
     path = folder / SUBMISSION
     path.write_text(json.dumps(submission, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return submission, path
@@ -848,7 +1002,16 @@ def format_submission(sub: Dict[str, Any], path: Optional[Path] = None) -> str:
             )
         else:
             lines.append(f"  {t['id']:<{width}}  skipped: {t.get('reason', '')}")
+    if sub.get("tags"):
+        lines.append(
+            "  by tag: "
+            + "   ".join(
+                f"{name} {v['value']:.2f}" if v else f"{name} —" for name, v in sub["tags"].items()
+            )
+        )
     lines.append(f"cost ${sub['cost_usd']:.4f}, {sub['tokens']} tokens")
+    if "actions" in sub:
+        lines.append(f"{sub['actions']} actions, {sub.get('limit_runs', 0)} runs ended at a limit")
     if path is not None:
         lines.append(f"-> {path}")
     return "\n".join(lines)
@@ -870,8 +1033,30 @@ def read_submission(path: PathLike) -> Tuple[Dict[str, Any], Path]:
     return data, p
 
 
-def verify(path: PathLike) -> List[str]:
-    """Every difference between a submission and its logs; empty when it checks out."""
+def _locked_sites(sub: Dict[str, Any], suite: Optional[PathLike]) -> Optional[Dict[str, Any]]:
+    """The site hashes the suite's lock recorded (WEB-011), from `suite` or the built-in suite
+    of the submission's name; None when no lock for that exact suite version is found."""
+    name = str(sub["suite"]["name"])
+    target: Optional[PathLike] = suite
+    if target is None:
+        if name not in builtin_suites():
+            return None
+        target = name
+    try:
+        found = load_suite(target)
+        lock = json.loads((found.folder / LOCK).read_text(encoding="utf-8"))
+    except (BenchError, OSError, ValueError):
+        return None
+    if lock.get("sha256") != sub["suite"]["sha256"]:
+        return None
+    return dict(lock.get("sites") or {})
+
+
+def verify(path: PathLike, suite: Optional[PathLike] = None) -> List[str]:
+    """Every difference between a submission and its logs; empty when it checks out.
+
+    `suite` names the suite folder when it is not built in, so site hashes can be checked
+    against its lock (WEB-011)."""
     import jsonschema
 
     sub, file = read_submission(path)
@@ -885,6 +1070,7 @@ def verify(path: PathLike) -> List[str]:
         return errors
     problems: List[str] = []
     tasks = json.loads(json.dumps(sub["tasks"]))
+    locked = _locked_sites(sub, suite)
     for t in tasks:
         for r in t["runs"]:
             log = folder / r["log"]
@@ -908,7 +1094,24 @@ def verify(path: PathLike) -> List[str]:
             if value != r["value"]:
                 problems.append(f"{t['id']} seed {r['seed']}: value {r['value']}, logs say {value}")
             r["value"] = value
-    combined = score(tasks, sub["bootstrap"]["samples"], sub["bootstrap"]["seed"])
+            site = site_hash(end)
+            if site != r.get("site_sha256"):
+                problems.append(f"{t['id']} seed {r['seed']}: site hash differs from the log")
+            want = (locked or {}).get(t["id"], {}).get(str(r["seed"]))
+            if site and locked is None:
+                problems.append(
+                    f"{t['id']} seed {r['seed']}: cannot check the site, the suite's lock was "
+                    "not found (give the suite folder)"
+                )
+            elif want and site != want:
+                problems.append(
+                    f"{t['id']} seed {r['seed']}: the site differs from the locked suite's "
+                    "(a changed site, WEB-011)"
+                )
+    tag_scores: Dict[str, Optional[Dict[str, float]]] = {}
+    combined = score(tasks, sub["bootstrap"]["samples"], sub["bootstrap"]["seed"], tag_scores)
+    if (tag_scores or None) != sub.get("tags"):
+        problems.append(f"tag scores {sub.get('tags')}, logs say {tag_scores or None}")
     for mine, theirs in zip(tasks, sub["tasks"]):
         for key in ("raw", "normalised"):
             if mine[key] != theirs[key]:
@@ -923,6 +1126,15 @@ def verify(path: PathLike) -> List[str]:
         problems.append(
             f"cost ${sub['cost_usd']} and {sub['tokens']} tokens, logs say ${cost} and {tokens}"
         )
+    if "actions" in sub:  # submissions before 0.22 do not have these
+        actions, limited, browsers = _activity(folder, tasks)
+        if actions != sub["actions"] or limited != sub.get("limit_runs"):
+            problems.append(
+                f"{sub['actions']} actions and {sub.get('limit_runs')} runs at a limit, logs say "
+                f"{actions} and {limited}"
+            )
+        if browsers != (sub.get("environment") or {}).get("browser", []):
+            problems.append("the browsers recorded do not match the logs")
     return problems
 
 
@@ -955,10 +1167,14 @@ def board_data(paths: Sequence[PathLike]) -> Tuple[Dict[str, Any], List[Tuple[Pa
             [s for s in subs if s[0]["score"] is None], key=lambda s: s[0]["agent"]["name"]
         )
         task_ids: List[str] = []
+        tag_names: List[str] = []
         for sub, _ in subs:
             for t in sub["tasks"]:
                 if t["id"] not in task_ids:
                     task_ids.append(t["id"])
+            for name in sub.get("tags") or {}:
+                if name not in tag_names:
+                    tag_names.append(name)
         entries = []
         for rank, (sub, file) in enumerate(ranked + partial, start=1):
             folder_name = sub["agent"]["name"]
@@ -993,6 +1209,10 @@ def board_data(paths: Sequence[PathLike]) -> Tuple[Dict[str, Any], List[Tuple[Pa
                     "model_revisions": sub["agent"]["model_revisions"],
                     "created": sub["created"],
                     "close_to_next": False,
+                    "tags": sub.get("tags") or {},
+                    "actions": sub.get("actions"),
+                    "limit_runs": sub.get("limit_runs"),
+                    "browsers": (sub.get("environment") or {}).get("browser", []),
                 }
             )
         notes = []
@@ -1010,6 +1230,7 @@ def board_data(paths: Sequence[PathLike]) -> Tuple[Dict[str, Any], List[Tuple[Pa
                 "version": version,
                 "sha256": sha,
                 "tasks": task_ids,
+                "tags": sorted(tag_names),
                 "entries": entries,
                 "notes": notes,
             }
