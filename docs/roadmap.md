@@ -181,7 +181,7 @@ feedback.
 - A `claude` preset over Anthropic's OpenAI-compatible endpoint, to compare Claude with other
   models over one chat API.
 
-**v0.22: Web benchmark** (evaluate intelligence, evaluate behaviour), **next** · spec:
+**v0.22: Web benchmark** (evaluate intelligence, evaluate behaviour), **released** · spec:
 [SPEC-032 web benchmark suite](specs/SPEC-032-web-benchmark.md)
 
 - `agentplay-web-basics`: ten browser tasks on local sites built from the seed, from finding a
