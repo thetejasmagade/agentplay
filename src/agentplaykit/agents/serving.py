@@ -763,6 +763,7 @@ def _wait_ready(server: Server, who: str, say: Callable[[str], None]) -> None:
             )
     else:
         say(f"{who}: downloading {spec.model} (once; it is cached for next time)")
+        shown = False  # the first progress line is printed at once
         for item in HTTP.post_lines(
             server.root + "/api/pull", {"model": spec.model, "stream": True}, timeout=spec.ready_s
         ):
@@ -774,7 +775,8 @@ def _wait_ready(server: Server, who: str, say: Callable[[str], None]) -> None:
                 )
             if "total" in item and "completed" in item:
                 done, total = _size(item["completed"]), _size(item["total"])
-                tick(f"downloading {spec.model}  {done} of {total}")
+                tick(f"downloading {spec.model}  {done} of {total}", force=not shown)
+                shown = True
             elif item.get("status"):
                 tick(str(item["status"]))
             if CLOCK() > deadline:
