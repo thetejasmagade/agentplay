@@ -1,0 +1,20 @@
+{
+  "log": "benchmarks/agentplay-web-basics-1.0.0/web-random/search-follow-f6e9f0fd/web-search-follow-4.jsonl",
+  "results": [
+    {
+      "name": "outcome",
+      "passed": false,
+      "score": 0.0,
+      "details": {
+        "reason": "finished",
+        "winners": [],
+        "scores": {
+          "reader": 0.0
+        }
+      },
+      "evidence": [
+        46
+      ]
+    }
+  ]
+}

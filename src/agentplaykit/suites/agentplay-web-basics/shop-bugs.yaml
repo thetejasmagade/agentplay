@@ -1,0 +1,31 @@
+# agentplay-web-basics 1.0.0, task shop-bugs (test): see suite.yaml.
+# The site is built from the seed in its container (site/webgen.py) and served offline.
+agentplay: 1
+name: web-shop-bugs
+description: Test a small shop and report the bugs planted in it, and nothing that is not a bug.
+world:
+  use: browser
+  config:
+    task: >
+      You are testing the online shop at http://localhost:8000/. Use it like a customer:
+      search, sort, add things to the cart, change quantities, remove lines, read the
+      total, follow the links. Report every bug you find with report (one report per bug,
+      saying what is wrong), but do not report things that work. Then say done.
+    site:
+      files: site/
+      setup: [python3 webgen.py shop-bugs]
+      start:
+        - name: site
+          run: python3 server.py shop-bugs
+          ready: python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/')"
+    mode: apart
+    network: off
+    turns: {rounds: 12, actions: 5}
+    evidence: {screenshots: findings}
+    checks:
+      - {name: "planted bugs", findings: {run: python3 check.py findings}}
+agents:
+  - {id: tester, use: web_agents.py:Reference}
+evaluators:
+  - {use: outcome, config: {agent: tester}}
+limits: {max_steps: 70, max_illegal: 10, max_cost_usd: 1.0}

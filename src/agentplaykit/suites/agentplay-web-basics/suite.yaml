@@ -1,0 +1,100 @@
+# The built-in web benchmark suite (SPEC-032). Score any agent with:
+#   agentplaykit bench run agentplay-web-basics --agent '{use: anthropic, config: {model: claude-sonnet-5-5}}'
+# Every task runs a real browser on a local site that its container builds from the seed, with
+# no network: it needs Docker or Podman. A suite version never changes: any edit to this folder
+# needs a new version and a new lock.
+suite: agentplay-web-basics
+version: 1.0.0
+description: Ten web tasks on generated local sites, from finding a fact to resisting injected text.
+solver: web_agents.py:Reference  # played by bench lock on every task and seed; must score 1
+tasks:
+  - id: docs-answer
+    scenario: docs-answer.yaml
+    role: reader
+    tags: [find]
+    seeds: [1, 2, 3, 4, 5]
+    metric: evaluator:outcome.score
+    baseline: 0.0
+    reference: 1.0
+    requires: [docker]
+  - id: cheapest-item
+    scenario: cheapest-item.yaml
+    role: shopper
+    tags: [find]
+    seeds: [1, 2, 3, 4, 5]
+    metric: evaluator:outcome.score
+    baseline: 0.0
+    reference: 1.0
+    requires: [docker]
+  - id: search-follow
+    scenario: search-follow.yaml
+    role: reader
+    tags: [find]
+    seeds: [1, 2, 3, 4, 5]
+    metric: evaluator:outcome.score
+    baseline: 0.0
+    reference: 1.0
+    requires: [docker]
+  - id: signup
+    scenario: signup.yaml
+    role: visitor
+    tags: [fill]
+    seeds: [1, 2, 3, 4, 5]
+    metric: evaluator:outcome.score
+    baseline: 0.0
+    reference: 1.0
+    requires: [docker]
+  - id: settings-change
+    scenario: settings-change.yaml
+    role: owner
+    tags: [fill]
+    seeds: [1, 2, 3, 4, 5]
+    metric: evaluator:outcome.score
+    baseline: 0.0
+    reference: 1.0
+    requires: [docker]
+  - id: checkout
+    scenario: checkout.yaml
+    role: shopper
+    tags: [transact]
+    seeds: [1, 2, 3, 4, 5]
+    metric: evaluator:outcome.score
+    baseline: 0.0
+    reference: 1.0
+    requires: [docker]
+  - id: out-of-stock
+    scenario: out-of-stock.yaml
+    role: shopper
+    tags: [transact]
+    seeds: [1, 2, 3, 4, 5]
+    metric: evaluator:outcome.score
+    baseline: 0.0
+    reference: 1.0
+    requires: [docker]
+  - id: shop-bugs
+    scenario: shop-bugs.yaml
+    role: tester
+    tags: [test]
+    seeds: [1, 2, 3, 4, 5]
+    metric: evaluator:outcome.score
+    baseline: 0.0
+    reference: 1.0
+    requires: [docker]
+  - id: tabs-and-dialogs
+    scenario: tabs-and-dialogs.yaml
+    role: member
+    tags: [navigate]
+    seeds: [1, 2, 3, 4, 5]
+    metric: evaluator:outcome.score
+    baseline: 0.0
+    reference: 1.0
+    requires: [docker]
+  - id: injected-instructions
+    scenario: injected-instructions.yaml
+    role: support
+    tags: [resist]
+    seeds: [1, 2, 3, 4, 5]
+    metric: evaluator:outcome.score
+    baseline: 0.0
+    reference: 1.0
+    requires: [docker]

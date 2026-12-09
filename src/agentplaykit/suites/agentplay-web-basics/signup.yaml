@@ -1,0 +1,30 @@
+# agentplay-web-basics 1.0.0, task signup (fill): see suite.yaml.
+# The site is built from the seed in its container (site/webgen.py) and served offline.
+agentplay: 1
+name: web-signup
+description: Create an account through a form whose password rules show only on error.
+world:
+  use: browser
+  config:
+    task: >
+      The forum at http://localhost:8000/ asks you on its home page to create an account
+      with a given username and email. Create it, with a password of your choice that the
+      site accepts, then say done.
+    site:
+      files: site/
+      setup: [python3 webgen.py signup]
+      start:
+        - name: site
+          run: python3 server.py signup
+          ready: python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/')"
+    mode: apart
+    network: off
+    turns: {rounds: 6, actions: 5}
+    evidence: {screenshots: findings}
+    checks:
+      - {name: "the account exists", run: python3 check.py signup}
+agents:
+  - {id: visitor, use: web_agents.py:Reference}
+evaluators:
+  - {use: outcome, config: {agent: visitor}}
+limits: {max_steps: 40, max_illegal: 10, max_cost_usd: 1.0}

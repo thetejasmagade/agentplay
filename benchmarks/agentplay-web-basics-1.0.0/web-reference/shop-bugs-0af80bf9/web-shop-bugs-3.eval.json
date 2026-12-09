@@ -1,0 +1,22 @@
+{
+  "log": "benchmarks/agentplay-web-basics-1.0.0/web-reference/shop-bugs-0af80bf9/web-shop-bugs-3.jsonl",
+  "results": [
+    {
+      "name": "outcome",
+      "passed": true,
+      "score": 1.0,
+      "details": {
+        "reason": "finished",
+        "winners": [
+          "tester"
+        ],
+        "scores": {
+          "tester": 1.0
+        }
+      },
+      "evidence": [
+        71
+      ]
+    }
+  ]
+}

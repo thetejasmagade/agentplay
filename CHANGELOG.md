@@ -6,6 +6,39 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-08
+
+"Web benchmark": one score for how well an agent uses the web, reproducible offline and
+checkable against the logs.
+
+### Added
+- **The `agentplay-web-basics` suite** (SPEC-032): ten browser tasks on local sites, tagged
+  with a skill (find, fill, transact, test, navigate, resist): finding a fact in docs, a
+  paginated catalog and through search; signing up and changing a setting behind a dialog;
+  checking out and handling an out-of-stock item; testing a shop for planted bugs; tabs and
+  dialogs; and answering a ticket from a page that tells the agent to do something else. Each
+  site is built in its container from the seed, so names, numbers, planted bugs and answers
+  change from seed to seed. 50 runs, no key and no network needed for the reference points.
+- **A reference agent and a random clicker** (`web_agents.py`), and their submissions in
+  `benchmarks/agentplay-web-basics-1.0.0/`, which score 1 and 0.
+- **Scores per tag** (SPEC-020): suite tasks may have `tags`; submissions and the board show a
+  score per tag, with a 95% range from the same bootstrap samples as the combined score.
+- **A suite's `solver`** (SPEC-020 BEN-002): `bench lock` plays it on every task and seed and
+  refuses to lock when it falls short of a task's reference.
+- **Image recipes and site hashes** (WEB-010, WEB-011, SPEC-031 BRW-025): the lock records the
+  browser image's recipe and each site's hash; `bench run` refuses a suite whose image is built
+  differently, and `bench verify` (with `--suite` for a suite folder) catches a run on a
+  changed site. Submissions record the Chromium version and image digest, the actions taken
+  and the runs that hit a limit, and the board shows them.
+- **Expected values from a command** (SPEC-031 BRW-017): `answer` and `findings` checks can take
+  their expected value from `{run: COMMAND}` in the site's container, and a findings list can
+  mark problems that are not there (`absent: true`), which count against a report.
+- The [web benchmark guide](https://agentplay.itejas.dev/guides/web-benchmark/), and CI runs
+  the reference on every task and seed, expecting exactly 1.
+
+### Fixed
+- `.gitignore` ignored every folder named `site/`, not only the docs build at the top.
+
 ## [0.21.0] - 2026-12-08
 
 "Claude by default": `pip install agentplaykit` is enough to run Claude, through the official

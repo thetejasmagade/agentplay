@@ -1,0 +1,22 @@
+{
+  "log": "benchmarks/agentplay-web-basics-1.0.0/web-reference/docs-answer-94153ce1/web-docs-answer-1.jsonl",
+  "results": [
+    {
+      "name": "outcome",
+      "passed": true,
+      "score": 1.0,
+      "details": {
+        "reason": "finished",
+        "winners": [
+          "reader"
+        ],
+        "scores": {
+          "reader": 1.0
+        }
+      },
+      "evidence": [
+        41
+      ]
+    }
+  ]
+}

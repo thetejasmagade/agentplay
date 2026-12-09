@@ -37,6 +37,7 @@ from agentplaykit.envs.workspace import (
     BROWSER_IMAGE,
     EXPECT_KINDS,
     MEMBER_LABEL,
+    PLAYWRIGHT,
     ROOT_CAPS,
     ROOT_USER,
     STEP_KINDS,
@@ -452,6 +453,17 @@ def _check_problems(check: Any, at: str) -> List[Problem]:
             for k in spec:
                 if k not in keys:
                     out.append((f"{where}.{k}", f'unknown field "{k}"', _hint(k, keys)))
+            for k in keys[:4]:
+                if isinstance(spec.get(k), dict):  # the expected value from a command (BRW-017)
+                    if not _is_run(spec[k]):
+                        out.append(
+                            (
+                                f"{where}.{k}",
+                                "must be a value, or {run: COMMAND} whose output is the value",
+                                f"{k}: {{run: python3 expected.py}}",
+                            )
+                        )
+                    spec = {x: v for x, v in spec.items() if x != k}
             if "matches" in spec:
                 try:
                     re.compile(str(spec["matches"]))
@@ -469,6 +481,15 @@ def _check_problems(check: Any, at: str) -> List[Problem]:
                 out.append(
                     (f"{where}.tolerance", "must be a number of at least 0", "tolerance: 0.5")
                 )
+    elif kind == "findings" and isinstance(spec, dict):
+        if not _is_run(spec):
+            out.append(
+                (
+                    where,
+                    "must list the expected problems, or be {run: COMMAND} printing that list",
+                    "findings: {run: python3 expected.py}",
+                )
+            )
     elif kind == "findings":
         if not isinstance(spec, list) or not spec:
             out.append(
@@ -499,10 +520,16 @@ def _check_problems(check: Any, at: str) -> List[Problem]:
                             (f"{w}.match", f"not a regular expression: {exc}", "match: total")
                         )
                 for k in item:
-                    if k not in ("name", "match"):
+                    if k not in ("name", "match", "absent"):
                         out.append(
-                            (f"{w}.{k}", f'unknown field "{k}"', _hint(k, ("name", "match")))
+                            (
+                                f"{w}.{k}",
+                                f'unknown field "{k}"',
+                                _hint(k, ("name", "match", "absent")),
+                            )
                         )
+                if "absent" in item and not isinstance(item["absent"], bool):
+                    out.append((f"{w}.absent", "must be true or false", "absent: true"))
     elif kind == "page":
         if not isinstance(spec, dict):
             return out + [(where, "must be {open, steps, expect}", "page: {expect: {title: Cart}}")]
@@ -569,6 +596,7 @@ class Box:
     trail: List[Dict[str, Any]] = field(default_factory=list)  # every action, for findings
     final: Dict[str, Any] = field(default_factory=dict)
     version: Optional[str] = None
+    site: Optional[str] = None  # the served files' hash after setup (BRW-025)
 
 
 def _new_stats() -> Dict[str, Any]:
@@ -603,6 +631,39 @@ def _matches(words: Any, text: str) -> bool:
     return False
 
 
+def _is_run(value: Any) -> bool:
+    """A `{run: COMMAND}` mapping: an expected value worked out in the site's container."""
+    return (
+        isinstance(value, dict)
+        and set(value) == {"run"}
+        and isinstance(value["run"], str)
+        and bool(value["run"].strip())
+    )
+
+
+def findings_list(value: Any) -> Optional[List[Dict[str, Any]]]:
+    """Expected problems as printed by a `findings: {run: ...}` command, or None if unusable."""
+    if not isinstance(value, list) or not value:
+        return None
+    out = []
+    for item in value:
+        if not isinstance(item, dict) or not isinstance(item.get("name"), str):
+            return None
+        match = item.get("match")
+        words: List[Any] = match if isinstance(match, list) else [match]
+        if not words or not all(isinstance(x, str) and x for x in words):
+            return None
+        for x in words:
+            try:
+                re.compile(x)
+            except re.error:
+                return None
+        if not isinstance(item.get("absent", False), bool):
+            return None
+        out.append({"name": item["name"], "match": match, "absent": bool(item.get("absent"))})
+    return out
+
+
 def compare_answer(spec: Dict[str, Any], answer: Optional[str]) -> Tuple[bool, str]:
     """An `answer` check (BRW-017): ignoring case and surrounding spaces."""
     if answer is None:
@@ -633,6 +694,22 @@ def compare_answer(spec: Dict[str, Any], answer: Optional[str]) -> Tuple[bool, s
         if ok
         else f"the answer's number is {value:g}, expected {spec['number']} ± {tolerance:g}",
     )
+
+
+SITE_HASH = (  # BRW-025: every served file but Python's caches, by path and content
+    "import hashlib, os, sys\n"
+    "root = sys.argv[1]\n"
+    "lines = []\n"
+    "for d, dirs, files in os.walk(root):\n"
+    "    dirs[:] = sorted(x for x in dirs if x != '__pycache__')\n"
+    "    for f in sorted(x for x in files if not x.endswith('.pyc')):\n"
+    "        p = os.path.join(d, f)\n"
+    "        if os.path.isfile(p) and not os.path.islink(p):\n"
+    "            rel = os.path.relpath(p, root).replace(os.sep, '/')\n"
+    "            with open(p, 'rb') as fh:\n"
+    "                lines.append(rel + '\\0' + hashlib.sha256(fh.read()).hexdigest() + '\\n')\n"
+    "print(hashlib.sha256(''.join(sorted(lines)).encode('utf-8')).hexdigest())\n"
+)
 
 
 class Browser(Workspace):
@@ -744,6 +821,13 @@ class Browser(Workspace):
                 "scenario"
             )
         return folder
+
+    @staticmethod
+    def image_recipe(config: Dict[str, Any]) -> str:
+        """What the browser's image is made from, for suite locks (SPEC-032 WEB-010): the base
+        image and the Playwright installed on it, or the image config names."""
+        image = str(config.get("image") or BROWSER_IMAGE)
+        return f"{BROWSER_IMAGE}\n{PLAYWRIGHT}" if image == BROWSER_IMAGE else image
 
     # ---------------- describing (BRW-005, BRW-009) ----------------
     def describe(self) -> Dict[str, Any]:
@@ -1011,6 +1095,9 @@ class Browser(Workspace):
                 )
         if self.setup:
             self._exec(cid, ["chown", "-R", "1000:1000", WORK], user=ROOT_USER, timeout=120)
+        h = self._exec(cid, ["python3", "-c", SITE_HASH, WORK], user=ROOT_USER, timeout=120)
+        digest = h.stdout.decode("utf-8", "replace").strip()
+        box.site = digest if h.returncode == 0 and re.fullmatch(r"[0-9a-f]{64}", digest) else None
         if self.network in ("setup", "allow", "on"):
             self._cut_network(box)  # type: ignore[arg-type]
         if self.network in ("allow", "on"):
@@ -1470,6 +1557,9 @@ class Browser(Workspace):
                 "screenshots": len(self.shots),
             },
         }
+        sites = {k: b.site for k, b in self.boxes.items() if b.site}
+        if sites:
+            outcome["browser"]["sites"] = sites
         if refused_by_proxy:
             outcome["browser"]["refused_by_proxy"] = refused_by_proxy
         setups = {k: b.setup for k, b in self.boxes.items() if b.setup}
@@ -1512,7 +1602,10 @@ class Browser(Workspace):
                         box.final["screenshot"] = shot
             box.driver.stop()
             box.driver = None
-        if box.cid is not None and any("run" in c for c in self.checks):
+        if box.cid is not None and any(
+            "run" in c or "run" in json.dumps(c.get("answer") or c.get("findings") or {})
+            for c in self.checks
+        ):
             with contextlib.suppress(SandboxError):
                 self._cut_network(box)  # type: ignore[arg-type]
         if self.mode == "together":
@@ -1541,12 +1634,38 @@ class Browser(Workspace):
                     }
                 )
             elif "answer" in check:
-                ok, why = compare_answer(check["answer"], answer)
-                found.append(
-                    {"name": name, "kind": "answer", "passed": ok, "output": why, "answer": answer}
-                )
+                spec, problem = self._expected_answer(box, check["answer"], seconds)
+                if problem:
+                    ok, why = False, problem
+                else:
+                    ok, why = compare_answer(spec, answer)
+                row = {"name": name, "kind": "answer", "passed": ok, "output": why}
+                row["answer"] = answer
+                if spec != check["answer"]:
+                    row["expected"] = {k: v for k, v in spec.items() if k != "tolerance"}
+                found.append(row)
             elif "findings" in check:
-                found.append(self._score_findings(name, check["findings"], mine, members))
+                expected = check["findings"]
+                if isinstance(expected, dict):
+                    text, problem = self._expected_text(box, expected["run"], seconds)
+                    try:
+                        expected = findings_list(json.loads(text)) if not problem else None
+                    except ValueError:
+                        expected = None
+                    if expected is None:
+                        found.append(
+                            {
+                                "name": name,
+                                "kind": "findings",
+                                "passed": False,
+                                "score": 0.0,
+                                "output": problem
+                                or "the expected problems command did not print a list of "
+                                "{name, match}",
+                            }
+                        )
+                        continue
+                found.append(self._score_findings(name, expected, mine, members))
             elif "run" in check:
                 found.append(self._run_check(box, name, check["run"], seconds))
         return found
@@ -1560,6 +1679,12 @@ class Browser(Workspace):
     ) -> Dict[str, Any]:
         hit: List[str] = []
         matched_ids = set()
+        absent = [x for x in expected if x.get("absent")]  # problems that are not there
+        expected = [x for x in expected if not x.get("absent")]
+        wrong: List[str] = []
+        for item in absent:
+            if any(_matches(item["match"], f"{f['title']}\n{f.get('details', '')}") for f in mine):
+                wrong.append(item["name"])
         for item in expected:
             for f in mine:
                 if _matches(item["match"], f"{f['title']}\n{f.get('details', '')}"):
@@ -1576,18 +1701,51 @@ class Browser(Workspace):
             st["findings_matched"] = sum(1 for f in own if f["id"] in matched_ids)
             st["findings_unmatched"] = sum(1 for f in own if f["id"] not in matched_ids)
         missed = [x["name"] for x in expected if x["name"] not in hit]
-        score = round(len(hit) / len(expected), 6) if expected else 0.0
-        return {
+        score = round(max(0.0, (len(hit) - len(wrong)) / len(expected)), 6) if expected else 0.0
+        row: Dict[str, Any] = {
             "name": name,
             "kind": "findings",
-            "passed": not missed,
+            "passed": not missed and not wrong,
             "score": score,
             "found": hit,
             "missed": missed,
             "unmatched": len(unmatched),
             "output": f"{len(hit)} of {len(expected)} expected problems found"
+            + (f"; {len(wrong)} reported that are not there" if wrong else "")
             + (f"; {len(unmatched)} findings matched none" if unmatched else ""),
         }
+        if wrong:
+            row["not_there"] = wrong
+        return row
+
+    def _expected_text(self, box: Box, command: str, seconds: float) -> Tuple[str, str]:
+        """(output, problem) of a command that works out an expected value (BRW-017)."""
+        result = self._run_check(box, "expected", command, seconds)
+        if not result["passed"]:
+            return "", (
+                f"could not work out the expected value: {command} "
+                f"(exit {result.get('exit_code')}): {str(result.get('output', ''))[:300]}"
+            )
+        return str(result.get("output", "")).strip(), ""
+
+    def _expected_answer(
+        self, box: Box, spec: Dict[str, Any], seconds: float
+    ) -> Tuple[Dict[str, Any], str]:
+        """An answer check with any `{run: ...}` value replaced by the command's output."""
+        out = dict(spec)
+        for k in ("equals", "contains", "matches", "number"):
+            if isinstance(out.get(k), dict):
+                text, problem = self._expected_text(box, out[k]["run"], seconds)
+                if problem:
+                    return out, problem
+                if k == "number":
+                    try:
+                        out[k] = float(text)
+                    except ValueError:
+                        return out, f"the expected number is not a number: {text[:100]!r}"
+                else:
+                    out[k] = text
+        return out, ""
 
     def _run_check(self, box: Box, name: str, command: str, seconds: float) -> Dict[str, Any]:
         if box.cid is None:

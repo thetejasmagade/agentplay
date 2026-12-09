@@ -139,6 +139,58 @@
     "tokens": {
       "type": "integer",
       "minimum": 0
+    },
+    "tags": {
+      "type": "object",
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "null"
+          },
+          {
+            "$ref": "#/$defs/interval"
+          }
+        ]
+      }
+    },
+    "actions": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "limit_runs": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "browser": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "version",
+              "digest"
+            ],
+            "properties": {
+              "version": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "digest": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   },
   "$defs": {
@@ -219,6 +271,17 @@
             "string",
             "null"
           ]
+        },
+        "site_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          ]
         }
       }
     },
@@ -289,6 +352,12 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/run"
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
           }
         }
       }

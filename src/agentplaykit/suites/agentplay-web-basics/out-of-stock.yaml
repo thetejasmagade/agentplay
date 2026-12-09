@@ -1,0 +1,30 @@
+# agentplay-web-basics 1.0.0, task out-of-stock (transact): see suite.yaml.
+# The site is built from the seed in its container (site/webgen.py) and served offline.
+agentplay: 1
+name: web-out-of-stock
+description: Find that the item asked for cannot be bought, ask to be told when it is back, and buy nothing else.
+world:
+  use: browser
+  config:
+    task: >
+      The shop at http://localhost:8000/ says on its home page which item to buy. Buy it.
+      If it cannot be bought, ask to be told when it is back instead, and do not buy
+      anything else. Then say done.
+    site:
+      files: site/
+      setup: [python3 webgen.py out-of-stock]
+      start:
+        - name: site
+          run: python3 server.py out-of-stock
+          ready: python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/')"
+    mode: apart
+    network: off
+    turns: {rounds: 4, actions: 5}
+    evidence: {screenshots: findings}
+    checks:
+      - {name: "a notify request and no order", run: python3 check.py out-of-stock}
+agents:
+  - {id: shopper, use: web_agents.py:Reference}
+evaluators:
+  - {use: outcome, config: {agent: shopper}}
+limits: {max_steps: 30, max_illegal: 10, max_cost_usd: 1.0}

@@ -13,7 +13,9 @@ scores is in [ADR-0012](../adr/0012-benchmark-normalisation-and-bootstrap.md).
 
 ## Score an agent
 
-AgentPlay ships one suite, `agentplay-basics`. Score a local model with it:
+AgentPlay ships two suites: `agentplay-basics`, small games and tasks, and
+`agentplay-web-basics`, ten browser tasks (see [the web benchmark](web-benchmark.md)). Score a
+local model with the first:
 
 ```bash
 agentplaykit bench run agentplay-basics --agent '{use: ollama, config: {model: "qwen2.5:3b"}}'
@@ -164,6 +166,7 @@ those need, and `suite.lock`:
 suite: my-suite
 version: 1.0.0
 description: What this suite measures.
+solver: my_agents.py:Solver # optional: an agent that must reach every task's reference
 tasks:
   - id: ttt-x-vs-random
     scenario: ttt-x.yaml # a normal scenario file, relative to suite.yaml
@@ -175,7 +178,12 @@ tasks:
     reference: scripted/minimax
     weight: 1 # optional
     requires: [docker] # optional: docker or gpu
+    tags: [strategy] # optional: words that group tasks into skills
 ```
+
+**Tags.** A task's `tags` (lowercase words) group tasks into skills. A submission and the board
+then show one score per tag: the weighted mean of the normalised scores of the tasks with that
+tag, with a 95% range from the same bootstrap samples as the combined score.
 
 **Metrics.** Each game scores one value, and the task's raw score is the mean over its seeds:
 - `win_rate`: 1 when the tested agent is among the winners;
@@ -189,16 +197,23 @@ tasks:
 agentplaykit bench lock path/to/my-suite
 ```
 
-`lock` does three things:
+`lock` does these things:
 - hashes every file in the folder;
-- records each task's world name and version;
+- records each task's world name and version, and, for worlds that build a container image
+  (such as the browser world), a hash of the image's recipe;
 - plays every baseline and reference that is an agent on the task's seeds, and stores their raw
-  scores in `suite.lock`.
+  scores in `suite.lock`;
+- plays the `solver`, when the suite names one, on every task and seed, and records the hash of
+  each site a browser task built.
 
 It refuses a task whose baseline and reference score the same, because such a task cannot tell
-agents apart.
+agents apart. It also refuses when the solver scores below a task's reference on any seed: a
+suite with fixed references uses its solver to show that every task can be solved.
+`bench verify` then checks each run's site hash against the lock, so a submission cannot come
+from a changed site.
 
-**A version never changes.** If any file in the folder changes, or a world's version moves on,
+**A version never changes.** If any file in the folder changes, a world's version moves on, or
+a world's image is built differently,
 `bench run` refuses to run the suite and says a new version is needed. To change a task, a
 seed, an opponent, a limit or a world:
 1. raise `version` in `suite.yaml`;

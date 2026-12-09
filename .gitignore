@@ -10,7 +10,7 @@ build/
 .ruff_cache/
 .coverage
 htmlcov/
-site/
+/site/
 runs/
 docs/specs/
 node_modules/

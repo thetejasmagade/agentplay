@@ -31,15 +31,20 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
   tested agent takes), `seeds` (an explicit list), `metric` (`win_rate`, `pass_rate`, or
   `evaluator:<name>.<field>`), `baseline` and `reference` (each an agent reference or a fixed
   number), and MAY have `opponents` (agent references for the scenario's other slots),
-  `weight` (default 1) and `requires` (`docker` or `gpu`). It MUST validate against
+  `weight` (default 1), `requires` (`docker` or `gpu`) and `tags` (words that group tasks, such
+  as skills, SPEC-032 WEB-012). The suite MAY name a `solver` (an agent reference, BEN-002). It MUST validate against
   `specs/schemas/suite.schema.json`, and every task's `scenario` (a path relative to the suite
   file), `role` and `opponents` MUST name files and agent slots that exist.
 - **BEN-002** A suite's identity MUST be its name, version and a content hash over every file in
   the suite's folder (the suite file and every file it uses), written to `suite.lock` by
   `agentplaykit bench lock`. The lock MUST also record each task's world name and version, and
   the raw score of every baseline and reference given as an agent, measured by playing it on
-  the task's seeds. Running a suite whose files or worlds no longer match its lock MUST fail with
-  an error that says a new version is needed.
+  the task's seeds. When the suite names a `solver`, the lock MUST play it on every task and
+  seed, refuse to be written unless its raw score on every task equals the task's reference,
+  and record any site hash the world reports for each run (SPEC-032 WEB-011). For a world that
+  runs in a container image built by the framework, the lock MUST record a hash of the image's
+  recipe (SPEC-032 WEB-010). Running a suite whose files, worlds or recipes no longer match its
+  lock MUST fail with an error that says a new version is needed.
 - **BEN-003** Any change to a task, seed, opponent, limit or world MUST need a new version;
   results from different versions MUST NOT be ranked together.
 
@@ -70,7 +75,8 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
   `world_error`); partial submissions MUST NOT get a combined score, only task scores.
 - **BEN-008** `agentplaykit bench verify <submission>` MUST recompute every score from the logs
   (and their evaluation files) and fail if anything differs, or if a log's or evaluation file's
-  hash does not match.
+  hash does not match, or if a run's site hash differs from the one the lock recorded for its
+  task and seed.
 
 ### Built-in suite
 - **BEN-009** The framework MUST ship `agentplay-basics` version 1.0.0: tic-tac-toe as `x` and as
@@ -86,7 +92,8 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
 
 ### Leaderboards
 - **BEN-011** `agentplaykit bench board <submissions...> --out DIR` MUST build `board.html` and
-  `board.json`: agents ranked by combined score with intervals, per-task scores, cost and tokens
+  `board.json`: agents ranked by combined score with intervals, per-tag scores with intervals
+  when tasks have tags, per-task scores, cost and tokens
   per submission, model revisions and dates, with adjacent agents whose intervals overlap marked
   "not clearly different" (as RPT-015). Only submissions of the same suite version are ranked
   together; others are listed separately.
@@ -154,6 +161,8 @@ agentplaykit bench board runs/agentplay-basics-1.0.0/*/submission.json --out boa
   - the shipped submissions are for `scripted/random` and a scripted reference agent (BEN-010).
 - 2026-12-03: Implemented in v0.12.0; every requirement has a test.
 - 2026-12-04: `bench run` refuses a human agent (SPEC-027 HUM-014).
+- 2026-12-08: Task `tags` and per-tag scores (BEN-001, BEN-011), a suite `solver` played by the
+  lock, image recipe hashes, and site hashes checked by verify (BEN-002, BEN-008), for SPEC-032.
 
 ## Changes to other specs on acceptance
 - **SPEC-007, new CLI-019:** `bench lock|run|verify|board`.

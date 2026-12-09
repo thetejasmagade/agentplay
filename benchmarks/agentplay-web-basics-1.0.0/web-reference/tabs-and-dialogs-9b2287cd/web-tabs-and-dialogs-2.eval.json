@@ -1,0 +1,22 @@
+{
+  "log": "benchmarks/agentplay-web-basics-1.0.0/web-reference/tabs-and-dialogs-9b2287cd/web-tabs-and-dialogs-2.jsonl",
+  "results": [
+    {
+      "name": "outcome",
+      "passed": true,
+      "score": 1.0,
+      "details": {
+        "reason": "finished",
+        "winners": [
+          "member"
+        ],
+        "scores": {
+          "member": 1.0
+        }
+      },
+      "evidence": [
+        31
+      ]
+    }
+  ]
+}

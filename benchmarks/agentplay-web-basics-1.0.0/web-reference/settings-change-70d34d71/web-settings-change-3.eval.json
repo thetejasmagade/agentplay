@@ -1,0 +1,22 @@
+{
+  "log": "benchmarks/agentplay-web-basics-1.0.0/web-reference/settings-change-70d34d71/web-settings-change-3.jsonl",
+  "results": [
+    {
+      "name": "outcome",
+      "passed": true,
+      "score": 1.0,
+      "details": {
+        "reason": "finished",
+        "winners": [
+          "owner"
+        ],
+        "scores": {
+          "owner": 1.0
+        }
+      },
+      "evidence": [
+        36
+      ]
+    }
+  ]
+}

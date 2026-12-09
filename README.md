@@ -62,7 +62,7 @@ agentplaykit bench run agentplay-basics --agent '{use: ollama, config: {model: "
 agentplaykit bench verify runs/agentplay-basics-1.0.0/qwen2.5-3b/submission.json
 agentplaykit bench board runs/agentplay-basics-1.0.0/*/submission.json --out board
 ```
-See the [benchmarks guide](https://agentplay.itejas.dev/guides/benchmarks/).
+See the [benchmarks guide](https://agentplay.itejas.dev/guides/benchmarks/). For web agents, `agentplay-web-basics` scores ten browser tasks on local sites, by skill; see the [web benchmark guide](https://agentplay.itejas.dev/guides/web-benchmark/).
 
 Something went wrong? Every error ends with a code such as `[provider.rate_limited]`; look it up on the [Troubleshooting page](https://agentplay.itejas.dev/troubleshooting/).
 

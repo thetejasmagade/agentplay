@@ -1,0 +1,20 @@
+{
+  "log": "benchmarks/agentplay-web-basics-1.0.0/web-random/out-of-stock-0bae4d04/web-out-of-stock-3.jsonl",
+  "results": [
+    {
+      "name": "outcome",
+      "passed": false,
+      "score": 0.0,
+      "details": {
+        "reason": "finished",
+        "winners": [],
+        "scores": {
+          "shopper": 0.0
+        }
+      },
+      "evidence": [
+        46
+      ]
+    }
+  ]
+}

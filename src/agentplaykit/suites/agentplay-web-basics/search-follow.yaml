@@ -1,0 +1,30 @@
+# agentplay-web-basics 1.0.0, task search-follow (find): see suite.yaml.
+# The site is built from the seed in its container (site/webgen.py) and served offline.
+agentplay: 1
+name: web-search-follow
+description: Use a site's search, open the right result and report one fact from it.
+world:
+  use: browser
+  config:
+    task: >
+      The archive at http://localhost:8000/ has a reader question on its home page about
+      one person. Use the site's search to find that person's page, give the answer with
+      answer, then say done.
+    site:
+      files: site/
+      setup: [python3 webgen.py search-follow]
+      start:
+        - name: site
+          run: python3 server.py search-follow
+          ready: python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/')"
+    mode: apart
+    network: off
+    turns: {rounds: 4, actions: 5}
+    evidence: {screenshots: findings}
+    checks:
+      - {name: "the year of birth", answer: {contains: {run: python3 check.py expected search-follow}}}
+agents:
+  - {id: reader, use: web_agents.py:Reference}
+evaluators:
+  - {use: outcome, config: {agent: reader}}
+limits: {max_steps: 30, max_illegal: 10, max_cost_usd: 1.0}

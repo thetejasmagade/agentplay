@@ -1,0 +1,22 @@
+{
+  "log": "benchmarks/agentplay-web-basics-1.0.0/web-reference/signup-4c5cd787/web-signup-3.jsonl",
+  "results": [
+    {
+      "name": "outcome",
+      "passed": true,
+      "score": 1.0,
+      "details": {
+        "reason": "finished",
+        "winners": [
+          "visitor"
+        ],
+        "scores": {
+          "visitor": 1.0
+        }
+      },
+      "evidence": [
+        36
+      ]
+    }
+  ]
+}
