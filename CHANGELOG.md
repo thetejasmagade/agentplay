@@ -6,6 +6,30 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-09
+
+"Models in containers": AgentPlay starts an open model's server for you, and records what served
+it.
+
+### Added
+- **`serve:` on chat agents** (SPEC-033): `chat_api` and its presets start Ollama
+  (`ollama/ollama:0.40.18`), vLLM (`vllm/vllm-openai:v0.34.0`), llama.cpp
+  (`ghcr.io/ggml-org/llama.cpp:server-b12375`) or your own image in Docker or Podman, download
+  the model once into a shared cache, wait until it is ready (not counted toward a run's time
+  limit), and remove the container when the command ends, also after an error or Ctrl+C.
+- **One container per serving key**, shared across `play --runs`, experiments with
+  `--workers`, and `bench run`; `keep: true` leaves it running for the next command.
+- **GPUs, memory and network**: `gpus: auto|all|none|[ids]`, `memory:`, and no internet for the
+  model once it is downloaded (a pinned `alpine/socat:1.8.1.1` relay publishes the port).
+- **`agentplaykit model serve|ps|stop|prune`**, and `doctor` reports kept and leftover model
+  containers.
+- **What served the model is recorded**: `serving` in `run_start` (engine, image and digest,
+  model, revision, GPUs, key, start-up time), in benchmark submissions, and on the board.
+- Error codes `serving.failed`, `serving.out_of_memory` and `environment.no_gpu`; a failed
+  server's log is kept in `<run>-files/serving/`.
+- The [models in containers guide](https://agentplay.itejas.dev/guides/model-containers/), and
+  CI serves a real Ollama with a small model and plays a game through it.
+
 ## [0.22.0] - 2026-12-08
 
 "Web benchmark": one score for how well an agent uses the web, reproducible offline and
