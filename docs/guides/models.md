@@ -89,6 +89,10 @@ No key, and cost is 0 on this machine. If Ollama is not running, the error says 
 with `ollama serve`. For Ollama on another machine, set `base_url: "http://<host>:11434/v1"`
 and `local: true` to keep it free; otherwise its cost is unknown and the token cap applies.
 
+Without Ollama installed, `serve: {engine: ollama}` lets AgentPlay start it in Docker for you,
+download the model, and remove the container afterwards; vLLM and llama.cpp work the same way.
+See [models in containers](model-containers.md).
+
 Small models often send replies that are not moves. `constrain: true` makes the server allow
 only legal moves (Ollama 0.5 or later), and `agentplaykit model check` tells you which setting
 works best for your model. See [small models](small-models.md).

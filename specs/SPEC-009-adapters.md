@@ -61,7 +61,7 @@ AgentPlay is **model-neutral**: any AI agent can play, hosted or local, from any
 - **ADP-021** A hosted preset MUST check its key when the agent is created: if the variable is not set, it MUST raise a config error naming the variable and the service, before any request is sent. The suggested fix MUST say how to send no key (`api_key_env: null`), since removing `api_key_env` restores the default.
 - **ADP-022** The `openrouter` preset MUST ask the service to report usage (`"usage": {"include": true}`) and, when config sets no `price`, MUST use the cost the response reports (`usage.cost`, USD) as `cost_usd`. A missing, non-numeric, negative or non-finite reported cost MUST be ignored, and ADP-011 applies.
 - **ADP-023** The `openrouter` preset MUST NOT send attribution headers by default; config `app_url` sends `HTTP-Referer` and `app_name` sends `X-Title`.
-- **ADP-024** The `ollama` preset MUST need no key, cost 0 by default (ADP-011), and when the server cannot be reached (connection refused, or host not found) its error MUST name the fix: start Ollama with `ollama serve`. A timeout is reported as a timeout, since a running Ollama can be slow to load a model.
+- **ADP-024** The `ollama` preset MUST need no key, cost 0 by default (ADP-011), and when the server cannot be reached (connection refused, or host not found) its error MUST name the fix: start Ollama with `ollama serve`. A timeout is reported as a timeout, since a running Ollama can be slow to load a model. `chat_api` and its presets MAY take `serve`, and AgentPlay then starts the model server in a container (SPEC-033 SRV-001).
 - **ADP-028** The `claude` preset (Anthropic's OpenAI-compatible endpoint, ADR-0014) MUST
   follow that endpoint's limits: with `constrain: true` and `tool_calls: true` it MUST send
   `tool_choice: "auto"` instead of forcing the `act` call (REL-003 then relies on the reply
@@ -134,3 +134,4 @@ agents:
 - 2026-12-04: Added `human` (ADP-004), with SPEC-027.
 - 2026-12-04: Added `scripted/lines` (ADP-004), with SPEC-029.
 - 2026-12-05: The Anthropic SDK is a core dependency (ADP-005, ADP-007) and the `claude` preset is added (ADP-020, ADP-028), with ADR-0014.
+- 2026-12-09: Chat agents take `serve` (ADP-024), with SPEC-033.

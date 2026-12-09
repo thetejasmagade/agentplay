@@ -43,6 +43,7 @@ nav:
       - Scenarios: guides/scenarios.md
       - Real AI models: guides/models.md
       - Small models: guides/small-models.md
+      - Models in containers: guides/model-containers.md
       - Watch and replay: guides/viewer.md
       - Compare agents: guides/reports.md
       - Experiments: guides/experiments.md

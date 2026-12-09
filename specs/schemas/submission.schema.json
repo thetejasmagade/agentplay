@@ -64,6 +64,19 @@
           "items": {
             "type": "string"
           }
+        },
+        "serving": {
+          "type": "array",
+          "description": "the model containers that served the agent (SPEC-033 SRV-016)",
+          "items": {
+            "type": "object",
+            "required": [
+              "engine",
+              "image",
+              "model",
+              "key"
+            ]
+          }
         }
       }
     },

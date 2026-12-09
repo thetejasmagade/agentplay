@@ -602,6 +602,22 @@ def execute(
             "memory use grows with --workers"
         )
 
+    if pending:  # SPEC-033 SRV-007, SRV-008: one model container per key, ready before runs
+        from agentplaykit.agents.serving import prestart
+
+        seen: Dict[str, Dict[str, Any]] = {}
+        for c in exp.cells:
+            for a in c.doc.get("agents") or []:
+                config = a.get("config") if isinstance(a, dict) else None
+                if isinstance(config, dict) and "serve" in config:
+                    seen.setdefault(json.dumps(config, sort_keys=True, default=str), config)
+        if seen:
+            prestart(
+                [(str(cfg.get("model", "")), cfg) for cfg in seen.values()],
+                say=echo,
+                log_dir=folder / "serving",
+            )
+
     stop = False
 
     def record(run: Run, result: Dict[str, Any]) -> None:
