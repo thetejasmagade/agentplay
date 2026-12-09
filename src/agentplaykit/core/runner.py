@@ -114,6 +114,14 @@ def _versions() -> Dict[str, str]:
     }
 
 
+def _serving(agent: Agent) -> Dict[str, Any]:
+    """`serving` for run_start when AgentPlay started the agent's model server (LOG-023)."""
+    inner = agent.inner if isinstance(agent, WrappedAgent) else agent
+    hook = getattr(inner, "serving_info", None)
+    info = hook() if callable(hook) else None
+    return {"serving": info} if isinstance(info, dict) else {}
+
+
 class _Episode:
     def __init__(
         self,
@@ -197,6 +205,7 @@ class _Episode:
                     "capabilities": agent.capabilities(),
                     "seed": agent_seed,
                     **({"wrap": agent.wrap_info()} if isinstance(agent, WrappedAgent) else {}),
+                    **_serving(agent),
                     **{
                         k: v
                         for k, v in self.labels.get(aid, {}).items()

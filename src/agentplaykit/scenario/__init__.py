@@ -497,6 +497,12 @@ def _load(
             games=int(tour.get("games", 2)),
             max_total_cost_usd=tour.get("max_total_cost_usd"),
         )
+    from agentplaykit.agents.serving import config_problems as serve_problems
+
+    served = agents + (tournament.entrants if tournament is not None else [])
+    for comp in served:  # SPEC-033 SRV-001..004
+        for fld, what, fix in serve_problems(comp.use, comp.config):
+            loader.add(f"{comp.location}.config.{fld}", what, fix)
     evaluators = [
         component(f"evaluators[{i}]", e, "evaluator")
         for i, e in enumerate(doc.get("evaluators") or [])
@@ -646,6 +652,14 @@ def prepare(scenario: Scenario, registry: Optional[Registry] = None) -> Prepared
         return WrappedAgent(agent, stack) if stack else agent
 
     agents: Dict[str, Agent] = {str(a.id): build_agent(a) for a in scenario.agents}
+    serving_dir = log_path.parent / f"{log_path.stem}-files" / "serving"
+    for aid, agent in agents.items():  # SPEC-033 SRV-007: ready before the run's clock starts
+        inner = _inner(agent)
+        spec = getattr(inner, "serve_spec", None)
+        if spec is not None and getattr(inner, "server", None) is None:
+            from agentplaykit.agents.serving import ensure
+
+            inner.attach(ensure(spec, who=f"model {aid}", log_dir=serving_dir))  # type: ignore[attr-defined]
     try:
         world.reset(scenario.seed)
         needed = list(world.agents())
@@ -762,6 +776,10 @@ def run_scenario(scenario: Scenario, registry: Optional[Registry] = None) -> Run
             for a in scenario.agents
         },
     )
+    for agent in p.agents.values():  # SRV-018: keep a failed server's own log
+        server = getattr(_inner(agent), "server", None)
+        if server is not None and server.failed():
+            server.save_log(result.log_path.parent / f"{result.log_path.stem}-files" / "serving")
     if p.evaluators:
         result.evals = run_evaluators(result.log_path, p.evaluators, secrets=p.secrets)
     return result

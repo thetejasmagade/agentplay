@@ -1350,6 +1350,19 @@
     });
     box.appendChild(el("h3", null, "Ranking"));
     box.appendChild(t.node);
+    if (g.entries.some(function (e) { return (e.serving || []).length; })) {  // SPEC-033 SRV-016
+      var tsv = table(["Agent", "Engine", "Image", "Model", "GPUs"]);
+      g.entries.forEach(function (e) {
+        var s = e.serving || [];
+        if (!s.length) { tsv.row([e.agent, "—", "—", "—", "—"]); return; }
+        s.forEach(function (x) {
+          var img = x.image + (x.digest ? " (" + String(x.digest).replace("sha256:", "").slice(0, 12) + ")" : "");
+          tsv.row([e.agent, x.engine, img, x.model + (x.revision ? " (" + String(x.revision).slice(0, 12) + ")" : ""), (x.gpus || []).join(", ") || "CPU"]);
+        });
+      });
+      box.appendChild(el("h3", null, "Served by AgentPlay"));
+      box.appendChild(tsv.node);
+    }
     if (g.tags && g.tags.length) {  // SPEC-032 WEB-012: a score per skill
       var tg = table(["Agent"].concat(g.tags));
       g.entries.forEach(function (e) {

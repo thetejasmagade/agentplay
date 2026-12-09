@@ -19,6 +19,7 @@ proxy, and the base of the named presets. Standard library only. Config:
     timeout_s, retries     defaults 120 and 5 (about 30 s of backoff for rate limits)
     allow_insecure_http    allow sending the key over plain http to a remote host (SEC-009)
     provider               name to record in the log (default: the preset name or the URL's host)
+    serve                  start the model server in a container instead of base_url (SPEC-033)
 
 Named presets for common services (`openai`, `openrouter`, `claude`, `ollama`, ...) are
 subclasses that only fill in defaults; see providers.py (ADP-020, ADR-0005).
@@ -53,9 +54,11 @@ from agentplaykit.agents.prompting import (
     reply_from,
     reply_schema,
 )
+from agentplaykit.agents.serving import Server, ServeSpec, ServingError, ensure, parse_serve
 from agentplaykit.core import Agent, AgentError, ProviderError
 from agentplaykit.core.errors import CATALOG
 
+_UNSTARTED = "http://127.0.0.1/v1"  # replaced by the model container's URL (SPEC-033)
 _STRUCTURED = re.compile(r"response_format|json_schema|structured", re.I)
 
 
@@ -110,9 +113,21 @@ class ChatApiAgent(Agent):
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         preset = self.preset
-        if preset.named:  # a preset only fills in what config leaves out (ADP-020)
+        self.serve_spec: Optional[ServeSpec] = None
+        self.server: Optional[Server] = None
+        given = dict(config or {})
+        if "serve" in given:  # SPEC-033: AgentPlay starts the server and sets base_url
+            if "base_url" in given:
+                raise ConfigError(
+                    f'the {self.kind} adapter takes "serve" or "base_url", not both: '
+                    "serve sets the agent's base_url",
+                    "remove base_url to let AgentPlay start the server, or remove serve",
+                )
+            self.serve_spec = parse_serve(given["serve"], given.get("model"))
+            config = {"api_key_env": None, "local": True, **given, "base_url": _UNSTARTED}
+        elif preset.named:  # a preset only fills in what config leaves out (ADP-020)
             defaults = {"base_url": preset.base_url, "api_key_env": preset.api_key_env}
-            config = {**defaults, **(config or {})}
+            config = {**defaults, **given}
         super().__init__(config)
         c = self.config
         self.base_url = require(c, "base_url", self.kind, "http://localhost:11434/v1").rstrip("/")
@@ -138,6 +153,20 @@ class ChatApiAgent(Agent):
                 "use constrain: true instead (remove json_mode)",
             )
 
+    def attach(self, server: Server) -> None:
+        """Point the agent at its started model container (SRV-001)."""
+        self.server = server
+        self.base_url = server.base_url
+
+    def serving_info(self) -> Optional[Dict[str, Any]]:
+        """What served the model, for run_start (SRV-016); None without serve."""
+        if self.serve_spec is None:
+            return None
+        if self.server is None:
+            self.attach(ensure(self.serve_spec, who=f"model {self.model}"))
+        assert self.server is not None
+        return dict(self.server.info)
+
     def capabilities(self) -> Dict[str, bool]:
         return {
             "tool_calls": self.tool_mode,
@@ -150,6 +179,11 @@ class ChatApiAgent(Agent):
         return [self.key] if self.key else []
 
     def act(self, request: Dict[str, Any]) -> Dict[str, Any]:
+        if self.serve_spec is not None and self.server is None:  # not started beforehand
+            try:
+                self.attach(ensure(self.serve_spec, who=f"model {self.model}"))
+            except ServingError as exc:  # the backend failed: not a forfeit (RUN-011)
+                raise ProviderError(str(exc), retryable=False, code=exc.code, fix=exc.fix) from exc
         c = self.config
         system, user = build_prompt(request)
         payload: Dict[str, Any] = {

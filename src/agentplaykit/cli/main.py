@@ -580,12 +580,133 @@ def cmd_bench(args: argparse.Namespace) -> int:
     return EXIT_USAGE
 
 
+def _model_runtime(choice: str = "auto") -> Any:
+    """A running container runtime for `model ps|stop|prune|serve`, or None after an error."""
+    from agentplaykit.envs.container import ContainerError, find_runtime
+
+    try:
+        runtime = find_runtime(choice)
+    except ContainerError as exc:
+        _fail(exc.what, exc.fix, "environment.runtime_missing")
+        return None
+    ok, info = runtime.running()
+    if not ok:
+        _fail(
+            f"{runtime.name} is not running ({info})",
+            f"start {runtime.name}, then try again",
+            "environment.runtime_missing",
+        )
+        return None
+    return runtime
+
+
+def cmd_model_serve(args: argparse.Namespace) -> int:
+    """`agentplaykit model serve AGENT`: start, print base_url, wait for Ctrl+C (SRV-019)."""
+    import time
+
+    from agentplaykit import bench
+    from agentplaykit.agents import serving
+
+    try:
+        agent = bench.parse_agent(args.agent)
+    except bench.BenchError as exc:
+        for problem in exc.problems:
+            _err(str(problem))
+        return EXIT_USAGE
+    config = agent.get("config") or {}
+    problems = serving.config_problems(str(agent.get("use")), config)
+    if "serve" not in config:
+        problems = [("serve", "the agent has no serve block", "add serve: {engine: ollama}")]
+    if problems:
+        for fld, what, fix in problems:
+            _fail(what, fix, "config.invalid", f"--agent: config.{fld}")
+        return EXIT_USAGE
+    spec = serving.parse_serve(config["serve"], config.get("model"))
+    server = serving.ensure(spec, who=f"model {config.get('model')}")
+    print(f"base_url: {server.base_url}")
+    print(f"model: {spec.name}")
+    print("serving until Ctrl+C" + (" (keep: true leaves it running)" if spec.keep else ""))
+    sys.stdout.flush()
+    try:
+        while True:
+            time.sleep(3600 if args.seconds is None else min(args.seconds, 3600))
+            if args.seconds is not None:
+                break
+    except KeyboardInterrupt:
+        pass
+    serving.cleanup(say=print)
+    return EXIT_OK
+
+
+def cmd_model_containers(args: argparse.Namespace) -> int:
+    """`agentplaykit model ps|stop|prune` (SRV-009..011)."""
+    from agentplaykit.agents import serving
+
+    runtime = _model_runtime(args.runtime)
+    if runtime is None:
+        return EXIT_ENV
+    if args.model_command == "ps":
+        rows = serving.listing(runtime)
+        if not rows:
+            print("no model containers")
+            return EXIT_OK
+        print(f"{'KEY':<13} {'ENGINE':<9} {'MODEL':<32} {'URL':<28} {'KEPT':<5} STATUS")
+        for row in rows:
+            url = f"http://127.0.0.1:{row['port']}/v1" if row["port"] else "-"
+            kept = "yes" if row["kept"] else "no"
+            print(
+                f"{row['key']:<13} {row['engine']:<9} {row['model']:<32} {url:<28} {kept:<5} "
+                f"{row['status']}"
+            )
+        return EXIT_OK
+    if args.model_command == "stop":
+        if not args.all and not args.key:
+            _err("usage: agentplaykit model stop KEY | --all; `agentplaykit model ps` lists keys")
+            return EXIT_USAGE
+        stopped = serving.stop(runtime, None if args.all else args.key)
+        for key in stopped:
+            print(f"stopped {key}")
+        if not stopped:
+            print("no model container matched" if args.key else "no model containers")
+        return EXIT_OK
+    removed = serving.prune(runtime)  # prune
+    print(f"{len(removed)} model container(s) removed")
+    if args.cache:
+        size = serving.cache_size(runtime, args.volume)
+        if size is None:
+            print(f"no model cache volume {args.volume}")
+            return EXIT_OK
+        shown = serving.human_size(size)
+        if not args.yes:
+            try:
+                answer = input(f"remove the model cache {args.volume} ({shown})? [y/N] ")
+            except EOFError:
+                answer = ""
+            if answer.strip().lower() not in ("y", "yes"):
+                print("kept the model cache")
+                return EXIT_OK
+        if serving.remove_cache(runtime, args.volume):
+            print(f"removed the model cache {args.volume}, freeing {shown}")
+        else:
+            _fail(
+                f"cannot remove the model cache {args.volume}",
+                "stop the containers using it (agentplaykit model stop --all), then try again",
+                "serving.failed",
+            )
+            return EXIT_ENV
+    return EXIT_OK
+
+
 def cmd_model(args: argparse.Namespace) -> int:
-    """`agentplaykit model check` (SPEC-025 REL-011..014, CLI-020)."""
+    """`agentplaykit model check|serve|ps|stop|prune` (SPEC-025 REL-011..014, CLI-020, SPEC-033)."""
     from agentplaykit import bench, modelcheck
 
+    if args.model_command == "serve":
+        return cmd_model_serve(args)
+    if args.model_command in ("ps", "stop", "prune"):
+        return cmd_model_containers(args)
     if args.model_command != "check":
-        _err("usage: agentplaykit model check --agent <agent>; see agentplaykit model --help")
+        _err("usage: agentplaykit model check|serve|ps|stop|prune; see agentplaykit model --help")
         return EXIT_USAGE
     try:
         agent = bench.parse_agent(args.agent)
@@ -857,6 +978,19 @@ def _doctor_sandbox(line: Any) -> None:
     left = runtime.leftovers()
     if left:
         line("info", f"{len(left)} leftover sandbox container(s)", "agentplaykit sandbox prune")
+    from agentplaykit.agents import serving
+
+    rows = serving.listing(runtime)  # SRV-009: model containers left from earlier runs
+    kept = [r for r in rows if r["kept"]]
+    stray = [r for r in rows if not r["kept"]]
+    if kept:
+        line("info", f"{len(kept)} kept model container(s) running", "agentplaykit model ps")
+    if stray:
+        line(
+            "info",
+            f"{len(stray)} leftover model container(s)",
+            "agentplaykit model prune",
+        )
 
 
 def cmd_sandbox_prune(args: argparse.Namespace) -> int:
@@ -1016,7 +1150,9 @@ def build_parser() -> argparse.ArgumentParser:
     b_board.add_argument("--out", default="board", help="folder to write (default board)")
     bench.set_defaults(func=cmd_bench)
 
-    model = sub.add_parser("model", help="check how reliably a model plays")
+    model = sub.add_parser(
+        "model", help="check how reliably a model plays, and serve models in containers"
+    )
     model_sub = model.add_subparsers(dest="model_command")
     m_check = model_sub.add_parser(
         "check", help="play short games in three settings and recommend one (SPEC-025)"
@@ -1040,6 +1176,31 @@ def build_parser() -> argparse.ArgumentParser:
     )
     m_check.add_argument("--workers", type=int, default=1, help="games played at once")
     m_check.add_argument("--budget", type=float, help="stop starting games after this many USD")
+    m_serve = model_sub.add_parser(
+        "serve", help="start an agent's model container and print its base_url (SPEC-033)"
+    )
+    m_serve.add_argument(
+        "agent",
+        help="an agent with serve: a mapping ({use: ollama, config: {model: llama3.2, "
+        "serve: {engine: ollama}}}) or a YAML file holding one",
+    )
+    m_serve.add_argument("--seconds", type=float, help=argparse.SUPPRESS)  # tests
+    for name, text in (
+        ("ps", "list running model containers"),
+        ("stop", "stop model containers by key, or all"),
+        ("prune", "remove leftover model containers (and, with --cache, the model cache)"),
+    ):
+        m = model_sub.add_parser(name, help=text)
+        m.add_argument(
+            "--runtime", default="auto", choices=["auto", "docker", "podman"], help="which runtime"
+        )
+        if name == "stop":
+            m.add_argument("key", nargs="?", help="the serving key (or its start) from model ps")
+            m.add_argument("--all", action="store_true", help="stop every model container")
+        if name == "prune":
+            m.add_argument("--cache", action="store_true", help="also remove the model cache")
+            m.add_argument("--volume", default="agentplaykit-models", help=argparse.SUPPRESS)
+            m.add_argument("--yes", action="store_true", help="do not ask before removing")
     model.set_defaults(func=cmd_model)
 
     new = sub.add_parser(
@@ -1096,6 +1257,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
 
 def _main(argv: Optional[List[str]] = None) -> int:
+    from agentplaykit.agents.serving import ServingError
     from agentplaykit.evals.report import ReportError
     from agentplaykit.registry import RegistryError
     from agentplaykit.scenario import ScenarioError
@@ -1132,6 +1294,11 @@ def _main(argv: Optional[List[str]] = None) -> int:
     except KeyboardInterrupt:
         _err("stopped with Ctrl+C [run.interrupted]")
         return 130
+    except ServingError as exc:  # SPEC-033: a model container could not start
+        if args.debug:
+            traceback.print_exc()
+        _fail(str(exc), exc.fix, exc.code)
+        return EXIT_ENV
     except Exception as exc:  # ERR-013: an unexpected problem is a bug in AgentPlay
         if args.debug:
             traceback.print_exc()

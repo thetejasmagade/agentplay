@@ -219,6 +219,54 @@
                 "type": "string",
                 "description": "display name from the scenario (LOG-023)"
               },
+              "serving": {
+                "type": "object",
+                "description": "what served the model when AgentPlay started it (LOG-023, SPEC-033 SRV-016)",
+                "required": [
+                  "engine",
+                  "image",
+                  "model",
+                  "key"
+                ],
+                "properties": {
+                  "engine": {
+                    "type": "string"
+                  },
+                  "image": {
+                    "type": "string"
+                  },
+                  "digest": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "model": {
+                    "type": "string"
+                  },
+                  "revision": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "gpus": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "key": {
+                    "type": "string"
+                  },
+                  "start_s": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                }
+              },
               "wrap": {
                 "type": "array",
                 "description": "the agent's wrapper stack: name and redacted config (LOG-025)",

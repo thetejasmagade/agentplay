@@ -16,7 +16,8 @@ MAX_WHAT = 300  # ERR-003
 
 
 class Code(NamedTuple):
-    kind: str  # config, environment, provider, agent, human, world, evaluator, limit, run, internal
+    kind: str  # config, environment, serving, provider, agent, human, world, evaluator, limit,
+    #            run, internal
     title: str  # a short description, used as the Troubleshooting heading
     fix: str  # the default fix
 
@@ -49,6 +50,23 @@ CATALOG: Dict[str, Code] = {
         "environment",
         "AgentPlay cannot write its files here",
         "run from a folder you can write to, or choose another one with --out",
+    ),
+    "environment.no_gpu": Code(
+        "environment",
+        "The container runtime cannot use a GPU",
+        "install the NVIDIA Container Toolkit and restart the runtime, or set serve.gpus: none",
+    ),
+    # serving: a model container AgentPlay starts (SPEC-033)
+    "serving.failed": Code(
+        "serving",
+        "A model container did not start or stopped",
+        "read the server's log under serving/ next to the run log, or watch it start with "
+        "agentplaykit model serve",
+    ),
+    "serving.out_of_memory": Code(
+        "serving",
+        "A model container ran out of memory",
+        "serve a smaller model or quantisation, or give it more memory with serve.memory",
     ),
     # provider: the model service an agent calls
     "provider.auth": Code(

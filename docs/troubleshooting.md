@@ -60,6 +60,26 @@ Default fix: install Docker or Podman and start it; only sandbox worlds need it.
 
 Default fix: run from a folder you can write to, or choose another one with --out.
 
+### environment.no_gpu {#environment.no_gpu}
+
+**The container runtime cannot use a GPU.** A served model asked for GPUs (`serve.gpus: all` or a list, or vLLM, which needs one), but Docker or Podman cannot pass NVIDIA GPUs into containers here. Install the NVIDIA Container Toolkit and restart the runtime, or serve on the CPU with `gpus: none` and engine `ollama` or `llamacpp`. On macOS, containers cannot use the Mac's GPU at all: install Ollama natively and use `base_url`. See [Models in containers](guides/model-containers.md).
+
+Default fix: install the NVIDIA Container Toolkit and restart the runtime, or set serve.gpus: none.
+
+## Model containers
+
+### serving.failed {#serving.failed}
+
+**A model container did not start or stopped.** AgentPlay started the model server for an agent's `serve:`, and it failed: the image could not be pulled, the model name is wrong, the download did not finish within `serve.ready_s`, or the server stopped. The server's own log is kept next to the run log, in `<run>-files/serving/<engine>.log`. `agentplaykit model serve` starts the same container and shows its progress.
+
+Default fix: read the server's log under serving/ next to the run log, or watch it start with agentplaykit model serve.
+
+### serving.out_of_memory {#serving.out_of_memory}
+
+**A model container ran out of memory.** The model server was stopped for lack of memory while loading or serving the model. Serve a smaller model or a smaller quantisation (for example `qwen2.5:3b` instead of `qwen2.5:14b`), raise `serve.memory`, or give Docker more memory (Docker Desktop: Settings, Resources).
+
+Default fix: serve a smaller model or quantisation, or give it more memory with serve.memory.
+
 ## Model services
 
 ### provider.auth {#provider.auth}

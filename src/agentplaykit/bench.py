@@ -842,6 +842,25 @@ def _activity(
     return actions, limited, browsers
 
 
+def _served(folder: Path, tasks: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The distinct model containers that served the tested agent (SPEC-033 SRV-016)."""
+    found: List[Dict[str, Any]] = []
+    for t in tasks:
+        for run in t["runs"]:
+            try:
+                events = _read_events(folder / run["log"])
+            except (OSError, ValueError):
+                continue
+            start = events[0] if events and events[0].get("type") == "run_start" else {}
+            for a in start.get("agents") or []:
+                info = a.get("serving") if a.get("id") == t["role"] else None
+                if isinstance(info, dict):
+                    keep = {k: v for k, v in info.items() if k != "start_s"}
+                    if keep not in found:
+                        found.append(keep)
+    return found
+
+
 def _usage(folder: Path, logs: List[str]) -> Tuple[float, int]:
     cost, tokens = 0.0, 0
     for rel in logs:
@@ -938,6 +957,7 @@ def run_bench(
             "name": label,
             "spec": redact(_portable(agent), secrets),
             "model_revisions": list(manifest.get("model_revisions") or []),
+            **({"serving": served} if (served := _served(folder, tasks)) else {}),
         },
         "created": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "versions": {
@@ -1213,6 +1233,7 @@ def board_data(paths: Sequence[PathLike]) -> Tuple[Dict[str, Any], List[Tuple[Pa
                     "actions": sub.get("actions"),
                     "limit_runs": sub.get("limit_runs"),
                     "browsers": (sub.get("environment") or {}).get("browser", []),
+                    "serving": sub["agent"].get("serving", []),
                 }
             )
         notes = []
