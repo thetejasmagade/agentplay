@@ -191,7 +191,7 @@ feedback.
 - A scripted reference agent that solves every task, and a random clicker as the first baseline.
 
 **v0.23: Models in containers** (connect agents), **planned** · spec:
-[SPEC-033 model containers](specs/SPEC-033-model-containers.md) (draft)
+[SPEC-033 model containers](specs/SPEC-033-model-containers.md)
 
 - `serve:` in an agent's config: AgentPlay starts Ollama, vLLM or llama.cpp in Docker or
   Podman, downloads the model once into a shared cache, and removes the container afterwards.

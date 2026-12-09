@@ -50,7 +50,8 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
   | Kind | Codes |
   | --- | --- |
   | config | `config.invalid`, `config.missing_key`, `config.missing_extra` |
-  | environment | `environment.runtime_missing`, `environment.not_writable` |
+  | environment | `environment.runtime_missing`, `environment.not_writable`, `environment.no_gpu` (SPEC-033) |
+  | serving | `serving.failed`, `serving.out_of_memory` (SPEC-033) |
   | provider | `provider.auth`, `provider.model_not_found`, `provider.rate_limited`, `provider.quota`, `provider.bad_request`, `provider.no_structured_output`, `provider.unavailable`, `provider.unreachable`, `provider.timeout` |
   | agent | `agent.format`, `agent.crashed` |
   | human | `human.no_terminal`, `human.not_here` (SPEC-027) |
@@ -197,6 +198,7 @@ In the log:
 - 2026-12-03: Implemented in v0.11.0; every requirement has a test.
 - 2026-12-03: Added `provider.no_structured_output` (ERR-006), with SPEC-025.
 - 2026-12-04: Added the `human` codes (ERR-004), with SPEC-027.
+- 2026-12-09: Added the `serving` codes and `environment.no_gpu` (ERR-004), with SPEC-033.
 
 ## Changes to other specs on acceptance
 - **SPEC-001:** `describe()` MAY include `decided_by: "judge"` (ERR-008).

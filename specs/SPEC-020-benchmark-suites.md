@@ -53,7 +53,8 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
   experiment machinery (resumable, budgeted, parallel, SPEC-019):
   `agentplaykit bench run <suite> --agent <agent file or reference> [--workers N]`. It MUST write
   `submission.json` with the suite identity, the agent (redacted config, wrappers, model
-  revisions), each log's hash, and the scores.
+  revisions, and `serving` when AgentPlay served the model, SPEC-033 SRV-016), each log's hash,
+  and the scores.
 - **BEN-005** A task's raw score MUST be the mean of its metric over its seeds, where one run
   scores:
   - `win_rate`: 1 when the tested agent is among the winners, else 0;
@@ -94,7 +95,7 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
 - **BEN-011** `agentplaykit bench board <submissions...> --out DIR` MUST build `board.html` and
   `board.json`: agents ranked by combined score with intervals, per-tag scores with intervals
   when tasks have tags, per-task scores, cost and tokens
-  per submission, model revisions and dates, with adjacent agents whose intervals overlap marked
+  per submission, model revisions and dates, the serving engine and image when there is one, with adjacent agents whose intervals overlap marked
   "not clearly different" (as RPT-015). Only submissions of the same suite version are ranked
   together; others are listed separately.
 - **BEN-012** The board MUST follow the page rules of SPEC-012 (one static file, data shown only
@@ -163,6 +164,8 @@ agentplaykit bench board runs/agentplay-basics-1.0.0/*/submission.json --out boa
 - 2026-12-04: `bench run` refuses a human agent (SPEC-027 HUM-014).
 - 2026-12-08: Task `tags` and per-tag scores (BEN-001, BEN-011), a suite `solver` played by the
   lock, image recipe hashes, and site hashes checked by verify (BEN-002, BEN-008), for SPEC-032.
+- 2026-12-09: Submissions carry `serving` and the board shows engine and image (BEN-004,
+  BEN-011), for SPEC-033.
 
 ## Changes to other specs on acceptance
 - **SPEC-007, new CLI-019:** `bench lock|run|verify|board`.

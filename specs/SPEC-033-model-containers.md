@@ -1,6 +1,6 @@
 # SPEC-033: Model containers
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Milestone:** v0.23 "Models in containers"
 - **Owners:** lead maintainer
 
@@ -199,19 +199,31 @@ serve:
 ```
 
 ## 6. Open questions
-- **Apple silicon:** containers on macOS cannot use the Mac's GPU, so Ollama in a container is
-  CPU-only there and much slower than Ollama installed natively. Should `gpus: auto` on macOS
-  suggest the native install instead, or only warn?
-- **AMD GPUs:** ROCm images exist for Ollama and vLLM. Supporting them needs other device flags
-  and a second set of pinned images; leave for later unless asked.
-- **Remote machines:** starting the container on another host over SSH or a remote Docker
-  context would serve large models from a GPU server. Out of scope here; `base_url` to a server
-  started there by hand still works.
-- **Pinned model digests:** Ollama reports a model digest and vLLM can take a Hugging Face
-  revision. Should a benchmark run *require* a pinned revision, so a submission names exactly
-  which weights it ran?
-- **Images per release:** each AgentPlay release pins engine images. Updating a pin changes what
-  a scenario serves; is that a minor version change, with a changelog line naming the new tags?
+None open. Settled on acceptance:
+- **Apple silicon:** containers on macOS cannot use the Mac's GPU. With `gpus: auto` on macOS,
+  AgentPlay MUST warn that the model runs on the CPU and suggest installing Ollama natively and
+  using `base_url`; it still starts the container.
+- **AMD GPUs and remote machines:** later, in their own spec.
+- **Pinned model digests:** recorded when the engine reports them (SRV-016), not required.
+- **Images per release:** updating a pinned image is a minor version change, with a changelog
+  line naming the new tags.
 
 ## 7. Change log
 - 2026-12-09: Initial draft.
+- 2026-12-09: Accepted by the lead maintainer for v0.23, with details settled for the build:
+  - the pinned images are `ollama/ollama:0.40.18`, `vllm/vllm-openai:v0.34.0` and
+    `ghcr.io/ggml-org/llama.cpp:server-b12375`;
+  - for `llamacpp`, `serve.model` names a GGUF file as `<huggingface repo>:<quant>`
+    (llama.cpp's `-hf`), downloaded into the cache;
+  - workers of an experiment find the container by its serving-key label; only the process that
+    started it removes it;
+  - the new error codes are `serving.failed`, `serving.out_of_memory` and `environment.no_gpu`;
+  - the open questions are settled in section 6.
+
+## Changes to other specs on acceptance
+- **SPEC-003, LOG-023:** `run_start.agents[]` MAY carry `serving` (SRV-016).
+- **SPEC-007, CLI-020:** `model serve|ps|stop|prune`; CLI-015: `doctor` reports leftover model
+  containers.
+- **SPEC-009, ADP-024:** chat agents take `serve` (SRV-001).
+- **SPEC-020, BEN-004 and BEN-011:** submissions carry `serving`; the board shows engine and image.
+- **SPEC-023, ERR-004:** the `serving` codes and `environment.no_gpu`.
