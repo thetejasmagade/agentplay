@@ -727,9 +727,13 @@ def test_SRV_016_serving_recorded_in_run_start_and_submissions(
     tasks = [{"role": "x", "runs": [{"log": result.log_path.name}]}]
     served = bench._served(folder, tasks)
     assert served == [{k: v for k, v in info.items() if k != "start_s"}]
-    sub_schema = json.loads((ROOT / "specs" / "schemas" / "submission.schema.json").read_text())
+    sub_schema = json.loads(
+        (ROOT / "specs" / "schemas" / "submission.schema.json").read_text(encoding="utf-8")
+    )
     assert "serving" in sub_schema["properties"]["agent"]["properties"]
-    js = (ROOT / "src" / "agentplaykit" / "viewer" / "assets" / "viewer.js").read_text()
+    js = (ROOT / "src" / "agentplaykit" / "viewer" / "assets" / "viewer.js").read_text(
+        encoding="utf-8"
+    )
     assert "Served by AgentPlay" in js and '"Engine", "Image"' in js
 
 
