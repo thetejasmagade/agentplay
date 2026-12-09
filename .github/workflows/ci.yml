@@ -96,8 +96,8 @@ jobs:
       - run: python -m pytest tests/conformance/test_workspace.py -k WSP_019 -q -rs  # SPEC-030 previews
 
   sandbox:
-    # SPEC-014 sandbox worlds, SPEC-030 workspaces, SPEC-031 browsers and the SPEC-032 web
-    # benchmark on a real Docker engine
+    # SPEC-014 sandbox worlds, SPEC-030 workspaces, SPEC-031 browsers, the SPEC-032 web
+    # benchmark and SPEC-033 model containers on a real Docker engine
     runs-on: ubuntu-latest
     env:
       AGENTPLAYKIT_REQUIRE_DOCKER: "1"  # fail instead of skipping if Docker is missing
@@ -113,6 +113,22 @@ jobs:
         run: |
           agentplaykit bench run agentplay-web-basics --agent src/agentplaykit/suites/agentplay-web-basics/web_agents.py:Reference --name web-reference --out runs --workers 4
           python scripts/web_bench_ci.py runs/agentplay-web-basics-1.0.0/web-reference/submission.json
+      - name: A real Ollama served by AgentPlay plays one game, and nothing is left (SPEC-033 SRV-021)
+        run: |
+          python -m pytest tests/conformance/test_serving.py -q -rs
+          cat > served.yaml <<'YAML'
+          agentplay: 1
+          name: served-ollama
+          world: {use: tic-tac-toe}
+          limits: {max_illegal: 9}
+          agents:
+            - {id: x, use: ollama, config: {model: "smollm2:135m", serve: {engine: ollama, gpus: none}}}
+            - {id: o, use: scripted/random}
+          YAML
+          agentplaykit play served.yaml --out runs/served-ollama.jsonl
+          python -c "import json; s = json.loads(open('runs/served-ollama.jsonl').readline())['agents'][0]['serving']; print(s); assert s['engine'] == 'ollama' and s['digest']"
+          test -z "$(docker ps -aq --filter label=agentplaykit=model)"
+          test -z "$(docker network ls -q --filter label=agentplaykit=model)"
 
   pip-install:
     # pip must work with no extra tooling (ADR-0002). uv only provides the interpreter:
