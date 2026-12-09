@@ -107,6 +107,7 @@ def test_ERR_002_catalog() -> None:
         "provider",
         "agent",
         "human",  # SPEC-027
+        "serving",  # SPEC-033
         "world",
         "evaluator",
         "limit",
@@ -149,7 +150,8 @@ def test_ERR_003_plain_text_and_secrets(tmp_path: Path, monkeypatch: pytest.Monk
 def test_ERR_004_catalog_has_the_required_codes() -> None:
     required = {
         "config.invalid", "config.missing_key", "config.missing_extra",
-        "environment.runtime_missing", "environment.not_writable",
+        "environment.runtime_missing", "environment.not_writable", "environment.no_gpu",
+        "serving.failed", "serving.out_of_memory",
         "provider.auth", "provider.model_not_found", "provider.rate_limited", "provider.quota",
         "provider.bad_request", "provider.unavailable", "provider.unreachable", "provider.timeout",
         "agent.format", "agent.crashed", "world.rejected", "world.bug",
