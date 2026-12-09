@@ -1,6 +1,6 @@
 # SPEC-033: Model containers
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Milestone:** v0.23 "Models in containers"
 - **Owners:** lead maintainer
 
@@ -219,6 +219,9 @@ None open. Settled on acceptance:
     started it removes it;
   - the new error codes are `serving.failed`, `serving.out_of_memory` and `environment.no_gpu`;
   - the open questions are settled in section 6.
+- 2026-12-09: Implemented in v0.23.0; every requirement has a test. The port of SRV-006 is
+  published by a small relay container (`alpine/socat:1.8.1.1`, pinned, with the same labels),
+  so the engine itself can sit on an internal network with no route to the internet (SRV-014).
 
 ## Changes to other specs on acceptance
 - **SPEC-003, LOG-023:** `run_start.agents[]` MAY carry `serving` (SRV-016).
