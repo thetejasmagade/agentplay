@@ -199,7 +199,7 @@ feedback.
 - The run log records the engine, image digest, model and GPU, so a local-model result can be
   repeated from the scenario.
 
-**v0.24: Worlds over HTTP** (build worlds), **planned** · spec:
+**v0.24: Worlds over HTTP** (build worlds), **released** · spec:
 [SPEC-034 worlds over HTTP](specs/SPEC-034-worlds-over-http.md)
 
 - A small JSON-over-HTTP protocol for worlds, so a game or simulator in any language can take
