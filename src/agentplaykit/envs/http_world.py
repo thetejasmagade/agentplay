@@ -261,7 +261,7 @@ _ATEXIT = [False]
 
 def _kill_tree(proc: subprocess.Popen[bytes]) -> None:
     """Stop a started server and the processes it started (HTW-011)."""
-    if os.name == "nt":
+    if sys.platform == "win32":  # sys.platform, so type checkers see each branch's own API
         subprocess.run(
             ["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True, check=False
         )
@@ -271,7 +271,7 @@ def _kill_tree(proc: subprocess.Popen[bytes]) -> None:
     try:
         proc.wait(timeout=5)
     except subprocess.TimeoutExpired:
-        if os.name != "nt":
+        if sys.platform != "win32":
             with contextlib.suppress(OSError):
                 os.killpg(proc.pid, signal.SIGKILL)
         proc.kill()
@@ -354,8 +354,8 @@ def _start_process(config: Dict[str, Any], base_dir: Optional[Path], key: str) -
     started.log_path = log
     cmd = _command(config["start"])
     kwargs: Dict[str, Any] = {}
-    if os.name == "nt":
-        kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP  # type: ignore[attr-defined]
+    if sys.platform == "win32":
+        kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
     else:
         kwargs["start_new_session"] = True
     try:
