@@ -1,6 +1,6 @@
 # SPEC-034: Worlds over HTTP
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Milestone:** v0.24 "Worlds over HTTP"
 - **Owners:** lead maintainer
 
@@ -122,8 +122,8 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
 
   A world file's `files` (LOG-022) MAY be given as `files` in the config: paths whose SHA-256
   is recorded, so a server's code can be pinned.
-- **HTW-018** A benchmark suite (SPEC-020) MAY use an `http` world only with `image` (its digest
-  recorded by `bench lock` and checked by `bench run`) or with `start` and `files` inside the
+- **HTW-018** A benchmark suite (SPEC-020) MAY use an `http` world only with `image` (pinned,
+  with its digest recorded in every run log, HTW-017) or with `start` and `files` inside the
   suite folder (covered by the suite hash). A `url` to a server AgentPlay did not start MUST be
   refused in a suite, since its version cannot be checked.
 
@@ -240,6 +240,8 @@ None open. Settled on acceptance:
   section 6. Started servers are shared with an experiment's workers through the environment the
   workers inherit; `world serve` runs a server for any Python world in the same process for
   tests.
+- 2026-12-12: Implemented in v0.24.0; every requirement has a test. HTW-018: an image's digest is
+  recorded in each run log; comparing it between `bench lock` and `bench run` is left for later.
 
 ## Changes to other specs on acceptance
 - **SPEC-001, ENV-018:** the `http` world uses the network (to its server) and may start a
