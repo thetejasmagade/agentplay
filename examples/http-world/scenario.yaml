@@ -1,0 +1,15 @@
+# A world written in Node.js. AgentPlay starts server.js, plays, and stops it (SPEC-034).
+#   agentplaykit test examples/http-world/scenario.yaml   checks the server against the protocol
+#   agentplaykit play examples/http-world/scenario.yaml
+# Swap an agent for a model, e.g. {id: a, use: ollama, config: {model: "qwen2.5:3b"}}.
+agentplay: 1
+name: race-to-target
+world:
+  use: http
+  config:
+    start: [node, server.js]   # the server reads its port from AGENTPLAY_PORT
+    files: [server.js]         # recorded by SHA-256 in the run log
+    config: {}                 # passed to the server; {target: 21} fixes the target
+agents:
+  - {id: a, use: scripted/random}
+  - {id: b, use: scripted/random}

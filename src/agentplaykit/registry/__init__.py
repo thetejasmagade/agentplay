@@ -64,6 +64,10 @@ BUILTINS: Dict[str, Dict[str, Tuple[str, str]]] = {
             "Agents share one isolated computer to do any task, checked afterwards "
             "(needs Docker or Podman)",
         ),
+        "http": (
+            "agentplaykit.envs.http_world:HttpWorld",
+            "A world that runs as its own server, in any language (SPEC-034)",
+        ),
         "browser": (
             "agentplaykit.envs.browser:Browser",
             "Agents use a real web browser on a local or allowed site, with evidence and "
