@@ -76,11 +76,18 @@ class _WorldError(Exception):
     """A world failed; `where` names the file and line of the failure when known (ERR-008)."""
 
     def __init__(
-        self, message: str, where: Optional[Dict[str, Any]] = None, what: str = ""
+        self,
+        message: str,
+        where: Optional[Dict[str, Any]] = None,
+        what: str = "",
+        code: str = "world.bug",
+        fix: Optional[str] = None,
     ) -> None:
         super().__init__(message)  # the technical text, kept in run_end.error
         self.where = where
         self.what = what or message  # the plain sentence shown to people (ERR-003)
+        self.code = code  # world.bug, or a world server's own code (SPEC-034 HTW-009)
+        self.fix = fix
 
 
 def _failure_place(exc: BaseException) -> Optional[Dict[str, Any]]:
@@ -166,6 +173,11 @@ class _Episode:
         except PlainDataError as exc:
             raise _WorldError(str(exc)) from exc
         except Exception as exc:
+            code = getattr(exc, "code", None)
+            if isinstance(code, str) and code.startswith(("world.", "environment.")):
+                raise _WorldError(  # a world server's problem, with its own code and fix
+                    f"{self.name}.{method}: {exc}", None, str(exc), code, getattr(exc, "fix", None)
+                ) from exc
             raise _WorldError(
                 f"{self.name}.{method} raised {type(exc).__name__}: {exc}",
                 _failure_place(exc),
@@ -188,7 +200,7 @@ class _Episode:
                 start,
                 error=str(exc),
                 started=False,
-                explanation=record("world.bug", exc.what, None, exc.where),
+                explanation=record(exc.code, exc.what, exc.fix, exc.where),
             )
         self.check_agents(world_agents)
 
@@ -232,7 +244,7 @@ class _Episode:
                 None,
                 start,
                 error=str(exc),
-                explanation=record("world.bug", exc.what, None, exc.where),
+                explanation=record(exc.code, exc.what, exc.fix, exc.where),
             )
 
     def check_agents(self, world_agents: Sequence[str]) -> None:
@@ -277,6 +289,8 @@ class _Episode:
             info["view"] = desc["view"]
         if isinstance(desc.get("kind"), str) and isinstance(desc.get("files"), dict):
             info["kind"], info["files"] = desc["kind"], dict(desc["files"])  # LOG-022, NCW-005
+        if desc.get("kind") == "http" and isinstance(desc.get("server"), dict):
+            info["server"] = dict(desc["server"])  # LOG-022, SPEC-034 HTW-017
         if isinstance(desc.get("workspace"), dict):  # WSP-004, WSP-009: network, root, its id
             info["workspace"] = desc["workspace"]
         if isinstance(desc.get("browser"), dict):  # BRW-005, BRW-009: sites, browser, image

@@ -138,6 +138,16 @@ CATALOG: Dict[str, Code] = {
         "The world's code failed",
         "fix the world's code at the file and line shown; run agentplaykit test on its file",
     ),
+    "world.unreachable": Code(  # SPEC-034
+        "world",
+        "AgentPlay cannot reach the world server",
+        "start the world server (or check its url and start command), then try again",
+    ),
+    "world.protocol": Code(  # SPEC-034
+        "world",
+        "The world server's answer does not follow the protocol",
+        "fix the server; agentplaykit test <url> checks every answer",
+    ),
     # evaluator: checkers and judges
     "evaluator.invalid_result": Code(
         "evaluator",

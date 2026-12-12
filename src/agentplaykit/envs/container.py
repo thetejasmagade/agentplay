@@ -15,6 +15,7 @@ import threading
 from typing import Any, Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 LABEL = "agentplaykit=sandbox"
+WORLD_LABEL = "agentplaykit=world"  # world-server containers (SPEC-034)
 
 
 class ContainerError(RuntimeError):
@@ -157,14 +158,22 @@ class Runtime:
         return True, version
 
     def leftovers(self) -> List[str]:
-        r = self(["ps", "-aq", "--filter", f"label={LABEL}"], timeout=30)
-        return r.stdout.decode().split() if r.returncode == 0 else []
+        """Sandbox containers, and world-server containers (SPEC-034 HTW-012)."""
+        ids: List[str] = []
+        for label in (LABEL, WORLD_LABEL):
+            r = self(["ps", "-aq", "--filter", f"label={label}"], timeout=30)
+            if r.returncode == 0:
+                ids += [i for i in r.stdout.decode().split() if i not in ids]
+        return ids
 
     def prune(self) -> List[str]:
         """Remove every container AgentPlay labelled, and nothing else (SBX-018)."""
         ids = self.leftovers()
         for cid in ids:
             self(["rm", "-f", cid], timeout=60)
+        r = self(["network", "ls", "-q", "--filter", f"label={WORLD_LABEL}"], timeout=30)
+        for nid in r.stdout.decode().split() if r.returncode == 0 else []:
+            self(["network", "rm", nid], timeout=60)
         return ids
 
 

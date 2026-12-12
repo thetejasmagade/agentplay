@@ -46,6 +46,7 @@ OPENSPIEL_TARGET = "agentplaykit.envs.openspiel:OpenSpiel"
 SANDBOX_TARGET = "agentplaykit.envs.sandbox:Sandbox"
 WORKSPACE_TARGET = "agentplaykit.envs.workspace:Workspace"
 BROWSER_TARGET = "agentplaykit.envs.browser:Browser"
+HTTP_TARGET = "agentplaykit.envs.http_world:HttpWorld"
 KIND_WORD = {"env": "world", "agent": "agent", "evaluator": "evaluator", "wrapper": "wrapper"}
 MISSING_FIX = {
     "agentplay": 'add "agentplay: 1" as the first line',
@@ -458,6 +459,11 @@ def _load(
         )
         for fld, message, fix, code in config_problems(world.config, count):
             loader.add("agents" if fld == "agents" else f"world.{fld}", message, fix, code)
+    if world.entry is not None and world.entry.target == HTTP_TARGET:
+        from agentplaykit.envs.http_world import config_problems as http_problems
+
+        for fld, what, fix in http_problems(world.config, base_dir):  # HTW-007, offline
+            loader.add(f"world.config.{fld}", what, fix)
     if world.entry is not None and world.entry.target == BROWSER_TARGET:
         from agentplaykit.envs.browser import config_problems as browser_problems
 
@@ -642,6 +648,9 @@ def prepare(scenario: Scenario, registry: Optional[Registry] = None) -> Prepared
     world: Environment = build(scenario.world, "env")
     if hasattr(world, "base_dir") and scenario.base_dir is not None:
         world.base_dir = scenario.base_dir  # task folders are relative to the scenario
+    server_hook = getattr(world, "start_server", None)
+    if callable(server_hook):  # SPEC-034 HTW-014: started before the run's clock
+        server_hook(log_path.parent / f"{log_path.stem}-files")
 
     def build_agent(comp: Component) -> Agent:
         agent: Agent = build(comp, "agent")

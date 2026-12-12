@@ -53,6 +53,7 @@ nav:
       - Play it yourself: guides/play-yourself.md
       - Game library: guides/game-library.md
       - Worlds without code: guides/worlds-without-code.md
+      - Worlds over HTTP: guides/http-worlds.md
       - Behaviour metrics: guides/behaviour.md
       - Strategy analysis: guides/strategy.md
       - World helpers: guides/world-helpers.md
