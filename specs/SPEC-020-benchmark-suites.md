@@ -32,7 +32,7 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
   `evaluator:<name>.<field>`), `baseline` and `reference` (each an agent reference or a fixed
   number), and MAY have `opponents` (agent references for the scenario's other slots),
   `weight` (default 1), `requires` (`docker` or `gpu`) and `tags` (words that group tasks, such
-  as skills, SPEC-032 WEB-012). The suite MAY name a `solver` (an agent reference, BEN-002). It MUST validate against
+  as skills, SPEC-032 WEB-012). The suite MAY name a `solver` (an agent reference, BEN-002). A task MAY use an `http` world only as SPEC-034 HTW-018 allows. It MUST validate against
   `specs/schemas/suite.schema.json`, and every task's `scenario` (a path relative to the suite
   file), `role` and `opponents` MUST name files and agent slots that exist.
 - **BEN-002** A suite's identity MUST be its name, version and a content hash over every file in
@@ -166,6 +166,7 @@ agentplaykit bench board runs/agentplay-basics-1.0.0/*/submission.json --out boa
   lock, image recipe hashes, and site hashes checked by verify (BEN-002, BEN-008), for SPEC-032.
 - 2026-12-09: Submissions carry `serving` and the board shows engine and image (BEN-004,
   BEN-011), for SPEC-033.
+- 2026-12-12: `http` worlds in suites (BEN-001), for SPEC-034.
 
 ## Changes to other specs on acceptance
 - **SPEC-007, new CLI-019:** `bench lock|run|verify|board`.

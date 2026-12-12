@@ -1,6 +1,6 @@
 # SPEC-034: Worlds over HTTP
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Milestone:** v0.24 "Worlds over HTTP"
 - **Owners:** lead maintainer
 
@@ -224,21 +224,22 @@ agentplaykit new world grid-race --http                                        #
 ```
 
 ## 6. Open questions
-- **REST paths or one JSON-RPC endpoint?** Paths read well with curl and in any web framework;
-  one `POST /rpc` with `{method, params}` is simpler to proxy. The draft uses paths.
-- **Fewer round trips:** `observe` returns observation and actions together, and `step` returns
-  the new state. Should `step` also return the next agent's observation, to save one request per
-  turn for slow, remote worlds?
-- **Remote worlds at all?** Loopback only would be simpler and safer; the draft allows remote
-  hosts behind two explicit settings, for simulators that live on another machine.
-- **Messages between agents:** the draft never sends them to the world (SPEC-008 keeps them in
-  the bus). Some negotiation worlds may want to see them; that would be an opt-in field in
-  `describe`.
-- **Determinism:** the client cannot prove a server is deterministic. `agentplaykit test`
-  checks it; should benchmark lock also replay one seed twice through the server?
+None open. Settled on acceptance:
+- **REST paths**, as drafted: they read well with curl and in any web framework.
+- **Round trips:** `step` does not return the next observation in protocol 1. A later minor
+  version MAY add it as an optional field that old clients ignore.
+- **Remote worlds** are allowed behind `allow_remote` (and `allow_insecure_http` for plain
+  http), as drafted.
+- **Messages between agents** are never sent to the world in protocol 1.
+- **Determinism:** checked by `agentplaykit test`; `bench lock` does not replay seeds through the
+  server.
 
 ## 7. Change log
 - 2026-12-12: Initial draft.
+- 2026-12-12: Accepted by the lead maintainer for v0.24, with the open questions settled in
+  section 6. Started servers are shared with an experiment's workers through the environment the
+  workers inherit; `world serve` runs a server for any Python world in the same process for
+  tests.
 
 ## Changes to other specs on acceptance
 - **SPEC-001, ENV-018:** the `http` world uses the network (to its server) and may start a

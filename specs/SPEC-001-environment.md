@@ -47,7 +47,7 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
 - **ENV-016** Everything crossing the interface MUST be plain data; the core MUST reject non-serializable values with an error naming the method and field.
 - **ENV-017** An environment SHOULD expose `describe() -> dict` with `name`, `version`, a short `rules` text for agents, and `simultaneous` (bool, default false).
 - **ENV-019** `describe()` MAY include `view`, a plain-data hint telling viewers how to draw observations (SPEC-012 VWR-012): a grid, or a text field shown as preformatted text.
-- **ENV-018** Environments MUST NOT read or write files, use the network, or write logs; only `core` writes the log (SEC-005). The exceptions are the built-in `sandbox`, `workspace` and `browser` worlds, which control containers as SPEC-014, SPEC-030 and SPEC-031 describe, read only their task or site folders, and (the workspace and the browser) write the outputs and evidence a scenario asks for next to the log; ENV-001 to ENV-004 (same seed, same state) are relaxed for them, since programs inside a container may use the clock.
+- **ENV-018** Environments MUST NOT read or write files, use the network, or write logs; only `core` writes the log (SEC-005). The exceptions are the built-in `sandbox`, `workspace` and `browser` worlds, and the `http` world, which talks to its world server and may start it (SPEC-034), which control containers as SPEC-014, SPEC-030 and SPEC-031 describe, read only their task or site folders, and (the workspace and the browser) write the outputs and evidence a scenario asks for next to the log; ENV-001 to ENV-004 (same seed, same state) are relaxed for them, since programs inside a container may use the clock.
 - **ENV-021** `describe()` MAY include `behaviours` (label to definition), and step results MAY then carry `info.behaviour` (label to `true` or `false`) for the acting agent (SPEC-021 BHV-003).
 - **ENV-022** A world MAY name an `analyst` class; `describe()` then MUST include `analysis` (SPEC-022 STR-001, STR-003). `describe()` MAY include `best_responses`, a map from an opponent's move to the move that beats it (STR-009).
 - **ENV-020** `describe()` MAY include `decided_by: "judge"` for worlds with no rule-based winner, so a run that ends with no winner can say a judge is needed (SPEC-023 ERR-008).
@@ -109,3 +109,4 @@ Illegal tic-tac-toe move result: `{"ok": false, "error": "cell 4 is taken; legal
 - 2026-12-04: ENV-019 also allows a `text` view, with SPEC-028.
 - 2026-12-04: ENV-018 adds the `workspace` world, with SPEC-030.
 - 2026-12-04: ENV-018 adds the `browser` world, with SPEC-031.
+- 2026-12-12: ENV-018 adds the `http` world, with SPEC-034.
