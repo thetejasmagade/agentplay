@@ -199,7 +199,17 @@ feedback.
 - The run log records the engine, image digest, model and GPU, so a local-model result can be
   repeated from the scenario.
 
+**v0.24: Worlds over HTTP** (build worlds), **planned** · spec:
+[SPEC-034 worlds over HTTP](specs/SPEC-034-worlds-over-http.md) (draft)
+
+- A small JSON-over-HTTP protocol for worlds, so a game or simulator in any language can take
+  part, with runs, logs, the viewer, experiments and benchmarks working as before.
+- AgentPlay starts the world's server itself (a command or a pinned container) and stops it
+  afterwards.
+- `agentplaykit world serve` exposes any Python world, `agentplaykit test <url>` checks a server,
+  and starters in Python and Node.js.
+
 **Later**
 
-- External worlds over HTTP, and Minecraft.
+- Minecraft, built on worlds over HTTP.
 - Training data from logs, and publishing results to the Hugging Face Hub.
