@@ -11,6 +11,7 @@ world built from the session's config.
 from __future__ import annotations
 
 import json
+import socketserver
 import threading
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -146,6 +147,17 @@ class WorldServer:
             return 200, {"result": result, "state": session.state()}
 
 
+class _Server(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def server_bind(self) -> None:
+        """Skip http.server's reverse DNS lookup of the host, which can stall for a long time."""
+        socketserver.TCPServer.server_bind(self)
+        host, port = self.server_address[:2]
+        self.server_name = host.decode() if isinstance(host, bytes) else str(host)
+        self.server_port = int(port)
+
+
 def make_server(
     world: WorldServer, host: str = "127.0.0.1", port: int = 0, quiet: bool = True
 ) -> ThreadingHTTPServer:
@@ -188,8 +200,7 @@ def make_server(
             if not quiet:
                 super().log_message(*args)
 
-    server = ThreadingHTTPServer((host, port), Handler)
-    server.daemon_threads = True
+    server = _Server((host, port), Handler)
     return server
 
 

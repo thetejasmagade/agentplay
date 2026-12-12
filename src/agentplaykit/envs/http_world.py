@@ -472,8 +472,10 @@ def ensure_server(
             if log_dir is not None:
                 started.save_log(log_dir)
             started.stop()
+            tail = started.log_text().strip()[-300:]
             raise WorldServerError(
-                f"the world server {what} did not answer GET /agentplay within {ready_s:.0f} s",
+                f"the world server {what} did not answer GET /agentplay within {ready_s:.0f} s"
+                + (f"; its output ends: {tail}" if tail else "; it printed nothing"),
                 "world.unreachable",
                 f"check that it listens on the port in {PORT_ENV}, or raise ready_s",
             )
