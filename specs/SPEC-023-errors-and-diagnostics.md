@@ -55,7 +55,7 @@ Keywords MUST, SHOULD and MAY follow RFC 2119.
   | provider | `provider.auth`, `provider.model_not_found`, `provider.rate_limited`, `provider.quota`, `provider.bad_request`, `provider.no_structured_output`, `provider.unavailable`, `provider.unreachable`, `provider.timeout` |
   | agent | `agent.format`, `agent.crashed` |
   | human | `human.no_terminal`, `human.not_here` (SPEC-027) |
-  | world | `world.rejected`, `world.bug` |
+  | world | `world.rejected`, `world.bug`, `world.unreachable`, `world.protocol` (SPEC-034) |
   | evaluator | `evaluator.invalid_result`, `evaluator.bug` |
   | internal | `internal.bug` |
 
@@ -199,6 +199,7 @@ In the log:
 - 2026-12-03: Added `provider.no_structured_output` (ERR-006), with SPEC-025.
 - 2026-12-04: Added the `human` codes (ERR-004), with SPEC-027.
 - 2026-12-09: Added the `serving` codes and `environment.no_gpu` (ERR-004), with SPEC-033.
+- 2026-12-12: Added `world.unreachable` and `world.protocol` (ERR-004), with SPEC-034.
 
 ## Changes to other specs on acceptance
 - **SPEC-001:** `describe()` MAY include `decided_by: "judge"` (ERR-008).

@@ -6,6 +6,35 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-12
+
+"Worlds over HTTP": a world can be any program, in any language, that answers a few JSON requests.
+
+### Added
+- **The `http` world and protocol 1** (SPEC-034): six requests (`GET /agentplay`,
+  `POST /sessions`, `observe`, `step`, `forfeit`, `DELETE`), a published JSON Schema that
+  AgentPlay checks every answer against, a turn number so a repeated step cannot move twice, and
+  per-request size and time caps. To the runner it is like any other world: logs, the viewer,
+  evaluators, experiments, benchmarks and human play work unchanged. Tic-tac-toe played through
+  the protocol gives the same log as played directly.
+- **AgentPlay starts the server for you**: `start: [node, server.js]` (the port is in
+  `AGENTPLAY_PORT`) or a pinned `image` behind a loopback relay with no internet. One server is
+  shared by every run in a command and by an experiment's workers, `max_sessions` lowers
+  `--workers`, and the server is stopped at the end, also after an error or Ctrl+C.
+- **`agentplaykit world serve`** serves any Python world over the protocol, and
+  **`agentplaykit test <url | scenario>`** checks a server: handshake, schema, determinism,
+  illegal and stale steps, pure observe, turns, and independent sessions.
+- **Starters**: `agentplaykit new world NAME --http` writes a Python server with only the standard
+  library; `examples/http-world/` is the same game in Node.js with no dependencies, and CI checks
+  and plays it on Linux, macOS and Windows.
+- **Safety**: only loopback by default; remote worlds need `allow_remote` (and
+  `allow_insecure_http` for plain http); a world gets only the seed, its config, agent IDs and
+  moves; `token_env` is sent as a bearer token and never logged.
+- `run_start.world` records `kind: http`, the server's name, version, protocol, url or host,
+  command or image and digest, and the SHA-256 of `files`. Suites refuse a bare `url`.
+- Error codes `world.unreachable` and `world.protocol`, and the
+  [worlds over HTTP guide](https://agentplay.itejas.dev/guides/http-worlds/).
+
 ## [0.23.0] - 2026-12-09
 
 "Models in containers": AgentPlay starts an open model's server for you, and records what served

@@ -31,6 +31,10 @@ jobs:
       - run: uv run mypy
       - run: uv run pytest --cov
       - run: uv run coverage report --include='*/agentplaykit/core/*' --fail-under=90
+      - name: A world written in Node.js passes the protocol checks (SPEC-034 HTW-023)
+        run: uv run agentplaykit test examples/http-world/scenario.yaml
+      - name: and plays a game
+        run: uv run agentplaykit play examples/http-world/scenario.yaml
 
   checks:
     # Spec-link check (PRO-011) and license scan (plan section 6)

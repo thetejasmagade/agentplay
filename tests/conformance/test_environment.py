@@ -213,6 +213,7 @@ def test_ENV_018_worlds_do_not_touch_files_or_network() -> None:
     import agentplaykit.envs as envs
 
     sandbox = {"sandbox.py", "container.py"}  # the ENV-018 exception (SPEC-014)
+    sandbox |= {"http_world.py", "http_server.py", "http_check.py"}  # and SPEC-034's
     for path in Path(envs.__file__).parent.rglob("*.py"):
         if path.name in sandbox:
             continue

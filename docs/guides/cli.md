@@ -27,6 +27,8 @@
 | `agentplaykit env list openspiel` | List every OpenSpiel game, featured ones marked (needs the `openspiel` extra); see [Game library](game-library.md) |
 | `agentplaykit test file.py [--world tic-tac-toe]` | Check a world or agent against the specs |
 | `agentplaykit test my-world.yaml` | Check a world file against the specs |
+| `agentplaykit test http://127.0.0.1:8765` | Check a world server against the protocol; a scenario with an `http` world starts its server first ([Worlds over HTTP](http-worlds.md)) |
+| `agentplaykit world serve tic-tac-toe [--port N] [--config JSON]` | Serve a Python world (a name, `MODULE:Class` or `file.py:Class`) over the HTTP world protocol |
 | `agentplaykit test world.py --sloppy` | Play a world against models that make small-model mistakes, and report how it copes |
 | `agentplaykit new world\|agent\|wrapper NAME [--dir DIR]` | Create a working starter: code, a scenario and a test |
 | `agentplaykit new world NAME --kind matrix\|quiz\|conversation` | Create a world file with no code, and a scenario that plays it |

@@ -10,6 +10,7 @@ are skipped on the next run of the same experiment when their log is already com
 from __future__ import annotations
 
 import concurrent.futures as futures
+import contextlib
 import dataclasses
 import hashlib
 import itertools
@@ -617,6 +618,29 @@ def execute(
                 say=echo,
                 log_dir=folder / "serving",
             )
+
+    if pending:  # SPEC-034 HTW-013: one world server per config, shared with the workers
+        from agentplaykit.envs import http_world
+
+        limits: List[int] = []
+        for c in exp.cells:
+            world = c.doc.get("world") or {}
+            if world.get("use") != "http":
+                continue
+            wconf = dict(world.get("config") or {})
+            url, _ = http_world.ensure_server(
+                wconf, c.scenario.parent.resolve(), log_dir=folder, say=echo
+            )
+            with contextlib.suppress(http_world.WorldServerError):
+                hello = http_world.Client(url, wconf).handshake()
+                if isinstance(hello.get("max_sessions"), int):
+                    limits.append(hello["max_sessions"])
+        if limits and workers > min(limits):
+            echo(
+                f"note: the world server takes at most {min(limits)} sessions at once; "
+                f"--workers lowered from {workers} to {min(limits)}"
+            )
+            workers = min(limits)
 
     stop = False
 

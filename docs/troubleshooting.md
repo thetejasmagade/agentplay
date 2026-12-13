@@ -178,6 +178,18 @@ Default fix: add wrap: [format_hints] to the agent, set json_mode: true, or rais
 
 Default fix: fix the world's code at the file and line shown; run agentplaykit test on its file.
 
+### world.unreachable {#world.unreachable}
+
+**AgentPlay cannot reach the world server.** An `http` world's server did not answer: it is not running, its `url` is wrong, it stopped, it took longer than `timeout_s`, or a `start` command or `image` did not come up within `ready_s`. When AgentPlay started it, the server's own output is kept next to the run log, in `<run>-files/world-server.log`. See [Worlds over HTTP](guides/http-worlds.md).
+
+Default fix: start the world server (or check its url and start command), then try again.
+
+### world.protocol {#world.protocol}
+
+**The world server's answer does not follow the protocol.** The server answered with an HTTP error, with something that is not JSON, with an answer larger than `max_response_kb`, or with a field the protocol does not allow; the message names the request and the field. An illegal move is not an error: answer it with HTTP 200 and `ok: false`. `agentplaykit test http://127.0.0.1:PORT` checks every request against the protocol.
+
+Default fix: fix the server; agentplaykit test <url> checks every answer.
+
 ## Evaluators and judges
 
 ### evaluator.invalid_result {#evaluator.invalid_result}

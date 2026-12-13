@@ -278,6 +278,32 @@ def load_suite(target: PathLike) -> Suite:
                         f"use one of: {', '.join(s for s in slots if s != raw['role'])}",
                     )
                 )
+        world = base.get("world") if isinstance(base, dict) else None
+        if isinstance(world, dict) and world.get("use") == "http":  # SPEC-034 HTW-018
+            wconf = world.get("config") or {}
+            if "url" in wconf:
+                problems.append(
+                    Problem(
+                        source,
+                        f"{where}.scenario",
+                        f"{raw['scenario']} uses a world server by url, whose version a suite "
+                        "cannot check",
+                        "use image (pinned) or start with files inside the suite folder",
+                    )
+                )
+            elif "start" in wconf:
+                files = [(scenario.parent / f).resolve() for f in wconf.get("files") or []]
+                inside = [f for f in files if folder.resolve() in f.parents]
+                if not files or len(inside) != len(files):
+                    problems.append(
+                        Problem(
+                            source,
+                            f"{where}.scenario",
+                            f"{raw['scenario']} starts a world server whose files are not all "
+                            "listed inside the suite folder",
+                            "list the server's files in world.config.files, inside the suite",
+                        )
+                    )
 
         tasks.append(
             Task(

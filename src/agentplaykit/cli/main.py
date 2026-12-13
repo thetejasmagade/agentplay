@@ -391,11 +391,107 @@ def cmd_report(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _test_http(target: str, seeds: int) -> int:
+    """`agentplaykit test <url | scenario>` for a world server (SPEC-034 HTW-020)."""
+    import yaml
+
+    from agentplaykit.envs import http_world
+    from agentplaykit.envs.http_check import check_server
+
+    config: Dict[str, Any] = {}
+    if target.startswith(("http://", "https://")):
+        url = target
+    else:
+        path = Path(target)
+        doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+        world = (doc or {}).get("world") or {}
+        if world.get("use") != "http":
+            _fail("this scenario's world is not an http world", "give a world server's url")
+            return EXIT_USAGE
+        wconf = dict(world.get("config") or {})
+        problems = http_world.config_problems(wconf, path.parent)
+        for fld, what, fix in problems:
+            _fail(what, fix, "config.invalid", f"{path.name}: world.config.{fld}")
+        if problems:
+            return EXIT_USAGE
+        url, _ = http_world.ensure_server(wconf, path.parent.resolve(), say=print)
+        config = dict(wconf.get("config") or {})
+    print(f"world server at {url}")
+    checks = check_server(url, config, seeds)
+    for c in checks:
+        print(str(c))
+    failures = sum(1 for c in checks if not c.ok)
+    http_world.stop_all()
+    n = len(checks)
+    print(f"all {n} checks passed" if not failures else f"{failures} of {n} checks failed")
+    return EXIT_OK if not failures else EXIT_RUN
+
+
+def _is_http_scenario(path: Path) -> bool:
+    if path.suffix.lower() not in (".yaml", ".yml") or not path.is_file():
+        return False
+    try:
+        import yaml
+
+        doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except Exception:
+        return False
+    return (
+        isinstance(doc, dict)
+        and "agentplay" in doc
+        and (doc.get("world") or {}).get("use") == "http"
+    )
+
+
+def cmd_world_serve(args: argparse.Namespace) -> int:
+    """`agentplaykit world serve MODULE:Class` (SPEC-034 HTW-019)."""
+    import importlib
+    import json as _json
+    import time
+
+    from agentplaykit.envs.http_server import serve_class, start_in_thread
+    from agentplaykit.registry import BUILTINS
+
+    ref = args.world
+    target = BUILTINS["env"].get(ref, (ref, ""))[0]
+    try:
+        if ".py:" in target or target.endswith(".py"):
+            from agentplaykit.registry import REGISTRY
+
+            cls = REGISTRY.load_ref(target, Path.cwd())
+        else:
+            module, _, name = target.partition(":")
+            cls = getattr(importlib.import_module(module), name or "World")
+    except Exception as exc:
+        _fail(f"cannot load the world {ref}: {exc}", "give MODULE:Class, FILE.py:Class or a name")
+        return EXIT_USAGE
+    try:
+        config = _json.loads(args.config) if args.config else {}
+    except ValueError as exc:
+        _fail(f"--config is not JSON: {exc}", "e.g. --config '{\"size\": 5}'")
+        return EXIT_USAGE
+    server = serve_class(cls, config=config, port=args.port, quiet=not args.verbose)
+    url = start_in_thread(server)
+    print(f"serving {ref} on {url} (protocol 1) until Ctrl+C")
+    sys.stdout.flush()
+    try:
+        while True:
+            time.sleep(3600 if args.seconds is None else args.seconds)
+            if args.seconds is not None:
+                break
+    except KeyboardInterrupt:
+        pass
+    server.shutdown()
+    return EXIT_OK
+
+
 def cmd_test(args: argparse.Namespace) -> int:
     from agentplaykit.scenario import Problem
     from agentplaykit.testkit import check_agent, check_world, load_classes, resolve_world
     from agentplaykit.worlds import files as world_files
 
+    if str(args.plugin).startswith(("http://", "https://")) or _is_http_scenario(Path(args.plugin)):
+        return _test_http(str(args.plugin), args.seeds)  # SPEC-034 HTW-020
     path = Path(args.plugin)
     if not path.is_file():
         _fail(
@@ -464,6 +560,7 @@ def cmd_new(args: argparse.Namespace) -> int:
             args.name,
             Path(args.dir) if args.dir else None,
             world_kind=getattr(args, "world_kind", None),
+            http=bool(getattr(args, "http", False)),
         )
     except ScaffoldError as exc:
         _fail(exc.what, exc.fix)
@@ -477,6 +574,10 @@ def cmd_new(args: argparse.Namespace) -> int:
         print(f"  agentplaykit check {files[0].name}")
         print("  agentplaykit play scenario.yaml")
         print(f"  agentplaykit test {files[0].name}")
+        return EXIT_OK
+    if getattr(args, "http", False):  # HTW-021: a world server
+        print("  agentplaykit test scenario.yaml")
+        print("  agentplaykit play scenario.yaml")
         return EXIT_OK
     if args.kind in ("workspace", "browser"):  # WSP-022, BRW-023: need Docker or Podman
         print("  agentplaykit check scenario.yaml")
@@ -1093,7 +1194,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     test = sub.add_parser("test", help="check a world or agent file against the specs")
     test.add_argument(
-        "plugin", help=".py file defining Environment or Agent subclasses, or a world file (.yaml)"
+        "plugin",
+        help=".py file defining Environment or Agent subclasses, a world file (.yaml), a world "
+        "server's URL, or a scenario with an http world",
     )
     test.add_argument("--world", default="blank", help="world for agent checks (name or .py file)")
     test.add_argument("--seeds", type=int, default=5, help="seeds to try (default 5)")
@@ -1101,6 +1204,16 @@ def build_parser() -> argparse.ArgumentParser:
         "--sloppy", action="store_true", help="play worlds against models that make mistakes"
     )
     test.set_defaults(func=cmd_test)
+
+    world = sub.add_parser("world", help="world servers (SPEC-034)")
+    world_sub = world.add_subparsers(dest="world_command")
+    w_serve = world_sub.add_parser("serve", help="serve a Python world over the HTTP protocol")
+    w_serve.add_argument("world", help="a world name (tic-tac-toe), MODULE:Class or FILE.py:Class")
+    w_serve.add_argument("--port", type=int, default=8765, help="port on 127.0.0.1 (default 8765)")
+    w_serve.add_argument("--config", help="the world's config as JSON")
+    w_serve.add_argument("--verbose", action="store_true", help="print each request")
+    w_serve.add_argument("--seconds", type=float, help=argparse.SUPPRESS)  # tests
+    w_serve.set_defaults(func=cmd_world_serve)
 
     experiment = sub.add_parser(
         "experiment", help="run many scenarios, agents, settings and seeds from one file"
@@ -1214,6 +1327,11 @@ def build_parser() -> argparse.ArgumentParser:
     new.add_argument("name", help="a lowercase name, such as auction")
     new.add_argument("--dir", help="folder to create (default: the name)")
     new.add_argument(
+        "--http",
+        action="store_true",
+        help="a world server in Python (standard library only) and its scenario (SPEC-034)",
+    )
+    new.add_argument(
         "--kind",
         dest="world_kind",
         choices=["matrix", "quiz", "conversation"],
@@ -1258,6 +1376,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
 def _main(argv: Optional[List[str]] = None) -> int:
     from agentplaykit.agents.serving import ServingError
+    from agentplaykit.envs.http_world import WorldServerError
     from agentplaykit.evals.report import ReportError
     from agentplaykit.registry import RegistryError
     from agentplaykit.scenario import ScenarioError
@@ -1294,6 +1413,11 @@ def _main(argv: Optional[List[str]] = None) -> int:
     except KeyboardInterrupt:
         _err("stopped with Ctrl+C [run.interrupted]")
         return 130
+    except WorldServerError as exc:  # SPEC-034: a world server could not start
+        if args.debug:
+            traceback.print_exc()
+        _fail(exc.what, exc.fix, exc.code)
+        return EXIT_ENV
     except ServingError as exc:  # SPEC-033: a model container could not start
         if args.debug:
             traceback.print_exc()
