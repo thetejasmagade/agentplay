@@ -31,6 +31,10 @@ Commands users run: `play`, `check`, `env list`, `doctor` (and `--runs N` in M5)
 - **CLI-019** `agentplaykit bench lock|run|verify|board` MUST behave as SPEC-020 describes; a suite MAY be named by a built-in suite's name, its folder or its `suite.yaml`.
 - **CLI-020** `agentplaykit model check --agent <agent>` MUST behave as SPEC-025 REL-011 to REL-014 describe, and `agentplaykit model serve|ps|stop|prune` as SPEC-033 SRV-009 to SRV-011 and SRV-019 describe.
 - **CLI-021** `agentplaykit play [scenario] --human [ID]` MUST behave as SPEC-027 HUM-012 and HUM-013 describe, in the terminal and with `--live`.
+- **CLI-022** `agentplaykit` MUST be usable as a command by itself, not only as `python -m agentplaykit`. When the folder holding the installed command is not on PATH:
+  - `doctor` MUST say so, naming the folder and the fix for this system;
+  - `agentplaykit path` MUST print the folder, whether it is on PATH, and the fix, and `agentplaykit path --add` MUST add it to the user's PATH for new terminals: the user's environment on Windows, the shell's startup file elsewhere, and nothing twice. For a virtual environment that is not active, it MUST NOT change PATH and MUST print the command that activates it instead;
+  - run as `python -m agentplaykit` on a terminal, it SHOULD print a one-line tip naming `python -m agentplaykit path --add`.
 - **CLI-010** Output MUST work without color or TTY; color is optional.
 
 ## 4. Acceptance criteria
@@ -39,6 +43,7 @@ Commands users run: `play`, `check`, `env list`, `doctor` (and `--runs N` in M5)
 | CLI-001..004 | `CLI-001`..`CLI-004` | |
 | CLI-005..008 | `CLI-005`..`CLI-008` | error messages pinned by stored text |
 | CLI-009..010 | `CLI-009`, `CLI-010` | |
+| CLI-022 | `CLI-022` | PATH folders faked; `--add` writes only to a temporary home |
 
 ## 5. Examples
 ```text
@@ -70,3 +75,4 @@ error: unknown world "tic-tac-tow" (scenario.yaml:world.use) -> did you mean "ti
 - 2026-12-04: CLI-017 adds `new browser`, with SPEC-031.
 - 2026-12-09: CLI-020 adds `model serve|ps|stop|prune` and CLI-015 model leftovers, with SPEC-033.
 - 2026-12-12: CLI-009 takes a URL and adds `world serve`, and CLI-017 `new world --http`, with SPEC-034.
+- 2026-12-15: Added CLI-022 (the `agentplaykit` command on PATH: `doctor`, `path [--add]`, and a tip).

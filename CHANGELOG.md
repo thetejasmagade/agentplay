@@ -6,6 +6,24 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+## [0.24.1] - 2026-12-15
+
+### Added
+- **`agentplaykit path [--add]`** (CLI-022): when only `python -m agentplaykit` works, because
+  pip put the command in a folder that is not on PATH (`pip install --user`, the Microsoft Store
+  Python, or an inactive virtual environment), `path` names that folder, and `path --add` adds it
+  to your PATH for new terminals: your user environment on Windows, your shell's startup file
+  (zsh, bash, fish or `.profile`) elsewhere, and never twice. For an inactive virtual
+  environment it prints the command that activates it instead.
+- `doctor` says whether `agentplaykit` is a command by itself, and `python -m agentplaykit`
+  prints a one-line tip on a terminal when it is not (`AGENTPLAYKIT_NO_PATH_TIP=1` hides it).
+- The quickstart shows `pipx install agentplaykit` and `uv tool install agentplaykit`, which
+  put the command on PATH.
+
+### Fixed
+- Piping a command into a program that stops reading early (`agentplaykit doctor | head -1`)
+  could report "an unexpected problem" instead of exiting quietly (CLI-012).
+
 ## [0.24.0] - 2026-12-12
 
 "Worlds over HTTP": a world can be any program, in any language, that answers a few JSON requests.

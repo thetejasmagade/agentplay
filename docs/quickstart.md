@@ -26,11 +26,22 @@ We recommend a virtual environment, so AgentPlay and its dependencies stay separ
     pip install agentplaykit
     ```
 
-!!! tip "'agentplaykit' is not recognized as a command"
-    The folder pip put the command in is not on your PATH, usually because the virtual
-    environment is not active (your prompt should start with `(.venv)`). Either activate it,
-    or run every command through Python instead: `python -m agentplaykit play`.
+To have `agentplaykit` in every terminal without a virtual environment, install it as a tool:
+`pipx install agentplaykit` (or `uv tool install agentplaykit`). Both put the command on your
+PATH.
 
+!!! tip "'agentplaykit' is not recognized as a command"
+    pip installed the command, but into a folder that is not on your PATH. Run this once:
+
+    ```bash
+    python -m agentplaykit path --add
+    ```
+
+    It adds that folder to your PATH (on Windows, your user environment; elsewhere, your
+    shell's startup file). Open a new terminal, and `agentplaykit` works by itself.
+    `python -m agentplaykit doctor` shows where the command is.
+
+    In a virtual environment, activate it instead (your prompt then starts with `(.venv)`).
     In PowerShell, if activation says *running scripts is disabled*, run
     `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, then activate again.
 
