@@ -923,12 +923,54 @@ def _list_openspiel() -> int:
     return EXIT_OK
 
 
+def cmd_path(args: argparse.Namespace) -> int:
+    """`agentplaykit path [--add]`: put the `agentplaykit` command on PATH (CLI-022)."""
+    from agentplaykit.cli import command_path as cp
+
+    st = cp.status()
+    if st.folder is None:
+        _fail("the agentplaykit command was not found next to this Python", cp.fix(st))
+        return EXIT_ENV
+    state = "on PATH" if st.on_path else "not on PATH"
+    print(f"the agentplaykit command is in {st.folder} ({state})")
+    if st.ok and st.on_path:
+        print("ok: you can type `agentplaykit` in any terminal")
+        return EXIT_OK
+    if st.venv:
+        print(f"it belongs to a virtual environment; activate it: {cp.activate_command()}")
+        return EXIT_OK if not args.add else EXIT_USAGE
+    if not args.add:
+        print("to fix it: agentplaykit path --add (or python -m agentplaykit path --add)")
+        return EXIT_OK
+    try:
+        changes = cp.add(st.folder)
+    except OSError as exc:
+        _fail(f"cannot change PATH: {exc}", f"add {st.folder} to PATH yourself")
+        return EXIT_ENV
+    for where, changed in changes:
+        print(f"{'added to' if changed else 'already in'} {where}")
+    print("open a new terminal, then type: agentplaykit --version")
+    return EXIT_OK
+
+
 def cmd_doctor(args: argparse.Namespace) -> int:
     failed = False
 
     def line(status: str, text: str, fix: str = "", code: str = "") -> None:
         tail = f" [{code}]" if code else ""  # SPEC-023 ERR-016
         print(f"{status:<5}{text}" + (f" -> {fix}" if fix else "") + tail)
+
+    from agentplaykit.cli import command_path as cp
+
+    st = cp.status()  # CLI-022: is `agentplaykit` a command by itself?
+    if st.ok:
+        line("ok", f"agentplaykit command: {st.found}")
+    elif st.folder is not None:
+        line(
+            "info", f"the agentplaykit command is in {st.folder}, which is not on PATH", cp.fix(st)
+        )
+    else:
+        line("info", "the agentplaykit command is not installed next to this Python", cp.fix(st))
 
     v = sys.version_info
     if v >= (3, 8):
@@ -1351,6 +1393,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     workspace_cli.add_parser(sub)
 
+    path = sub.add_parser(
+        "path", help="make `agentplaykit` work as a command by itself (put it on PATH)"
+    )
+    path.add_argument(
+        "--add", action="store_true", help="add the command's folder to your PATH for new terminals"
+    )
+    path.set_defaults(func=cmd_path)
+
     doctor = sub.add_parser("doctor", help="check this installation")
     doctor.set_defaults(func=cmd_doctor)
     return parser
@@ -1423,6 +1473,8 @@ def _main(argv: Optional[List[str]] = None) -> int:
             traceback.print_exc()
         _fail(str(exc), exc.fix, exc.code)
         return EXIT_ENV
+    except BrokenPipeError:  # CLI-012: `| head` closed the output; main() ends quietly
+        raise
     except Exception as exc:  # ERR-013: an unexpected problem is a bug in AgentPlay
         if args.debug:
             traceback.print_exc()
