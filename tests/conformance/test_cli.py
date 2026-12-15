@@ -248,3 +248,87 @@ def test_CLI_012_closed_output_pipe_exits_quietly(
     code = main(["doctor"])
     _, err = capsys.readouterr()
     assert code == 1 and "Traceback" not in err and "BrokenPipeError" not in err
+
+
+# ---------------- CLI-022: `agentplaykit` as a command by itself ----------------
+
+
+def _user_install(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, venv: bool = False) -> Path:
+    """A fake install whose command folder is not on PATH (pip install --user, or a venv)."""
+    from agentplaykit.cli import command_path as cp
+
+    folder = tmp_path / "bin"
+    folder.mkdir()
+    (folder / cp.command_name()).write_text("", encoding="utf-8")
+    monkeypatch.setattr(cp, "candidate_dirs", lambda: [folder])
+    monkeypatch.setattr(cp.shutil, "which", lambda name: None)
+    monkeypatch.setattr(cp, "in_venv", lambda: venv)
+    real = cp.sysconfig.get_path
+    monkeypatch.setattr(
+        cp.sysconfig, "get_path", lambda name, *a: str(folder) if name == "scripts" else real(name)
+    )
+    monkeypatch.setenv("PATH", str(tmp_path / "elsewhere"))
+    return folder
+
+
+def test_CLI_022_doctor_and_path_name_the_folder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    folder = _user_install(tmp_path, monkeypatch)
+    main(["doctor"])
+    out = capsys.readouterr().out
+    assert f"the agentplaykit command is in {folder}, which is not on PATH" in out
+    assert "agentplaykit path --add" in out
+    assert main(["path"]) == 0
+    out = capsys.readouterr().out
+    assert f"{folder} (not on PATH)" in out and "agentplaykit path --add" in out
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows writes the user's registry PATH")
+def test_CLI_022_add_writes_the_shell_startup_file_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from agentplaykit.cli import command_path as cp
+
+    folder = _user_install(tmp_path, monkeypatch)
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setattr(cp.Path, "home", staticmethod(lambda: home))
+    for shell, name in (("/bin/zsh", ".zshrc"), ("/usr/bin/fish", "agentplaykit.fish")):
+        monkeypatch.setenv("SHELL", shell)
+        assert main(["path", "--add"]) == 0
+        assert main(["path", "--add"]) == 0  # nothing twice
+        out = capsys.readouterr().out
+        assert "added to" in out and "already in" in out and "open a new terminal" in out
+        rc = next(home.rglob(name))
+        assert rc.read_text(encoding="utf-8").count(str(folder)) == 1
+    assert 'export PATH="' + str(folder) + ':$PATH"' in (home / ".zshrc").read_text(
+        encoding="utf-8"
+    )
+
+
+def test_CLI_022_inactive_venv_is_activated_not_added(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from agentplaykit.cli import command_path as cp
+
+    _user_install(tmp_path, monkeypatch, venv=True)
+    monkeypatch.setattr(cp, "add", lambda *a, **k: pytest.fail("must not change PATH"))
+    assert main(["path", "--add"]) == 2
+    out = capsys.readouterr().out
+    assert "virtual environment" in out and "activate" in out
+
+
+def test_CLI_022_tip_only_for_python_m_on_a_terminal(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from agentplaykit.cli import command_path as cp
+
+    _user_install(tmp_path, monkeypatch)
+    tip = cp.tip("/x/agentplaykit/__main__.py", True, {})
+    assert tip is not None and "python -m agentplaykit path --add" in tip
+    assert cp.tip("/x/agentplaykit/__main__.py", False, {}) is None  # piped: no tip
+    assert cp.tip("/usr/bin/agentplaykit", True, {}) is None  # the command itself works
+    assert cp.tip("/x/agentplaykit/__main__.py", True, {cp.TIP_ENV: "1"}) is None
+    monkeypatch.setattr(cp.shutil, "which", lambda name: "/usr/bin/agentplaykit")
+    assert cp.tip("/x/agentplaykit/__main__.py", True, {}) is None
