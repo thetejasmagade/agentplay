@@ -108,7 +108,7 @@ the replay inside the notebook.
 
 `meta-llama/Llama-3.2-3B-Instruct` is gated: accept its license on its Hugging Face page and add
 your token as the Colab secret `HF_TOKEN`, or use an open model such as
-`HuggingFaceTB/SmolLM2-1.7B-Instruct`. See [Hugging Face](../guides/models.md#hugging-face).
+`HuggingFaceTB/SmolLM2-1.7B-Instruct`. See [Inside AgentPlay, with transformers](../guides/small-models.md#inside-agentplay-with-transformers).
 
 ## Part C: on your own computer
 
