@@ -1,14 +1,19 @@
 # Watch and replay runs
 
 The viewer turns a run log into a web page you can step through: the board, every move with the
-agent's reasoning, the chat between agents, costs and the result. It reads only the log
-([SPEC-012](../specs/SPEC-012-viewer.md)).
+agent's reasoning, the chat between agents, costs and the result. It reads only the log.
 
 ## Replay a finished run
 
 ```bash
+agentplaykit example tic-tac-toe-chat
 agentplaykit play examples/tic-tac-toe-chat/scenario.yaml
 agentplaykit view runs/tic-tac-toe-chat-7.jsonl
+```
+
+```text
+finished: x wins in 5 steps, cost $0.0000 -> runs/tic-tac-toe-chat-7.jsonl
+page -> runs/tic-tac-toe-chat-7.html
 ```
 
 This writes `runs/tic-tac-toe-chat-7.html` and opens it in your browser. The page is one
@@ -26,8 +31,13 @@ Options: `--out PATH` to choose where the page goes, `--no-open` to only write i
 ## Many runs
 
 ```bash
+agentplaykit example treasure
 agentplaykit play examples/treasure/scenario.yaml --runs 20
 agentplaykit view runs/treasure-summary.json
+```
+
+```text
+page -> runs/treasure-summary.html
 ```
 
 The summary page shows results, winners, errors, steps, cost and pass rates, with a **replay**
@@ -36,7 +46,14 @@ link for every run.
 ## Watch live
 
 ```bash
-agentplaykit play examples/tic-tac-toe-llm/scenario.yaml --live
+agentplaykit play examples/tic-tac-toe-chat/scenario.yaml --live
+```
+
+```text
+live: http://127.0.0.1:...
+finished: x wins in 5 steps, cost $0.0000 -> runs/tic-tac-toe-chat-7.jsonl
+live: run finished; waiting for the page to catch up (Ctrl+C to stop)
+page -> runs/tic-tac-toe-chat-7.html
 ```
 
 Your browser opens before the first move and follows the run as it happens: each move, the
@@ -47,6 +64,8 @@ up. When the run ends, the normal replay page is written as well.
 - `agentplaykit view --live runs/game.jsonl` follows a run started in another terminal.
 - With `--runs N`, live mode follows each run in turn and then shows the summary.
 - `--no-open` prints the address instead of opening a browser.
+- After the run, the server waits until the page has caught up. With no page open, it stops
+  about 30 seconds later.
 
 Live mode starts a small server on your own machine only (`127.0.0.1`), behind a random key in
 the address, read-only, and gone when the run ends (or on Ctrl+C). It is for watching on the
@@ -85,3 +104,5 @@ choices of a round together.
 Logs contain model output, which can be anything. The viewer inserts it as plain text only, and
 the page's security policy forbids loading anything from the network, so a message or reasoning
 written by a model can never run as code or contact another site.
+
+Details: [SPEC-012](../specs/SPEC-012-viewer.md).

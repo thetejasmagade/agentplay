@@ -2,9 +2,7 @@
 
 Take a seat in any world and play against a model, a scripted opponent or another agent, in
 the terminal or in the browser. It is the quickest way to learn a world, to test a world you
-are writing, and to feel how strong a model really is.
-
-The rules are in [SPEC-027](../specs/SPEC-027-human-play.md).
+are writing, and to feel how strong a model is.
 
 ## Tic-tac-toe in the terminal
 
@@ -25,12 +23,31 @@ type a move, ? to list the legal moves, rules, > text to send a message, or resi
    3 | 4 | 5
    6 | 7 | x
 
+you: o
+turn: o
 legal moves: 0 1 2 3 4 5 6 7
 your move (o): 4
+...
 ```
 
-When the game is over you see the final board and the result. A perfect player cannot be
-beaten: a draw is the best you can do.
+A move that is not legal is refused at once, and you type again:
+
+```text
+your move (o): 2
+  2 is not a legal move; legal moves: 1 3 5 6
+your move (o): 3
+
+the game is over:
+   o . x
+   o o x
+   . x x
+
+you: o
+turn: o
+finished: x wins in 7 steps, cost $0.0000 -> runs/tic-tac-toe-demo-7.jsonl
+```
+
+A perfect player cannot be beaten: a draw is the best you can do.
 
 ## Take a seat in any scenario
 
@@ -44,15 +61,16 @@ Without an id you play the first agent. A scenario can also seat you itself:
 
 ```yaml
 agents:
-  - {id: white, use: human, config: {name: tejas}}
+  - {id: white, use: human, config: {name: sam}}
   - {id: black, use: scripted/chess, config: {level: 1}}
 ```
 
-`name` (default `you`) is how reports list you: `human:tejas`.
+`name` (default `you`) is how reports list you: `human:sam`.
 
 ## Chess in the browser
 
 ```bash
+agentplaykit example chess
 agentplaykit play examples/chess/vs-level-1.yaml --human white --live
 ```
 
@@ -64,7 +82,8 @@ message box, sent with your next move, and a **Resign** button.
 `scripted/chess` has three levels; see [Chess](chess.md#play-against-a-scripted-opponent) for
 how strong each one is. Set `level: 2` or `3` in the example when level 1 is too easy.
 
-In the terminal the same game draws the board in letters, your side at the bottom:
+In the terminal (leave out `--live`) the same game draws the board in letters, your side at
+the bottom, and lists the rest of your observation below it:
 
 ```text
   8  r n b q k b n r
@@ -77,8 +96,18 @@ In the terminal the same game draws the board in letters, your side at the botto
   1  R N B Q K B N R
      a b c d e f g h
 
-legal moves: Nc3 Na3 Qe2 Qf3 Qg4 Qh5 Ke2 Be2 Bd3 Bc4 Bb5 Ba6 Nh3 Ne2 Nf3 a3 ...
+...
+legal moves: Nc3 Na3 Qe2 Qf3 Qg4 Qh5 Ke2 Be2 Bd3 Bc4 Bb5 Ba6 Nh3 Ne2 Nf3 a3 a4 b3 b4 c3 c4 d3 d4 f3 f4 g3 g4 h3 h4 e5
 your move (white): Nf3
+```
+
+Typing `resign` ends the game at once:
+
+```text
+your move (white): resign
+...
+forfeit: black wins in 4 steps, cost $0.0000 -> runs/chess-vs-level-1-1.jsonl
+  why: white resigned
 ```
 
 ## What you see, and what you do not
@@ -107,8 +136,7 @@ whole replay, reasoning included.
 | `resign` | gives up: you lose by forfeit |
 | Ctrl+C | stops the run |
 
-A move that is not legal is refused right away, with the legal moves, and you type again. It is
-never sent to the world, so it does not count as an illegal move.
+A refused move is never sent to the world, so it does not count as an illegal move.
 
 ## Good to know
 
@@ -121,3 +149,5 @@ never sent to the world, so it does not count as an illegal move.
   agents, not people.
 - Without a terminal (input from a pipe or a script), use `--live`
   ([`human.no_terminal`](../troubleshooting.md#human.no_terminal)).
+
+Details: [SPEC-027](../specs/SPEC-027-human-play.md).
