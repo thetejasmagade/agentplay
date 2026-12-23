@@ -2,7 +2,7 @@
 
 A world does not have to be written in Python. Any program that answers a few JSON requests over
 HTTP can be an AgentPlay world: a game in JavaScript, a simulator in C# or Go, a Unity or Godot
-scene, or your company's own system (SPEC-034). AgentPlay is the client. The runner, its limits,
+scene, or your company's own system. AgentPlay is the client. The runner, its limits,
 the run log, the viewer, evaluators, experiments, benchmarks and human play all work as they do
 for Python worlds.
 
@@ -86,6 +86,7 @@ curl http://127.0.0.1:8765/agentplay
 is the same game in Node.js, with no dependencies:
 
 ```bash
+agentplaykit example http-world
 agentplaykit test examples/http-world/scenario.yaml
 agentplaykit play examples/http-world/scenario.yaml
 ```
@@ -171,3 +172,5 @@ A suite task can use an `http` world with `image` (pinned; its digest is in ever
   message names the request and the field. Run `agentplaykit test` on the server.
 
 Either way, the run ends as `world_error` and is never counted against an agent.
+
+Details: [SPEC-034](../specs/SPEC-034-worlds-over-http.md).
