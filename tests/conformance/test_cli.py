@@ -332,3 +332,72 @@ def test_CLI_022_tip_only_for_python_m_on_a_terminal(
     assert cp.tip("/x/agentplaykit/__main__.py", True, {cp.TIP_ENV: "1"}) is None
     monkeypatch.setattr(cp.shutil, "which", lambda name: "/usr/bin/agentplaykit")
     assert cp.tip("/x/agentplaykit/__main__.py", True, {}) is None
+
+
+# ---------------- CLI-023: the examples ship in the package ----------------
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_CLI_023_example_lists_the_shipped_examples(capsys: pytest.CaptureFixture[str]) -> None:
+    from agentplaykit import shipped_examples as ex
+
+    names = dict(ex.listing())
+    on_disk = {p.name for p in (ROOT / "examples").iterdir() if p.name != "__pycache__"}
+    assert set(names) == on_disk  # every example, nothing else
+    assert all(names[n] for n in names), [n for n in names if not names[n]]  # each described
+    assert main(["example"]) == 0
+    out = capsys.readouterr().out
+    assert "treasure" in out and "A random walker hunts for treasure" in out
+
+
+def test_CLI_023_example_copies_runs_and_never_overwrites(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    assert main(["example", "treasure"]) == 0
+    assert "next: agentplaykit play examples/treasure/scenario.yaml" in capsys.readouterr().out
+    assert not list(tmp_path.rglob("__pycache__"))  # caches are never copied
+    assert main(["play", "examples/treasure/scenario.yaml", "--out", "runs/t.jsonl"]) == 0
+    capsys.readouterr()
+    mine = tmp_path / "examples" / "treasure" / "treasure_world.py"
+    mine.write_text("# my edits\n", encoding="utf-8")
+    assert main(["example", "treasure"]) == 0
+    assert "already here (nothing overwritten)" in capsys.readouterr().out
+    assert mine.read_text(encoding="utf-8") == "# my edits\n"
+
+
+def test_CLI_023_example_brings_the_examples_it_refers_to(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["example", "experiment", "--dir", str(tmp_path / "ex")]) == 0
+    assert (
+        tmp_path / "ex" / "tic-tac-toe-chat" / "scenario.yaml"
+    ).is_file()  # ../tic-tac-toe-chat/
+    assert main(["example", "--all", "--dir", str(tmp_path / "all")]) == 0
+    from agentplaykit import shipped_examples as ex
+
+    assert {p.name for p in (tmp_path / "all").iterdir()} == {n for n, _ in ex.listing()}
+    assert main(["example", "nope", "--dir", str(tmp_path / "x")]) == 2
+    assert 'no example named "nope"' in capsys.readouterr().err
+
+
+def test_CLI_023_missing_example_path_names_the_command(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    assert main(["play", "examples/arena/scenario.yaml"]) == 2
+    assert "agentplaykit example arena" in capsys.readouterr().err
+    assert main(["check", "examples/not-an-example/scenario.yaml"]) == 2
+    assert "agentplaykit example" not in capsys.readouterr().err
+
+
+def test_CLI_023_the_wheel_includes_the_examples() -> None:
+    project = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert (
+        '[tool.hatch.build.targets.wheel.force-include]\n"examples" = "agentplaykit/examples"'
+        in project
+    )
+    ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    job = ci[ci.index("\n  pip-install:") :]
+    assert "agentplaykit example treasure" in job and "examples/treasure/scenario.yaml" in job
