@@ -67,6 +67,7 @@ nav:
   - Reference:
       - Command line: guides/cli.md
       - Scenario file: guides/scenarios.md
+      - Agent settings: guides/agent-settings.md
       - Run log: guides/run-log.md
       - Error codes: troubleshooting.md
   - Explanation:
