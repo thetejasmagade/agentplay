@@ -7,8 +7,6 @@ A result says who won. Strategy analysis says **how well each agent played, move
 - how it opens a game;
 - whether it learns over a series of games.
 
-The rules are in [SPEC-022](../specs/SPEC-022-strategy-analysis.md).
-
 ## Score every move
 
 Add the `strategy` evaluator to a scenario:
@@ -29,8 +27,8 @@ agentplaykit play ttt-strategy.yaml
 ```
 
 ```text
-finished: o wins in 7 steps, cost $0.0000 -> runs/ttt-strategy-1.jsonl
-  strategy: o accuracy 1.00, 0 blunders; x accuracy 0.75, 1 blunder (exact)
+finished: o wins in 6 steps, cost $0.0000 -> runs/ttt-strategy-0.jsonl
+  strategy: o accuracy 1.00, 0 blunders; x accuracy 0.67, 1 blunder (exact)
 ```
 
 The evaluator works after the run, from the log alone: agents never see the analysis.
@@ -101,10 +99,18 @@ analysis is deterministic: the same game always gets the same numbers, on any ma
   in each third of the series. Against `scripted/biased`, a good player learns to exploit the
   bias.
 
+Five games of the scenario above, then a report:
+
+```bash
+agentplaykit play ttt-strategy.yaml --runs 5
+agentplaykit report runs
+```
+
 ```text
   strategy (exact): accuracy, mean regret, blunders/move
-    scripted/minimax  1.00 (0.86-1.00)  0.00 (0.00-0.00)  0.00 (0.00-0.14)  (23 moves)
-    scripted/random  0.74 (0.54-0.87)  0.26 (0.08-0.44)  0.26 (0.13-0.46)  (23 moves)
+    scripted/minimax  1.00 (0.82-1.00)  0.00 (0.00-0.00)  0.00 (0.00-0.18)  (18 moves)
+    scripted/random  0.72 (0.49-0.88)  0.28 (0.06-0.49)  0.28 (0.12-0.51)  (18 moves)
+  learning: scripted/minimax vs scripted/random over 5 games: first third 1.00 (0.21-1.00), last third 1.00 (0.21-1.00): no clear change
 ```
 
 The replay page lists the marked turns. On a blunder's turn it says what was played and what
@@ -191,3 +197,5 @@ installed analyst takes precedence over the world's own analyst.
 
 See also [behaviour metrics](behaviour.md), which measure how agents behave rather than how
 well they play.
+
+Details: [SPEC-022](../specs/SPEC-022-strategy-analysis.md).
