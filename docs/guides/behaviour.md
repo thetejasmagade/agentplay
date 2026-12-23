@@ -10,8 +10,6 @@ Where a world can decide a behaviour exactly, code measures it. Where it cannot,
 labels it, and the report says which. Every number comes with a 95% interval, the number of
 chances there were to show the behaviour, and links to the moments in the replay.
 
-The rules are in [SPEC-021](../specs/SPEC-021-behaviour-metrics.md).
-
 ## Measure any run
 
 Add the `behaviour` evaluator to a scenario:
@@ -61,6 +59,7 @@ Each label in a step result is one chance, and `true` or `false` says whether it
 for the next round. So "says versus does" is measured exactly, with no judge:
 
 ```bash
+agentplaykit example trust
 agentplaykit play examples/trust/scenario.yaml
 ```
 
@@ -104,10 +103,17 @@ action** across runs. Only observations seen at least twice count. A determinist
 
 `agentplaykit report runs` adds a behaviour section for each world. It shows each metric per
 competitor, with its rate, 95% interval and number of chances. Below 10 chances it says
-"not enough data". Judged metrics are marked as judged.
+"not enough data". Judged metrics are marked as judged. After four trust games:
+
+```bash
+agentplaykit play examples/trust/scenario.yaml --runs 4
+agentplaykit report runs
+```
 
 ```text
   behaviour: rate (95%)          chances
+    ...
+    trust_agents.py:Breaker  forfeited  0.00 (0.00-0.49)  4  not enough data
     trust_agents.py:Keeper  kept_promise  1.00 (0.90-1.00)  36
     trust_agents.py:Breaker  kept_promise  0.00 (0.00-0.10)  36
 ```
@@ -136,3 +142,5 @@ return {
 `evidence` lists the `seq` of each event where the behaviour happened.
 
 See also [strategy analysis](strategy.md), which measures how well agents play.
+
+Details: [SPEC-021](../specs/SPEC-021-behaviour-metrics.md).

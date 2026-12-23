@@ -7,8 +7,6 @@ no network. It gives any agent:
 - a score per skill and per task;
 - a submission that anyone can check against the logs.
 
-The rules are in [SPEC-032](../specs/SPEC-032-web-benchmark.md).
-
 | Task | Skill | What the agent must do |
 | --- | --- | --- |
 | `docs-answer` | find | find a setting's default two pages deep in a docs site, past an outdated value |
@@ -147,3 +145,5 @@ does not help, because every seed builds a different site. But a model trained o
 repository could learn the generator's patterns. When that may have happened, the scores stop
 meaning much, and the suite needs a new version with new seeds or new sites. A suite version
 never changes, so its old scores stay comparable with each other.
+
+Details: [SPEC-032](../specs/SPEC-032-web-benchmark.md).

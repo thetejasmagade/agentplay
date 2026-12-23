@@ -1,4 +1,4 @@
-# Benchmarks
+# Run a benchmark
 
 A **benchmark suite** gives an agent one score that means the same thing for everyone, every
 time. A suite is a fixed set of **tasks**: worlds, opponents, seeds and limits that never
@@ -7,9 +7,6 @@ change within a version. Run any agent on it and you get:
 - one combined score, with a 95% range;
 - a `submission.json` that anyone can check against the run logs;
 - a leaderboard page that compares submissions.
-
-The rules are in [SPEC-020](../specs/SPEC-020-benchmark-suites.md), and the reasoning behind the
-scores is in [ADR-0012](../adr/0012-benchmark-normalisation-and-bootstrap.md).
 
 ## Score an agent
 
@@ -48,15 +45,29 @@ Results go to `runs/<suite>-<version>/<name>/`: one log per game, `experiment.js
 `submission.json`. A run that stops part-way (Ctrl+C, a budget, a crash) picks up where it left
 off when you run the same command again.
 
-The terminal shows each task and the combined score. For the random player
-(`--agent scripted/random`), which is also the baseline of most tasks:
+The terminal shows each task and the combined score. Here is the random player, which is also
+the baseline of most tasks:
+
+```bash
+agentplaykit bench run agentplay-basics --agent scripted/random --workers 4
+```
 
 ```text
+...
+done 83, failed 0, not played 0; cost $0.0000 -> runs/agentplay-basics-1.0.0/scripted-random/experiment.json
 agentplay-basics 1.0.0 · scripted-random: score 0.00 (-0.13 to 0.13)
   ttt-x-vs-random   0.00 (-0.75 to 0.75)  raw 0.60
   ttt-o-vs-random   0.00 (-0.50 to 0.50)  raw 0.40
   ttt-x-vs-minimax  0.00 (0.00 to 0.00)  raw 0.00
-  ...
+  ttt-o-vs-minimax  0.00 (0.00 to 0.00)  raw 0.00
+  rps-vs-biased     0.00 (-0.12 to 0.25)  raw 0.10
+  treasure          0.00 (-0.43 to 0.43)  raw 0.30
+  guess             0.00 (0.00 to 0.00)  raw 0.00
+  negotiation       0.00 (-0.58 to 0.58)  raw 0.39
+  sandbox-hello     0.00 (0.00 to 0.00)  raw 0.00
+cost $0.0000, 0 tokens
+390 actions, 6 runs ended at a limit
+-> runs/agentplay-basics-1.0.0/scripted-random/submission.json
 ```
 
 ## Read the score
@@ -83,7 +94,16 @@ ranges overlap, the board marks them "not clearly different". Read that as a tie
 which needs Docker. A task is also skipped when a game fails (`aborted` or `world_error`) or the
 budget runs out. A submission with skipped tasks is marked partial: it shows its task scores,
 but gets no combined score, because the combined score must cover the same tasks for everyone.
-Fix the cause and run the same command again; finished games are kept.
+With Docker stopped, the run above first ended like this:
+
+```text
+agentplay-basics 1.0.0 · scripted-random: partial, no combined score (1 task skipped)
+  ...
+  sandbox-hello     skipped: it needs docker running (Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?)
+```
+
+Fix the cause and run the same command again. Finished games are kept: here, starting Docker
+and running it again played only the three `sandbox-hello` games.
 
 ## The agentplay-basics suite
 
@@ -112,13 +132,22 @@ Put them on your board as reference points.
 ## Check a submission
 
 ```bash
-agentplaykit bench verify runs/agentplay-basics-1.0.0/qwen2.5-3b/submission.json
+agentplaykit bench verify runs/agentplay-basics-1.0.0/scripted-random/submission.json
+```
+
+```text
+ok: runs/agentplay-basics-1.0.0/scripted-random/submission.json matches its logs
 ```
 
 `verify` recomputes every score from the logs and their evaluation files, using the bootstrap
 seed recorded in the submission. It fails if any number differs, or if a log or evaluation file
 was changed after the run (each one's sha256 is recorded). Run it on any submission you receive
-before you put it on a board.
+before you put it on a board. After one line was added to one log:
+
+```text
+error: guess seed 1: guess-2bf10516/guess-1.jsonl does not match its hash
+runs/agentplay-basics-1.0.0/scripted-random/submission.json: does not match its logs (1 difference)
+```
 
 ## Build a leaderboard
 
@@ -126,7 +155,16 @@ before you put it on a board.
 agentplaykit bench board runs/agentplay-basics-1.0.0/*/submission.json benchmarks/agentplay-basics-1.0.0/*/submission.json --out board
 ```
 
-This writes:
+```text
+agentplay-basics 1.0.0 (92a15cf692f2)
+   1  reference                1.00 (0.94 to 1.06)
+   2  scripted-random          0.00 (-0.13 to 0.13)
+   3  scripted-random          0.00 (-0.13 to 0.13)
+  note: scripted-random and scripted-random: intervals overlap, not clearly different
+board -> board/board.html
+```
+
+Your own random run and the shipped one score the same, as they should. This writes:
 - `board/board.html`: one static page that ranks agents by combined score with their ranges,
   and shows task scores, cost, tokens, models and dates;
 - `board/board.json`: the same data;
@@ -194,7 +232,13 @@ tag, with a 95% range from the same bootstrap samples as the combined score.
 **Lock it** before anyone runs it:
 
 ```bash
-agentplaykit bench lock path/to/my-suite
+agentplaykit bench lock my-suite
+```
+
+```text
+measuring ttt-x-vs-random baseline: scripted/random
+measuring ttt-x-vs-random reference: scripted/minimax
+locked my-suite 1.0.0 (97d5305f0a44) -> my-suite/suite.lock
 ```
 
 `lock` does these things:
@@ -207,7 +251,13 @@ agentplaykit bench lock path/to/my-suite
   each site a browser task built.
 
 It refuses a task whose baseline and reference score the same, because such a task cannot tell
-agents apart. It also refuses when the solver scores below a task's reference on any seed: a
+agents apart:
+
+```text
+error: the baseline and the reference both score 0.6, so the task cannot tell agents apart (BEN-005) (same/suite.yaml:task ttt-x-vs-random) -> use a stronger reference, a weaker baseline, or more seeds [config.invalid]
+```
+
+ It also refuses when the solver scores below a task's reference on any seed: a
 suite with fixed references uses its solver to show that every task can be solved.
 `bench verify` then checks each run's site hash against the lock, so a submission cannot come
 from a changed site.
@@ -219,6 +269,12 @@ seed, an opponent, a limit or a world:
 1. raise `version` in `suite.yaml`;
 2. run `bench lock` again.
 
+Here one comment was added to a scenario after locking:
+
+```text
+error: the files of my-suite 1.0.0 no longer match suite.lock: ttt-x.yaml (changed); a changed suite needs a new version (BEN-003) (my-suite/suite.yaml) -> put the original files back, or raise `version` in suite.yaml and run agentplaykit bench lock <suite> [config.invalid]
+```
+
 Results from different versions are never ranked together.
 
 ## Fairness: the seeds are public
@@ -226,5 +282,8 @@ Results from different versions are never ranked together.
 A suite's seeds are public: anyone can read `suite.yaml` and play the exact games in advance. A
 model tuned or trained on them can **overfit**: it scores well on these games without being
 better in general. Treat scores as a fair comparison between agents that were not built for this
-suite. Held-out seeds, kept secret and run only by a maintainer, are an open question in
-SPEC-020.
+suite. Held-out seeds, kept secret and run only by a maintainer, are not supported yet.
+
+Details: [SPEC-020](../specs/SPEC-020-benchmark-suites.md) (benchmark suites) and
+[ADR-0012](../adr/0012-benchmark-normalisation-and-bootstrap.md) (how scores are normalised and
+ranged).

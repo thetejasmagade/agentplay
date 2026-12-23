@@ -1,5 +1,9 @@
 # Security review (M6)
 
+!!! note "A record from v0.1"
+    This review is kept as it was written. For how AgentPlay keeps things safe today,
+    containers included, see [Security and isolation](security.md).
+
 Date: 2026-11-30. Scope: secrets handling, log redaction, plugin loading, agent programs and
 network calls in v0.1. The rules that came out of it are SEC-001 to SEC-013 in
 [SPEC-011](specs/SPEC-011-security.md); each has a test in

@@ -67,16 +67,22 @@ nav:
   - Reference:
       - Command line: guides/cli.md
       - Scenario file: guides/scenarios.md
+      - World settings: guides/world-settings.md
       - Agent settings: guides/agent-settings.md
       - Run log: guides/run-log.md
+      - World protocol: guides/world-protocol.md
+      - Python API: guides/python-api.md
       - Error codes: troubleshooting.md
   - Explanation:
+      - How AgentPlay works: guides/how-it-works.md
+      - Fair comparisons: guides/fair-comparisons.md
       - Behaviour metrics: guides/behaviour.md
       - Strategy analysis: guides/strategy.md
-      - Security and isolation: security-review.md
+      - Security and isolation: security.md
   - Project:
       - Vision and roadmap: roadmap.md
       - Specifications: specs/index.md
+      - Security review (v0.1): security-review.md
       - Decisions:
           - adr/0001-name-and-package-name.md
           - adr/0002-tooling-and-defaults.md
