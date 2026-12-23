@@ -6,6 +6,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+## [0.24.3] - 2026-12-23
+
+### Fixed
+- **The `anthropic` agent with no credentials** no longer plays three failed moves and loses by
+  forfeit, with a hint to add `format_hints`. The run now ends `aborted` with `provider.auth` and
+  the fix: set `ANTHROPIC_API_KEY`, sign in with `ant auth login`, or set `api_key_env`. A missing
+  key is a provider problem, which never counts against the agent (ADP-018, RUN-011).
+
 ## [0.24.2] - 2026-12-23
 
 ### Added

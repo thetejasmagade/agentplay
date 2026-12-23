@@ -100,6 +100,14 @@ class AnthropicAgent(Agent):
                 fix=fix,
             )
         name = type(exc).__name__
+        if "authentication method" in str(exc).lower():  # the SDK found no credentials (ADP-018)
+            return Failure(
+                False,
+                "the Anthropic SDK found no credentials: no ANTHROPIC_API_KEY and no sign-in",
+                code="provider.auth",
+                fix="set ANTHROPIC_API_KEY, sign in with `ant auth login`, or set api_key_env to "
+                "the variable that holds your key",
+            )
         if "Timeout" in name:
             return Failure(
                 True,
