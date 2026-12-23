@@ -6,6 +6,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+## [0.24.2] - 2026-12-23
+
+### Added
+- **The examples ship in the package** (CLI-023). `agentplaykit example` lists them, and
+  `agentplaykit example treasure` (or several names, or `--all`) copies them into `examples/` in
+  the current folder, with any example they refer to and without overwriting a file that is
+  already there. The docs' `agentplaykit play examples/...` commands now work after
+  `pip install`; before, they worked only in a clone of the repository.
+- A scenario under `examples/NAME/` that is not there yet now says
+  `copy the example here first: agentplaykit example NAME`.
+
 ## [0.24.1] - 2026-12-15
 
 ### Added

@@ -16,6 +16,7 @@
 | `agentplaykit bench board <submissions...> --out DIR` | Build a leaderboard page (`board.html`, `board.json`, replays) |
 | `agentplaykit bench lock <suite>` | Hash a suite and measure its baseline and reference agents into `suite.lock` |
 | `agentplaykit model check --agent <agent>` | Play short games three ways (as configured, `+format_hints`, `+constrained`) and recommend a setting (`--games N`, `--worlds`, `--out DIR`, `--workers N`, `--budget USD`); exits 1 if none plays reliably. See [Small models](small-models.md) |
+| `agentplaykit example [NAME...] [--all] [--dir DIR]` | List the examples that come with AgentPlay, or copy them into `examples/` here (with any example they refer to; nothing is overwritten), so the docs' `examples/...` commands work after `pip install` |
 | `agentplaykit path [--add]` | Show where the `agentplaykit` command is and whether it is on PATH; `--add` puts it on PATH for new terminals (run it as `python -m agentplaykit path --add` when the command is not found) |
 | `agentplaykit sandbox prune` | Remove leftover sandbox containers and kept workspaces (only AgentPlay's) |
 | `agentplaykit workspace list` | List the workspaces on this machine ([Workspaces](workspaces.md)) |

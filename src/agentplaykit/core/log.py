@@ -60,12 +60,12 @@ class RunLogWriter:
     def write(self, type_: str, fields: Dict[str, Any]) -> Dict[str, Any]:
         event: Dict[str, Any] = {"seq": self._seq, "ts": iso(self._now()), "type": type_}
         event.update(fields)
-        event = redact(event, self._secrets)
-        line = json.dumps(event, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+        safe: Dict[str, Any] = redact(event, self._secrets)  # still a dict: redact keeps shapes
+        line = json.dumps(safe, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
         self._file.write(line + "\n")
         self._file.flush()
         self._seq += 1
-        return event
+        return safe
 
     def close(self) -> None:
         self._file.close()

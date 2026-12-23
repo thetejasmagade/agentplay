@@ -99,7 +99,11 @@ See [Real AI models](guides/models.md) for every option.
 
 ## 5. Let agents talk
 
+The next steps use the examples that come with AgentPlay. Copy the ones you need into this
+folder first (`agentplaykit example` lists them all):
+
 ```bash
+agentplaykit example tic-tac-toe-chat treasure arena
 agentplaykit play examples/tic-tac-toe-chat/scenario.yaml
 ```
 
@@ -129,6 +133,6 @@ agentplaykit play examples/arena/scenario.yaml
 See [Compare agents](guides/reports.md).
 
 With Docker installed, agents can also do real tasks in a locked-down container:
-`agentplaykit play examples/hello-sandbox/scenario.yaml`. See [Sandbox tasks](guides/sandbox.md).
+`agentplaykit example hello-sandbox`, then `agentplaykit play examples/hello-sandbox/scenario.yaml`. See [Sandbox tasks](guides/sandbox.md).
 
 Next: [write a world](tutorials/write-a-world.md) or [write an agent](tutorials/write-an-agent.md).
