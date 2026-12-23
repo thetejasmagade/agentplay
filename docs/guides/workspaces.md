@@ -9,8 +9,7 @@ how they work, together or alone, and checks they never see decide whether the t
   someone else's work.
 - **Apart:** each member gets its own copy of the same workspace, and each is scored alone.
 
-The rules are in [SPEC-030](../specs/SPEC-030-shared-workspace.md). A workspace needs Docker or
-Podman, as [sandbox tasks](sandbox.md) do.
+A workspace needs Docker or Podman, as [sandbox tasks](sandbox.md) do.
 
 ## Start from a working scenario
 
@@ -21,6 +20,18 @@ agentplaykit check scenario.yaml
 agentplaykit play scenario.yaml
 agentplaykit view runs/team-1.jsonl
 ```
+
+```text
+ok: team (world workspace; agents builder, tester)
+...
+finished: builder, tester win in 6 steps, cost $0.0000 -> runs/team-1.jsonl
+  check the files exist: passed
+  check it adds 2 and 3: passed
+  check easy to use: for the judge
+  2 file(s) kept -> runs/team-1-files
+```
+
+The third check is a judge check, so it waits for a judge evaluator.
 
 `new workspace NAME` writes a commented `scenario.yaml`: a task, two members with roles, one
 check of each kind, and the files to keep. Its scripted stand-ins do the task, so it runs with
@@ -130,6 +141,22 @@ agentplaykit workspace shell runs/calculator-1.jsonl
 agentplaykit workspace rm runs/calculator-1.jsonl
 ```
 
+With `keep: true` added to the calculator example:
+
+```text
+$ agentplaykit workspace list
+ID                MEMBER      STATE     PORTS
+a9d7d1df422547ad  shared      running
+$ agentplaykit workspace exec runs/calculator-1.jsonl -- ls -la
+total 16
+...
+-rw-rw-rw- 1 1000 1000  920 Dec 23 10:28 app.js
+-rw-rw-rw- 1 1000 1000  524 Dec 23 10:28 index.html
+-rw-rw-rw- 1 1000 1000  344 Dec 23 10:28 style.css
+$ agentplaykit workspace rm runs/calculator-1.jsonl
+removed 89cf9f24ee6c (workspace a9d7d1df422547ad)
+```
+
 `RUN` is the run's log, or its workspace ID (or the start of it) from `workspace list`. In apart
 mode, add `--member NAME`. Each command you give is recorded in the workspace first, and the
 files it changes are attributed to `operator`, never to a member: a run where you stepped in is
@@ -182,7 +209,7 @@ hidden tests: `run: python -m pytest -q /check`.
 **The outcome.** Together, the team wins when every `run` and `browser` check passes, and the
 score is the share that passed. Apart, each member's copy is checked and scored alone, and the
 winners are the highest scorers. `judge` checks are answered by the
-[judge evaluator](../specs/SPEC-010-evaluators.md) from the final files and the members' messages: add
+[judge evaluator](../tutorials/evaluate.md#a-judge-model) from the final files and the members' messages: add
 `evaluators: [{use: judge, config: {agent: {...}}}]`; no `rubric` is needed. When a workspace
 has only judge checks, nothing in the world says who did better, so the judge decides and the
 outcome has no winners.
@@ -278,6 +305,7 @@ done
 has three, each with scripted stand-ins and no key:
 
 ```bash
+agentplaykit example workspace
 agentplaykit play examples/workspace/calculator.yaml   # a web page, checked in a browser
 agentplaykit play examples/workspace/todo-cli.yaml     # a command-line tool, checked by commands
 agentplaykit play examples/workspace/csv-report.yaml   # a report from a CSV file, for a judge
@@ -290,3 +318,5 @@ A workspace is a container, with the limits of container isolation described in 
 with `network: on` and `root: true` is yours to decide: with the network on, members can reach
 anything your machine can, and with root they can change anything inside the container. Nothing
 from your machine is shared with it, either way.
+
+Details: [SPEC-030](../specs/SPEC-030-shared-workspace.md).

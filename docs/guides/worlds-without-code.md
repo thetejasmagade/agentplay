@@ -13,8 +13,7 @@ A world file has one of three kinds:
 | `quiz` | questions with answers, scored automatically | your own benchmark, a classroom test |
 | `conversation` | players with roles and private briefs talk in turns, then may make a final choice | a negotiation, an interview, persuasion |
 
-The rules are in [SPEC-029](../specs/SPEC-029-worlds-without-code.md). Loading a world file
-never runs code, so you can use world files that other people send you.
+Loading a world file never runs code, so you can use world files that other people send you.
 
 ## Start from a working file
 
@@ -24,6 +23,13 @@ cd pricing
 agentplaykit check pricing.yaml
 agentplaykit play scenario.yaml
 agentplaykit test pricing.yaml
+```
+
+```text
+ok: pricing (matrix world from pricing.yaml; players a, b)
+finished: b wins in 10 steps, cost $0.0000 -> runs/pricing.jsonl
+...
+all 13 checks passed
 ```
 
 `new world NAME --kind matrix|quiz|conversation` writes a commented world file and a
@@ -169,7 +175,7 @@ free text. With `final`, each player then makes one choice at the same time, sco
 `moves` and `payoffs` exactly as in a matrix world: cheap talk, then action.
 
 Without `final`, nothing in the world says who did better, so the world declares that a judge
-decides: add a judge evaluator to the scenario ([SPEC-010](../specs/SPEC-010-evaluators.md)),
+decides: add a [judge evaluator](../tutorials/evaluate.md#a-judge-model) to the scenario,
 and the run's outcome has no winners.
 
 ## Every field
@@ -268,6 +274,7 @@ player's answer marked right or wrong, and a conversation's messages appear in t
 has three worlds, each with a scenario that runs with scripted agents and no key:
 
 ```bash
+agentplaykit example no-code
 agentplaykit play examples/no-code/prisoners-scenario.yaml   # the Prisoner's Dilemma, 10 rounds
 agentplaykit play examples/no-code/capitals-scenario.yaml    # 20 capitals from a CSV file
 agentplaykit play examples/no-code/job-offer-scenario.yaml   # a negotiation with private briefs
@@ -290,3 +297,5 @@ World files cover games of choices, quizzes and conversations. Write a
 - turns that depend on what happened, such as a player who leaves the game.
 
 The world helpers make a Python world short, and the same test kit checks it.
+
+Details: [SPEC-029](../specs/SPEC-029-worlds-without-code.md).

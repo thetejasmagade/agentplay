@@ -1,8 +1,7 @@
 # Sandbox tasks
 
 A sandbox world gives an agent a real task on a computer (create files, run programs, fix
-code) instead of a game move. Checks that the agent never sees decide whether it worked
-([SPEC-014](../specs/SPEC-014-sandbox.md)).
+code) instead of a game move. Checks that the agent never sees decide whether it worked.
 
 You need **Docker** (or Podman) installed and running. `agentplaykit doctor` tells you if it is
 ready. Nothing else in AgentPlay needs it.
@@ -10,6 +9,7 @@ ready. Nothing else in AgentPlay needs it.
 ## Try it
 
 ```bash
+agentplaykit example hello-sandbox
 agentplaykit play examples/hello-sandbox/scenario.yaml
 ```
 
@@ -74,8 +74,17 @@ reported as timed out; the run goes on.
 
 When the agent says `done`, runs out of steps, forfeits or uses up its sandbox time, the checks
 run. An agent that ran out of steps still gets credit for what it finished. The result is in the
-log's last line: which checks passed, the score (passed checks / all checks), and the exact image
-digest, so the run can be repeated on the same image.
+log's last line: which checks passed, the agent's score in `scores` (passed checks divided by all
+checks), and the exact image digest, so the run can be repeated on the same image. From the run
+above:
+
+```json
+{"winners": ["agent"], "scores": {"agent": 1.0},
+ "checks": [{"name": "file exists", "passed": true, "exit_code": 0, "timed_out": false, "output": ""},
+            {"name": "says hello", "passed": true, "exit_code": 0, "timed_out": false, "output": ""}],
+ "sandbox": {"image": "python:3.12-slim", "digest": "python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016",
+             "ended_by": "done", "actions": 4}}
+```
 
 ## How it is kept safe
 
@@ -97,3 +106,5 @@ digest, so the run can be repeated on the same image.
 A container is a strong barrier against mistakes and ordinary misbehaviour, but it shares your
 computer's kernel, so it is **not a perfect one**. For agents that nobody trusts at all, run
 AgentPlay inside a virtual machine.
+
+Details: [SPEC-014](../specs/SPEC-014-sandbox.md).

@@ -12,7 +12,7 @@ its screenshot, and checks the agents never see decide whether the task was done
 The site is usually a folder of files served inside the container, with no network. A run can
 also reach real sites, limited to the hosts you allow and read-only by default.
 
-The rules are in [SPEC-031](../specs/SPEC-031-browser-world.md). The browser world needs Docker
+The browser world needs Docker
 or Podman; the browser runs inside the container, so you don't need one installed. The first
 run builds the browser image once, which takes a few minutes.
 
@@ -24,6 +24,15 @@ cd teatest
 agentplaykit check scenario.yaml
 agentplaykit play scenario.yaml
 agentplaykit view runs/teatest-1.jsonl
+```
+
+```text
+ok: teatest (world browser; agents agent)
+...
+  check agent: the site is still there: passed
+  check agent: clear answer: for the judge
+  finding 1 by agent [medium]: The contact link is broken
+  4 evidence file(s) kept -> runs/teatest-1-files
 ```
 
 `new browser NAME` writes a commented `scenario.yaml` and a small tea shop in `site/`, with a
@@ -245,6 +254,22 @@ Checks run after the work ends. Members never see them. Each check has a `name` 
 - A `judge` check needs a judge evaluator in `evaluators:`. It sees the task, the actions, the
   findings, the answer and the final page.
 
+In the `shop-bugs` example, two testers hunt three planted bugs, each on its own copy of the
+site. The careful one finds all three; the quick one reports only something that matches none:
+
+```text
+finished: careful wins in 15 steps, cost $0.0000 -> runs/shop-bugs-1.jsonl
+  check careful: planted bugs: passed (3 of 3 expected problems found)
+  check careful: checkout still works: passed
+  check quick: planted bugs: FAILED (0 of 3 expected problems found; 1 findings matched none)
+  check quick: checkout still works: passed
+  finding 1 by careful [medium]: Search is case-sensitive
+  finding 2 by quick [low]: Checkout link is small
+  finding 3 by careful [high]: Cart total ignores the quantity
+  finding 4 by careful [medium]: Quantity accepts negative numbers
+  15 evidence file(s) kept -> runs/shop-bugs-1-files
+```
+
 **The outcome.** In `apart` mode each member is scored on its own browser and site. The score
 is the share of checks passed, where a `findings` check counts as its share. The winners have
 the highest score. In `together` mode every member wins if every deciding check passes. With
@@ -330,6 +355,7 @@ agent. `run_start` records the browser's version and the image's digest.
 has four. The first three run offline with scripted stand-ins and no key:
 
 ```bash
+agentplaykit example browser
 agentplaykit play examples/browser/shop-bugs.yaml     # two testers hunt three planted bugs
 agentplaykit play examples/browser/signup.yaml        # sign up; a check reads the site's data
 agentplaykit play examples/browser/docs-lookup.yaml   # find a fact in a small docs site
@@ -342,3 +368,5 @@ The browser runs in a container with the [sandbox's isolation](sandbox.md#how-it
 a non-root user, no capabilities, resource caps, nothing shared from your machine, no keys
 passed in, and the container removed at the end. What you open up with `network: allow` or
 `on` is yours to decide; read [which sites it can reach](#which-sites-it-can-reach) first.
+
+Details: [SPEC-031](../specs/SPEC-031-browser-world.md).
