@@ -67,9 +67,14 @@ error: could not start agent "groq": environment variable GROQ_API_KEY is not se
 ```
 
 The `anthropic` agent leaves credentials to the Anthropic SDK, which also accepts an
-`ant auth login` sign-in, so it only finds out at the first move. Today that move fails, and
-after three tries the game ends as a forfeit, with `agent.crashed`. Set `ANTHROPIC_API_KEY` or
-sign in before you play.
+`ant auth login` sign-in, so it finds out at the first move. With neither, the run ends there,
+and nothing counts against the model:
+
+```text
+aborted: no result in 0 steps, cost $0.0000 -> runs/vs-claude-0.jsonl
+  why: x's model service failed: the Anthropic SDK found no credentials: no ANTHROPIC_API_KEY and no sign-in [provider.auth]
+  try: set ANTHROPIC_API_KEY, sign in with `ant auth login`, or set api_key_env to the variable that holds your key
+```
 
 ## Claude with `anthropic`
 
