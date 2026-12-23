@@ -291,6 +291,28 @@ def test_ADP_018_text_fallback_price_and_refusal() -> None:
         refusing.act(dict(TIC_TAC_TOE_REQUEST))
 
 
+def test_ADP_018_missing_credentials_are_a_provider_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """No key and no sign-in: the run is aborted with provider.auth, never a forfeit (RUN-011)."""
+    for name in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_PROFILE"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("HOME", str(tmp_path))  # no ant auth login credentials either
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    agent = AnthropicAgent({"model": "claude-opus-5-5", "retries": 0})  # the real SDK client
+    log = tmp_path / "r.jsonl"
+    result = run_episode(TicTacToe(), {"x": agent, "o": RandomAgent()}, seed=1, log_path=log)
+    events = read_log(log).events
+    assert result.reason == "aborted"
+    assert not any(e["type"] == "forfeit" for e in events)
+    assert not any(e["type"] == "agent_error" for e in events)
+    explanation = events[-1]["explanation"]
+    assert explanation["code"] == "provider.auth"
+    fix = explanation["fix"]
+    assert "ANTHROPIC_API_KEY" in fix and "ant auth login" in fix and "api_key_env" in fix
+
+
 def test_ADP_012_anthropic_errors_classified() -> None:
     slept, sleep = counting_sleep()
     client = FakeAnthropicClient(
