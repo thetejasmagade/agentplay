@@ -1,7 +1,7 @@
-# Wrappers: add behaviour to any agent
+# Add behaviour with wrappers
 
 A **wrapper** adds behaviour to an agent without writing a new agent: memory, a persona, extra
-instructions, or help with the reply format ([SPEC-016](../specs/SPEC-016-agent-wrappers.md)).
+instructions, or help with the reply format.
 Wrappers work with every agent (hosted models, local models, scripted bots, your own classes),
 and you can stack several.
 
@@ -61,7 +61,27 @@ class Polite(Wrapper):
   message.
 
 In Python, wrap any agent with `wrap(agent, [Memory(), FormatHints()])` from
-`agentplaykit.core` and `agentplaykit.wrappers`.
+`agentplaykit.core` and `agentplaykit.wrappers`. To start from a working wrapper, run
+`agentplaykit new wrapper my-wrapper`.
+
+## See what a wrapper changed
+
+Play a scenario that stacks a built-in wrapper and yours:
+
+```yaml
+agents:
+  - {id: x, use: scripted/random, wrap: [memory, my_wrappers.py:Polite, format_hints]}
+  - {id: o, use: scripted/random}
+```
+
+The log records what the agent saw after its wrappers ran, as `seen` on each `observation`
+event. On x's second turn:
+
+```json
+{"notes": ["Your last turns: [{\"step\": 0, \"messages_received\": [], \"action\": 8, \"said\": [], \"reasoning\": null}]", "Be polite to the other player."]}
+```
+
+`memory` added the first line, and `Polite` added the second.
 
 ## In the log, viewer and reports
 
@@ -71,7 +91,7 @@ In Python, wrap any agent with `wrap(agent, [Memory(), FormatHints()])` from
 - In reports, a wrapped agent is a different competitor from the same model without wrappers:
   `ollama:qwen2.5:3b+memory`. Give it a `name` to choose the label yourself.
 
-## Comparing fairly
+## Comparing on equal terms
 
 Wrapping only one side of a match changes what you compare: the result then says "this model with
 memory against that model without", not "this model against that model". To compare models,
@@ -85,3 +105,5 @@ agents:
 
 To measure what a wrapper does, run the same model with and without it against the same
 opponents, for example in a tournament with both as entrants.
+
+Details: [SPEC-016](../specs/SPEC-016-agent-wrappers.md).

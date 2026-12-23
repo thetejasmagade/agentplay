@@ -1,8 +1,8 @@
 # Models in containers
 
-To play an open model you normally start a model server yourself, download the model, wait for
+Without AgentPlay, to play an open model you start a model server yourself, download the model, wait for
 it, set `base_url`, and stop the server afterwards. With `serve:` in an agent's config,
-AgentPlay does all of that in a Docker or Podman container (SPEC-033):
+AgentPlay does all of that in a Docker or Podman container:
 
 - it starts the model server from an image pinned in AgentPlay;
 - it downloads the model once into a cache that later runs reuse;
@@ -80,6 +80,20 @@ Each engine's image is pinned in AgentPlay (`ollama/ollama:0.40.18`,
 another version; an image without a tag or with `latest` is refused, so a scenario always names
 one version. A new AgentPlay release that updates a pin says so in the changelog.
 
+## Check the serve block first
+
+A first download can take minutes, so check the scenario before you play. `check` reads the
+`serve` block without starting anything, and names each mistake with the closest field it knows:
+
+```bash
+agentplaykit check bad.yaml
+```
+
+```text
+error: give "serve" or "base_url", not both: serve sets the agent's base_url (bad.yaml:agents[0].config.serve) -> remove base_url to let AgentPlay start the server, or remove serve [config.invalid]
+error: unknown field "gpu" (bad.yaml:agents[0].config.serve.gpu) -> did you mean "gpus"? [config.invalid]
+```
+
 ## GPUs, memory and the cache
 
 | Field | Default | What it does |
@@ -96,7 +110,7 @@ Waiting for the server does not count toward a run's `time_limit`, and a served 
 nothing (it counts as local, so the token cap applies as for any local model).
 
 On macOS, containers cannot use the Mac's GPU, so a served model runs on the CPU. For speed,
-install Ollama natively and use `base_url` instead; AgentPlay says so when it starts one there.
+install Ollama on the Mac itself and use `base_url` instead; AgentPlay says so when it starts one there.
 
 ## Sharing one container
 
@@ -159,3 +173,5 @@ Each served model is two containers and a private network:
 
 Neither is privileged, neither mounts a host folder, and both carry the label
 `agentplaykit=model`, which is how `model ps`, `doctor` and `prune` find them.
+
+Details: [SPEC-033](../specs/SPEC-033-model-containers.md).
