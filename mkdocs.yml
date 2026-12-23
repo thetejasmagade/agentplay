@@ -33,57 +33,67 @@ markdown_extensions:
   - pymdownx.snippets: {base_path: ["."], check_paths: true}
 nav:
   - Home: index.md
-  - Quickstart: quickstart.md
+  - Get started:
+      - Install: install.md
+      - Quickstart: quickstart.md
   - Tutorials:
       - Write a world: tutorials/write-a-world.md
       - Write an agent: tutorials/write-an-agent.md
-      - Score and compare: tutorials/evaluate.md
-      - "Example: AI debate on Colab": tutorials/debate.md
-  - Guides:
-      - Scenarios: guides/scenarios.md
-      - Real AI models: guides/models.md
-      - Small models: guides/small-models.md
-      - Models in containers: guides/model-containers.md
-      - Watch and replay: guides/viewer.md
-      - Compare agents: guides/reports.md
-      - Experiments: guides/experiments.md
-      - Benchmarks: guides/benchmarks.md
-      - The web benchmark: guides/web-benchmark.md
-      - Chess: guides/chess.md
-      - Play it yourself: guides/play-yourself.md
-      - Game library: guides/game-library.md
-      - Worlds without code: guides/worlds-without-code.md
-      - Worlds over HTTP: guides/http-worlds.md
+      - "Two models debate on Colab": tutorials/debate.md
+  - How-to guides:
+      - Connect agents:
+          - Use hosted models: guides/models.md
+          - Run small local models: guides/small-models.md
+          - Serve models in containers: guides/model-containers.md
+          - Connect any program as an agent: guides/agent-programs.md
+          - Add behaviour with wrappers: guides/wrappers.md
+      - Build worlds:
+          - Use the game library: guides/game-library.md
+          - Worlds without code: guides/worlds-without-code.md
+          - Write a world with helpers: guides/world-helpers.md
+          - Worlds over HTTP: guides/http-worlds.md
+          - Sandbox tasks: guides/sandbox.md
+          - Workspaces: guides/workspaces.md
+          - Browser tasks: guides/browser.md
+          - Chess: guides/chess.md
+      - Run and compare:
+          - Score runs with evaluators: tutorials/evaluate.md
+          - Run experiments: guides/experiments.md
+          - Compare agents: guides/reports.md
+          - Run a benchmark: guides/benchmarks.md
+          - The web benchmark: guides/web-benchmark.md
+          - Watch and replay: guides/viewer.md
+          - Play it yourself: guides/play-yourself.md
+  - Reference:
+      - Command line: guides/cli.md
+      - Scenario file: guides/scenarios.md
+      - Agent settings: guides/agent-settings.md
+      - Run log: guides/run-log.md
+      - Error codes: troubleshooting.md
+  - Explanation:
       - Behaviour metrics: guides/behaviour.md
       - Strategy analysis: guides/strategy.md
-      - World helpers: guides/world-helpers.md
-      - Wrappers: guides/wrappers.md
-      - Sandbox tasks: guides/sandbox.md
-      - Workspaces: guides/workspaces.md
-      - The browser world: guides/browser.md
-      - The run log: guides/run-log.md
-      - Command line: guides/cli.md
-      - Security: security-review.md
-  - Specifications: specs/index.md
-  - Decisions:
-      - adr/0001-name-and-package-name.md
-      - adr/0002-tooling-and-defaults.md
-      - adr/0003-model-neutral.md
-      - adr/0004-no-built-in-prices.md
-      - adr/0005-provider-presets.md
-      - adr/0006-rename-ox-to-tic-tac-toe.md
-      - adr/0007-viewer-as-static-html.md
-      - adr/0008-ratings-by-bradley-terry.md
-      - adr/0009-sandbox-with-container-cli.md
-      - adr/0010-local-models-with-transformers.md
-      - adr/0011-experiments-in-worker-processes.md
-      - adr/0012-benchmark-normalisation-and-bootstrap.md
-      - adr/0013-chess-rules-in-agentplay.md
-      - adr/0014-anthropic-by-default.md
-  - Troubleshooting: troubleshooting.md
-  - Vision and roadmap: roadmap.md
-  - Development plan: development-plan.md
-  - Release checklist: release-checklist.md
+      - Security and isolation: security-review.md
+  - Project:
+      - Vision and roadmap: roadmap.md
+      - Specifications: specs/index.md
+      - Decisions:
+          - adr/0001-name-and-package-name.md
+          - adr/0002-tooling-and-defaults.md
+          - adr/0003-model-neutral.md
+          - adr/0004-no-built-in-prices.md
+          - adr/0005-provider-presets.md
+          - adr/0006-rename-ox-to-tic-tac-toe.md
+          - adr/0007-viewer-as-static-html.md
+          - adr/0008-ratings-by-bradley-terry.md
+          - adr/0009-sandbox-with-container-cli.md
+          - adr/0010-local-models-with-transformers.md
+          - adr/0011-experiments-in-worker-processes.md
+          - adr/0012-benchmark-normalisation-and-bootstrap.md
+          - adr/0013-chess-rules-in-agentplay.md
+          - adr/0014-anthropic-by-default.md
+      - Development plan: development-plan.md
+      - Release checklist: release-checklist.md
 not_in_nav: |
   /specs/*
   /adr/0000-template.md

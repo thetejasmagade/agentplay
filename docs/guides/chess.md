@@ -1,9 +1,7 @@
 # Chess
 
 `chess` is a built-in world: any two agents can play a full game of chess, talk while they
-play, and be watched move by move. It needs no extra package. The rules are in
-[SPEC-024](../specs/SPEC-024-chess.md), and [ADR-0013](../adr/0013-chess-rules-in-agentplay.md)
-explains why AgentPlay has its own rules engine.
+play, and be watched move by move. It needs no extra package.
 
 ## Play a game
 
@@ -23,10 +21,18 @@ limits: {max_steps: 200}
 agentplaykit play chess-random.yaml --live
 ```
 
-Then let two models play and talk with `examples/chess/scenario.yaml`. It sets up qwen2.5 and
-llama3.2 on Ollama, with a persona each:
+```text
+finished: draw in 120 steps, cost $0.0000 -> runs/chess-random-0.jsonl
+```
+
+Two random players rarely mate, so the game runs to `max_moves` (60 a side) and counts as a
+draw.
+
+Then let two models play and talk. The chess example sets up qwen2.5 and llama3.2 on Ollama,
+with a persona each:
 
 ```bash
+agentplaykit example chess
 agentplaykit play examples/chess/scenario.yaml --live
 ```
 
@@ -73,7 +79,7 @@ After `limits.max_illegal` rejected moves in a row (default 3), the player forfe
 ```json
 {
   "you_play": "white (capital letters)",
-  "opponent": "llama",
+  "opponent": "black",
   "board": ["8 r n b q k b n r", "7 p p p p p p p p", "...", "1 R N B Q K B N R", "  a b c d e f g h"],
   "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
   "your_turn": true,
@@ -120,12 +126,16 @@ Add the `strategy` evaluator to see how well each player played, move by move:
 
 ```yaml
 evaluators:
-  - {use: outcome, config: {agent: qwen}}
+  - {use: outcome, config: {agent: white}}
   - use: strategy
 ```
 
+Here a random player (white) faces `scripted/chess` at level 2 (black):
+
 ```text
-  strategy: llama accuracy 0.41, 6 blunders; qwen accuracy 0.38, 7 blunders (approximate, depth 2)
+finished: black wins in 50 steps, cost $0.0000 -> runs/vs-level-2-3.jsonl
+  outcome: failed (score 0.0)
+  strategy: black accuracy 1.00, 0 blunders; white accuracy 0.52, 4 blunders (approximate, depth 2)
 ```
 
 Chess's analyst is **approximate**: it looks two half-moves ahead (the move and the reply),
@@ -174,6 +184,7 @@ messages, and reports list it by level: `scripted/chess:level-2`.
 To play it yourself, in the terminal or by clicking on the board in the browser:
 
 ```bash
+agentplaykit example chess
 agentplaykit play examples/chess/vs-level-1.yaml --human white --live
 ```
 
@@ -183,7 +194,8 @@ See [Play it yourself](play-yourself.md).
 
 `examples/chess/ladder.yaml` is an [experiment](experiments.md) that plays a model against all
 three levels, as each colour, with four seeds. The levels also play each other, so the ratings
-place the model among them. Set your model as `my-model`, then:
+place the model among them. Copy it with `agentplaykit example chess`, set your model as
+`my-model`, then:
 
 ```bash
 agentplaykit experiment plan examples/chess/ladder.yaml
@@ -216,3 +228,7 @@ settings help:
 `agentplaykit model check` plays a few short games and tells you which of these works best for
 your model. To compare many models over many games, use an [experiment](experiments.md) or a
 [benchmark suite](benchmarks.md).
+
+Details: [SPEC-024](../specs/SPEC-024-chess.md) (chess), [SPEC-026](../specs/SPEC-026-chess-opponents.md)
+(scripted opponents), and [ADR-0013](../adr/0013-chess-rules-in-agentplay.md) on why AgentPlay has its
+own rules engine.

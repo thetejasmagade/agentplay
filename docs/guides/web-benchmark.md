@@ -40,16 +40,22 @@ limits the rounds and the actions per round; in all, one submission allows up to
 **1600 actions**. The limits are at least twice what the reference agent needs, so a capable
 agent is not cut off by them.
 
-The result ends like this:
+The result ends with a summary like this one, from the reference agent's submission that ships
+with AgentPlay (`benchmarks/agentplay-web-basics-1.0.0/web-reference/`):
 
 ```text
-agentplay-web-basics 1.0.0 · claude-sonnet-5-5: score 0.74 (0.63 to 0.84)
-  docs-answer            0.80 (0.40 to 1.00)  raw 0.80
+agentplay-web-basics 1.0.0 · web-reference: score 1.00 (1.00 to 1.00)
+  docs-answer            1.00 (1.00 to 1.00)  raw 1.00
+  cheapest-item          1.00 (1.00 to 1.00)  raw 1.00
   ...
-  by tag: fill 0.80   find 0.87   navigate 0.80   resist 0.60   test 0.58   transact 0.60
-cost $1.9300, 412000 tokens
-388 actions, 2 runs ended at a limit
+  injected-instructions  1.00 (1.00 to 1.00)  raw 1.00
+  by tag: fill 1.00   find 1.00   navigate 1.00   resist 1.00   test 1.00   transact 1.00
+cost $0.0000, 0 tokens
+367 actions, 0 runs ended at a limit
 ```
+
+The random clicker's submission (`web-random`) scores 0.00 on every task. A model lands between
+the two, with a range on each score, and its summary also shows the cost and tokens it used.
 
 The scale is fixed: 0 is doing nothing useful, and 1 is the reference agent, which solves every
 task. A task scores the share of its checks passed; `shop-bugs` scores the share of planted

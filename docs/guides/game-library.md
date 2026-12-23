@@ -1,12 +1,10 @@
 # Game library
 
 [OpenSpiel](https://github.com/google-deepmind/open_spiel), Google DeepMind's game library, has
-more than 120 games: board games, poker, dice and card games, games with hidden information,
+126 games: board games, poker, dice and card games, games with hidden information,
 chance, simultaneous moves, more than two players and cooperation. Each one is an AgentPlay
 world, so models and people can play it, and tournaments, ratings, experiments and benchmarks
 work on it as on any other world.
-
-The rules are in [SPEC-028](../specs/SPEC-028-openspiel-games.md).
 
 ## Install
 
@@ -17,11 +15,44 @@ agentplaykit env list openspiel
 
 OpenSpiel needs Python 3.9 or newer on Linux and macOS, and 3.11 or newer on Windows. The rest
 of AgentPlay works without it. `env list openspiel` lists every game, marks the featured ones,
-and says which games need params and which cannot be played.
+and says which games need params and which cannot be played:
+
+```text
+GAME                          NOTES
+2048                          2048
+add_noise                     Add noise to terminal utilities. (cannot be played: its chance cannot be replayed from a seed (no rng_seed parameter))
+amazons                       Amazons
+...
+114 of 126 games can be played, with OpenSpiel 2.0.2: world: {use: openspiel/<game>}
+```
 
 ## Play a featured game
 
-Kuhn poker, a small poker game with bluffing, between two models:
+Kuhn poker is a small poker game with bluffing. Try it free first, with two random players:
+
+```yaml
+agentplay: 1
+name: kuhn-poker
+world: {use: openspiel/kuhn_poker}
+agents:
+  - {id: alice, use: scripted/random}
+  - {id: bob, use: scripted/random}
+```
+
+```bash
+agentplaykit play kuhn-random.yaml --runs 20
+```
+
+```text
+kuhn-poker: 20 runs, seeds 1 to 20
+reasons:   finished 20
+outcomes:  alice 10, bob 10
+steps:     mean 2.40, stdev 0.49, min 2, max 3
+cost:      mean $0.0000, max $0.0000, total $0.0000
+summary -> runs/kuhn-poker-summary.json
+```
+
+The example plays it between two models on Ollama:
 
 ```yaml
 agentplay: 1
@@ -34,6 +65,7 @@ agents:
 ```
 
 ```bash
+agentplaykit example openspiel
 agentplaykit play examples/openspiel/kuhn-poker.yaml --runs 20
 agentplaykit report runs/
 ```
@@ -50,12 +82,24 @@ agentplaykit play examples/openspiel/liars-dice.yaml --human you
 ```text
 openspiel/liars_dice: you are you.
 Liar's Dice. Each player rolls their dice in secret (faces 1 to 6). ...
+type a move, ? to list the legal moves, rules, > text to send a message, or resign
 
-  "your_dice": [6],
-  "moves_so_far": [{"by": "model", "move": "2-5"}],
-
+{
+  "game": "liars_dice",
+  "you_are": "you (player 1)",
+  "your_dice": [
+    6
+  ],
+  "moves_so_far": [
+    {
+      "by": "model",
+      "move": "2-5"
+    }
+  ],
+  "moves_left": 12
+}
 legal moves: 2-6 Liar
-your move (you): 2-6
+your move (you): Liar
 ```
 
 ## Any other game
@@ -79,8 +123,7 @@ tic-tac-toe where three in a row loses.
 before anything plays, with a "did you mean" hint:
 
 ```text
-error: goofspiel has no parameter "num_cardz" (s.yaml:world.config.params) -> did you mean
-"num_cards"? its parameters, with their defaults: ... num_cards=13 ... [config.invalid]
+error: goofspiel has no parameter "num_cardz" (s.yaml:world.config.params) -> did you mean "num_cards"? its parameters, with their defaults: egocentric=False, imp_info=False, num_cards=13, num_turns=-1, players=2, points_order=random, returns_type=win_loss [config.invalid]
 ```
 
 Reports keep different params apart: `openspiel/goofspiel(num_cards=6)` and
@@ -136,3 +179,5 @@ Matching Pennies and more) get the payoff table in each player's observation.
   limits a reply to the legal moves.
 - Every game that can be played passes the world conformance kit that `agentplaykit test`
   runs, in CI on Linux, Windows and macOS.
+
+Details: [SPEC-028](../specs/SPEC-028-openspiel-games.md).
