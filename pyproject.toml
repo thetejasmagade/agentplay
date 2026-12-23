@@ -53,6 +53,10 @@ path = "src/agentplaykit/__init__.py"  # the single source of the version
 [tool.hatch.build.targets.wheel]
 packages = ["src/agentplaykit"]
 
+# The examples ship in the package, so `agentplaykit example NAME` works after pip install (CLI-023).
+[tool.hatch.build.targets.wheel.force-include]
+"examples" = "agentplaykit/examples"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"

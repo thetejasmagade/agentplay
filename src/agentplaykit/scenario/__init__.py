@@ -538,13 +538,16 @@ def load_scenario(path: PathLike, registry: Optional[Registry] = None) -> Scenar
     """Load and validate a scenario file; raise ScenarioError listing every problem."""
     p = Path(path)
     if not p.is_file():
+        from agentplaykit.shipped_examples import hint
+
         raise ScenarioError(
             [
                 Problem(
                     str(path),
                     "",
                     "scenario file not found",
-                    "check the path, or run `agentplaykit play` with no arguments for a demo",
+                    hint(str(path))  # CLI-023: a shipped example not copied here yet
+                    or "check the path, or run `agentplaykit play` with no arguments for a demo",
                 )
             ]
         )

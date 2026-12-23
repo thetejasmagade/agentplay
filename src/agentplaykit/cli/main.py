@@ -923,6 +923,47 @@ def _list_openspiel() -> int:
     return EXIT_OK
 
 
+def cmd_example(args: argparse.Namespace) -> int:
+    """`agentplaykit example [NAME... | --all] [--dir DIR]` (CLI-023)."""
+    from agentplaykit import shipped_examples as ex
+
+    items = ex.listing()
+    if not items:
+        _fail(
+            "no examples were found in this installation",
+            "pip install --force-reinstall agentplaykit",
+        )
+        return EXIT_ENV
+    names = [n for n, _ in items] if args.all else list(args.names)
+    if not names:
+        width = max(len(n) for n, _ in items)
+        for name, text in items:
+            print(f"{name:<{width}}  {text}")
+        print("\ncopy one here: agentplaykit example NAME   (or all: agentplaykit example --all)")
+        return EXIT_OK
+    dest = Path(args.dir)
+    written, skipped, unknown = ex.copy(names, dest)
+    for name in unknown:
+        _fail(f'no example named "{name}"', "run `agentplaykit example` to list them")
+    folders = sorted({p.relative_to(dest).parts[0] for p in written + skipped})
+    for folder in folders:
+        new = [p for p in written if p.relative_to(dest).parts[0] == folder]
+        kept = [p for p in skipped if p.relative_to(dest).parts[0] == folder]
+        if new:
+            print(f"copied {dest / folder}")
+        else:
+            print(f"{dest / folder} is already here (nothing overwritten)")
+        if new and kept:
+            for path in kept:
+                print(f"  kept {path}: a file with that name is already there")
+    if written or skipped:
+        first = dest / folders[0]
+        scenario = first / "scenario.yaml"
+        if len(folders) == 1 and scenario.is_file():
+            print(f"next: agentplaykit play {scenario.as_posix()}")
+    return EXIT_USAGE if unknown else EXIT_OK
+
+
 def cmd_path(args: argparse.Namespace) -> int:
     """`agentplaykit path [--add]`: put the `agentplaykit` command on PATH (CLI-022)."""
     from agentplaykit.cli import command_path as cp
@@ -1392,6 +1433,16 @@ def build_parser() -> argparse.ArgumentParser:
     from agentplaykit.cli import workspace as workspace_cli  # WSP-009
 
     workspace_cli.add_parser(sub)
+
+    example = sub.add_parser(
+        "example", help="list the examples, or copy one into this folder to run it"
+    )
+    example.add_argument("names", nargs="*", metavar="NAME", help="examples to copy")
+    example.add_argument("--all", action="store_true", help="copy every example")
+    example.add_argument(
+        "--dir", default="examples", help="folder to copy into (default: examples)"
+    )
+    example.set_defaults(func=cmd_example)
 
     path = sub.add_parser(
         "path", help="make `agentplaykit` work as a command by itself (put it on PATH)"
