@@ -1,18 +1,15 @@
 # Troubleshooting
 
 Every problem AgentPlay shows has a **code**, such as `provider.rate_limited`, printed in square
-brackets at the end of the message ([SPEC-023](specs/SPEC-023-errors-and-diagnostics.md)). Find the
-code below for what it means and what to do. The terminal, the replay page, reports and experiment
-status all use the same codes.
+brackets at the end of the message. Find the code below for what it means and what to do. The
+terminal, the replay page, reports and experiment status all use the same codes. Here an
+`anthropic` agent found no API key and no sign-in:
 
 ```text
-aborted: no result in 0 steps, cost $0.0000 -> runs/game.jsonl
-  why: x's model service failed: 404 from https://generativelanguage.googleapis.com/v1beta/openai/
-       chat/completions: This model models/gemini-2.5-flash is no longer available to new users.
-       Please update your code to use models/gemini-3.8-flash. [provider.model_not_found]
-  try: the model "gemini-2.5-flash" is not available to your key: copy an id from the service's
-       model list (for OpenAI-compatible services: GET https://generativelanguage.googleapis.com/
-       v1beta/openai/models)
+aborted: no result in 0 steps, cost $0.0000 -> runs/vs-claude-0.jsonl
+  why: x's model service failed: the Anthropic SDK found no credentials: no ANTHROPIC_API_KEY and no sign-in [provider.auth]
+  try: set ANTHROPIC_API_KEY, sign in with `ant auth login`, or set api_key_env to the variable that holds your key
+error: x's model service failed: the Anthropic SDK found no credentials: no ANTHROPIC_API_KEY and no sign-in (runs/vs-claude-0.jsonl) -> set ANTHROPIC_API_KEY, sign in with `ant auth login`, or set api_key_env to the variable that holds your key [provider.auth]
 ```
 
 The replay page shows the same explanation in a yellow box under the result, with a link to the
@@ -84,7 +81,7 @@ Default fix: serve a smaller model or quantisation, or give it more memory with 
 
 ### provider.auth {#provider.auth}
 
-**The model service rejected the API key.** The service rejected the key: it is wrong, expired, or lacks permission (for Hugging Face, a token with "Make calls to Inference Providers"). Check the variable named by `api_key_env`.
+**The model service rejected the API key.** The service rejected the key: it is wrong, expired, or lacks permission (for Hugging Face, a token with "Make calls to Inference Providers"). Check the variable named by `api_key_env`. The `anthropic` agent also reports this code when it finds no credentials at all: set `ANTHROPIC_API_KEY`, or sign in with `ant auth login`.
 
 Default fix: check that the key variable holds a valid key for this service, with the access needed.
 
@@ -245,3 +242,5 @@ Default fix: run it again to play it to the end.
 **AgentPlay hit an unexpected problem.** Something unexpected happened inside AgentPlay. Please report it at https://github.com/thetejasmagade/agentplay/issues with the command you ran and the output of `agentplaykit --debug <same command>`.
 
 Default fix: please report it at https://github.com/thetejasmagade/agentplay/issues with the command you ran; add --debug to see the details.
+
+Details: [SPEC-023](specs/SPEC-023-errors-and-diagnostics.md).

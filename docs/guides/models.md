@@ -74,6 +74,7 @@ and nothing counts against the model:
 aborted: no result in 0 steps, cost $0.0000 -> runs/vs-claude-0.jsonl
   why: x's model service failed: the Anthropic SDK found no credentials: no ANTHROPIC_API_KEY and no sign-in [provider.auth]
   try: set ANTHROPIC_API_KEY, sign in with `ant auth login`, or set api_key_env to the variable that holds your key
+error: x's model service failed: the Anthropic SDK found no credentials: no ANTHROPIC_API_KEY and no sign-in (runs/vs-claude-0.jsonl) -> set ANTHROPIC_API_KEY, sign in with `ant auth login`, or set api_key_env to the variable that holds your key [provider.auth]
 ```
 
 ## Claude with `anthropic`
