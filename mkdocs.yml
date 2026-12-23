@@ -73,10 +73,11 @@ nav:
   - Explanation:
       - Behaviour metrics: guides/behaviour.md
       - Strategy analysis: guides/strategy.md
-      - Security and isolation: security-review.md
+      - Security and isolation: security.md
   - Project:
       - Vision and roadmap: roadmap.md
       - Specifications: specs/index.md
+      - Security review (v0.1): security-review.md
       - Decisions:
           - adr/0001-name-and-package-name.md
           - adr/0002-tooling-and-defaults.md
