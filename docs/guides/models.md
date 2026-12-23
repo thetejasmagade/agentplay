@@ -71,23 +71,30 @@ The `anthropic` agent leaves credentials to the Anthropic SDK, which also accept
 after three tries the game ends as a forfeit, with `agent.crashed`. Set `ANTHROPIC_API_KEY` or
 sign in before you play.
 
-## Claude: `anthropic` or `claude`
+## Claude with `anthropic`
 
-- **`anthropic`** uses the Anthropic SDK and is the recommended way to run Claude. The model
-  chooses whether to call the `act` tool (`tool_choice: auto`), AgentPlay sends no sampling
-  settings unless you set them, and a refusal is reported as an agent error.
-- **`claude`** reaches Claude through Anthropic's
-  [OpenAI-compatible endpoint](https://platform.claude.com/docs/en/api/openai-sdk), as one more
-  preset. Use it to compare Claude with other models over the same chat API. Anthropic describes
-  that endpoint as meant for testing and comparing models, not for production. It has limits:
-  - With `constrain: true` and `tool_calls: true`, the `act` call is not forced, because newer
-    Claude models reject a forced tool call. The legal moves still limit its arguments.
-  - With `constrain: true` alone, the reply schema is sent as `strict`, the only form the
-    endpoint accepts.
-  - `json_mode: true` is refused; use `constrain: true`.
-  - Newer Claude models reject `temperature` below 1 and any `top_p`. Leave both unset.
+`use: anthropic` runs Claude through the Anthropic SDK, which is installed with AgentPlay. It is
+the recommended way to run Claude. The model chooses whether to call the `act` tool
+(`tool_choice: auto`), AgentPlay sends no sampling settings unless you set them, and a refusal is
+reported as an agent error. Get a key in the [Claude Console](https://platform.claude.com) and put
+it in `ANTHROPIC_API_KEY`, or sign in with `ant auth login`.
 
-Both read `ANTHROPIC_API_KEY`. Get a key in the [Claude Console](https://platform.claude.com).
+## `claude`
+
+The `claude` preset reaches Claude through Anthropic's
+[OpenAI-compatible endpoint](https://platform.claude.com/docs/en/api/openai-sdk), as one more
+preset. Use it to compare Claude with other models over the same chat API. Anthropic describes
+that endpoint as meant for testing and comparing models, not for production, so
+`use: anthropic` stays the recommended way to run Claude. Both read `ANTHROPIC_API_KEY`.
+
+The preset follows the endpoint's limits:
+
+- With `constrain: true` and `tool_calls: true`, the `act` call is not forced, because newer
+  Claude models reject a forced tool call. The legal moves still limit its arguments.
+- With `constrain: true` alone, the reply schema is sent as `strict`, the only form the endpoint
+  accepts.
+- `json_mode: true` is refused; use `constrain: true`.
+- Newer Claude models reject `temperature` below 1 and any `top_p`. Leave both unset.
 
 ## OpenRouter
 
