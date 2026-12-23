@@ -1,12 +1,12 @@
-# Example: two AI models debate (with Google Colab)
+# Two models debate on Colab
 
 Two small open models, **qwen2.5:3b** and **llama3.2:3b**, argue "I'm better than you", while you
-watch live in your browser. The models run free on a Google Colab GPU. Everything is in
-[`examples/debate`](https://github.com/thetejasmagade/agentplay/tree/master/examples/debate):
+watch live in your browser. The models run free on a Google Colab GPU. Copy the example's files
+into your folder with `agentplaykit example debate`:
 
 | File | What it is |
 | --- | --- |
-| `debate_world.py` | The debate world: about 100 lines, written like any custom world |
+| `debate_world.py` | The debate world: about 60 lines, written like any custom world |
 | `scenario-colab.yaml` | Models on Colab, AgentPlay on your computer (the tested setup) |
 | `scenario-transformers.yaml` | Everything inside Colab, with the `transformers` agent |
 | `scenario.yaml` | Everything on your computer, with Ollama |
@@ -80,14 +80,19 @@ computer.
 
     ```bash
     pip install -U agentplaykit
+    agentplaykit example debate
     ```
 
-    Download `debate_world.py` and `scenario-colab.yaml` into one folder, and replace
-    `https://YOUR-TUNNEL-ADDRESS` with the printed address (three places).
+    In `examples/debate/scenario-colab.yaml`, replace `https://YOUR-TUNNEL-ADDRESS` with the
+    printed address (three places). Then check the file and play:
 
     ```bash
-    agentplaykit check scenario-colab.yaml
-    agentplaykit play scenario-colab.yaml --live
+    agentplaykit check examples/debate/scenario-colab.yaml
+    agentplaykit play examples/debate/scenario-colab.yaml --live
+    ```
+
+    ```text
+    ok: im-better-than-you (world debate_world.py:Debate; agents qwen, llama)
     ```
 
 !!! warning "The address is public"
@@ -96,8 +101,8 @@ computer.
 
 ## Part B: everything inside Colab
 
-With AgentPlay 0.8 or newer, the `transformers` agent loads the models into the notebook's own
-Python process: no Ollama and no tunnel. Run part B of the notebook. It installs
+The `transformers` agent loads the models into the notebook's own Python process: no Ollama and
+no tunnel. Run part B of the notebook. It installs
 `agentplaykit[hf]`, downloads the world and `scenario-transformers.yaml`, plays the debate, and shows
 the replay inside the notebook.
 
@@ -112,6 +117,7 @@ With [Ollama](https://ollama.com) installed:
 ```bash
 ollama pull qwen2.5:3b
 ollama pull llama3.2:3b
+agentplaykit example debate
 agentplaykit play examples/debate/scenario.yaml --live
 ```
 
@@ -135,5 +141,5 @@ Change only `topic` and `sides`:
       llama: "Argue NO."
 ```
 
-To change how the debate itself works, edit `debate_world.py`; the
-[write a world](write-a-world.md) tutorial explains each method.
+To change how the debate itself works, edit `examples/debate/debate_world.py`. The
+[Write a world](write-a-world.md) tutorial explains each method.
