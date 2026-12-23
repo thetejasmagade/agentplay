@@ -134,7 +134,7 @@ Guide: [Write a world](../tutorials/write-a-world.md), [World helpers](world-hel
 
 ## `world`
 
-World servers (SPEC-034).
+World servers.
 
 ### `world serve`
 
@@ -221,7 +221,7 @@ agentplaykit bench verify [--suite SUITE] submission
 | Argument | What it does |
 | --- | --- |
 | `submission` | submission.json or its folder |
-| `--suite SUITE` | the suite's folder, to check site hashes when it is not built in (WEB-011) |
+| `--suite SUITE` | the suite's folder, to check site hashes when it is not built in |
 
 Guide: [Run a benchmark](benchmarks.md#check-a-submission).
 
@@ -246,7 +246,7 @@ Check how reliably a model plays, and serve models in containers.
 
 ### `model check`
 
-Play short games in three settings and recommend one (SPEC-025).
+Play short games in three settings and recommend one.
 
 ```text
 agentplaykit model check --agent AGENT [--games GAMES] [--worlds WORLDS] [--out OUT] [--workers WORKERS] [--budget BUDGET]
@@ -265,7 +265,7 @@ Guide: [Use small local models](small-models.md).
 
 ### `model serve`
 
-Start an agent's model container and print its base_url (SPEC-033).
+Start an agent's model container and print its base_url.
 
 ```text
 agentplaykit model serve agent
@@ -336,7 +336,7 @@ agentplaykit new [--dir DIR] [--http] [--kind {matrix,quiz,conversation}] {world
 | `kind` | what to create |
 | `name` | a lowercase name, such as auction |
 | `--dir DIR` | folder to create (default: the name) |
-| `--http` | a world server in Python (standard library only) and its scenario (SPEC-034) |
+| `--http` | a world server in Python (standard library only) and its scenario |
 | `--kind WORLD_KIND` | a world file with no code: a game of choices, a quiz or a conversation |
 
 Guide: [Write a world](../tutorials/write-a-world.md), [Write an agent](../tutorials/write-an-agent.md), [Workspaces](workspaces.md), [Browser tasks](browser.md).
@@ -480,3 +480,5 @@ error: unknown world "tic-tac-tow": not a file, or a local, installed or built-i
 ```
 
 [Error codes](../troubleshooting.md) explains every code in square brackets.
+
+Details: [SPEC-007](../specs/SPEC-007-cli.md).

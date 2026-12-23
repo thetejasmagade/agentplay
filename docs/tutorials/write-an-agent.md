@@ -196,8 +196,8 @@ all 4 checks passed
 ```
 
 The test plays your agent in the world and checks that its replies are legal, that it gives the
-same moves for the same seed, and that its games write valid logs. The rules are in
-[SPEC-002](../specs/SPEC-002-agent.md).
+same moves for the same seed, and that its games write valid logs. The rules are in the
+specification linked at the end of this page.
 
 ## What you learned
 
@@ -212,3 +212,5 @@ same moves for the same seed, and that its games write valid logs. The rules are
 - Add memory, a persona or format help to any agent without changing it:
   [Add behaviour with wrappers](../guides/wrappers.md).
 - Compare your agent with others: [Compare agents](../guides/reports.md).
+
+Details: [SPEC-002](../specs/SPEC-002-agent.md).

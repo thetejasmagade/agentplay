@@ -118,7 +118,7 @@ ok   LOG-004 episodes write logs that validate
 all 13 checks passed
 ```
 
-Each line names the rule it checks. The rules are in [SPEC-001](../specs/SPEC-001-environment.md).
+Each line names the rule it checks, from the specification linked at the end of this page.
 
 ## 5. Break it on purpose
 
@@ -175,3 +175,5 @@ A smaller range takes fewer guesses.
 - A world without Python: [Worlds without code](../guides/worlds-without-code.md), or a server in
   any language: [Worlds over HTTP](../guides/http-worlds.md).
 - Make an agent to play your world: [Write an agent](write-an-agent.md).
+
+Details: [SPEC-001](../specs/SPEC-001-environment.md).
