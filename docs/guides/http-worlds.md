@@ -16,6 +16,7 @@ world:
 ## The protocol
 
 Protocol 1 has six requests. Every body and answer is UTF-8 JSON, made of plain data.
+[World protocol](world-protocol.md) has every field, with real answers.
 
 | Request | Body | Answer |
 | --- | --- | --- |
