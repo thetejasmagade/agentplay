@@ -158,6 +158,11 @@ jobs:
           agentplaykit play
           agentplaykit check examples/guess/scenario.yaml
           agentplaykit doctor
+      - name: The examples ship in the package, and run from an empty folder (CLI-023)
+        run: |
+          mkdir "$RUNNER_TEMP/empty" && cd "$RUNNER_TEMP/empty"
+          agentplaykit example treasure
+          agentplaykit play examples/treasure/scenario.yaml --runs 3
 
   extras:
     # Adapter tests with the optional SDKs installed (anthropic, mcp). Still no keys or network.
