@@ -45,6 +45,7 @@ nav:
           - Use hosted models: guides/models.md
           - Run small local models: guides/small-models.md
           - Serve models in containers: guides/model-containers.md
+          - Connect any program as an agent: guides/agent-programs.md
           - Add behaviour with wrappers: guides/wrappers.md
       - Build worlds:
           - Use the game library: guides/game-library.md
